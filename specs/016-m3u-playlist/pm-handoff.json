@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 2: Spec Revision",
+  "phase": "Phase 2: Gate 1 Re-review",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 0,
@@ -11,10 +11,11 @@
     "User decided playback must continue beyond 12 hours; keys are per-user; missing/invalid keys are rejected; users view/rotate their own key and admins can force any user's key to rotate.",
     "Planner revised the two existing specs, added observable acceptance criteria, removed the duplicate FRs, and committed as 4996ce2.",
     "Gate 1 re-review returned HOLD on successful player authorization, Admin visibility of another user's key, and stale auth-spec requirements conflicting with the constitution; ledger committed as 84d3056.",
-    "User decided the long-lived per-user key alone authorizes the playlist and streams; stream requests also accept the existing 12-hour token through the same credential input. Admins may force rotation but cannot view another user's key."
+    "User decided the long-lived per-user key alone authorizes the playlist and streams; stream requests also accept the existing 12-hour token through the same credential input. Admins may force rotation but cannot view another user's key.",
+    "Planner revised the auth boundary, key permissions, and outdated 003 authentication contract; removed the second-pass cut-list content; committed as 445b312."
   ],
   "in_progress": [
-    "Planner to revise the existing specs using the user's authorization decisions, second Gate 1 cut list, and constitution."
+    "Gate 1 re-review of the revised amendments."
   ],
   "blocked": [],
   "decisions": [
@@ -23,7 +24,7 @@
     "No standalone feature spec. The user prefers the existing streaming and authentication specs; review ownership for overlap and avoid duplicate requirements.",
     "First review cut list addressed by removing duplicate FR-010, FR-011 and FR-012.",
     "Second review cut list: remove redundant Done-when summaries and the speculative playlist download/export question.",
-    "Planner must reconcile stale NextAuth/bcrypt text in 003 with the constitution's Better-Auth/scrypt contract.",
+    "Second review cut list and constitution conflict addressed in commit 445b312.",
     "Remaining architectural questions include restarting playback from the same playlist entry after 12 hours and key storage mechanics.",
     "Hop count: 2."
   ],
@@ -38,7 +39,7 @@
     "Plan path, pending architect decision: specs/016-m3u-playlist/plan.md",
     "Task path, pending architect decision: specs/016-m3u-playlist/tasks.md"
   ],
-  "verification": "Gate 1 pass 2 HOLD; user answered the remaining product questions; no implementation verification started.",
+  "verification": "Planner reports diff check passed and stale auth terms removed; Gate 1 re-review pending; no implementation verification started.",
   "budget": "unknown",
-  "next_action": "Dispatch spec-driven-planner to revise the existing specs with the user's authorization boundary, remove the second-pass cut-list items, and reconcile stale auth requirements with the constitution."
+  "next_action": "Dispatch spec-challenger to re-review the revised amendments against their criteria, issue #40, the prior challenge ledger, constitution, and agreed exclusions."
 }
