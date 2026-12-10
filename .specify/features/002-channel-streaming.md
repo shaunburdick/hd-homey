@@ -4,6 +4,7 @@
 **Created**: 2025-11-15  
 **Status**: Complete (Existing Feature)  
 **Owner**: HD Homey Core Team
+**Amendment**: Draft for Gate 1 — all-stations M3U playlist
 
 ## Overview
 
@@ -83,6 +84,19 @@ Channel Streaming enables users to watch live TV channels from HD HomeRun tuners
 - **Given** I make a GET request to `/api/tuners/[id]/channels`, **When** the request completes, **Then** I receive JSON with all channels and their stream URLs
 - **Given** I'm using the API, **When** I access stream URLs, **Then** they point to HD Homey proxy (not directly to tuner)
 
+---
+
+### Story 6: Get an All-Stations M3U Playlist
+
+**As a** user
+**I want** one M3U playlist for all stations
+**So that** I can use HD Homey's channels in a compatible player
+
+**Acceptance Criteria**:
+- **Given** I request the playlist, **When** it is returned, **Then** it is a valid M3U playlist representing the channels in the unified channel list
+- **Given** I use a playlist entry, **When** the player requests the stream, **Then** the entry points to an HD Homey proxy stream URL, not directly to a tuner
+- **Given** I access the playlist, **When** the request is authorized, **Then** it uses the playlist key configured in Settings as specified by `003-user-authentication`
+
 ## Requirements
 
 ### Functional Requirements
@@ -96,6 +110,9 @@ Channel Streaming enables users to watch live TV channels from HD HomeRun tuners
 - **FR-007**: System MUST display channel details including guide number, name, video codec, audio codec, HD flag
 - **FR-008**: System SHOULD provide a unified view of all channels across tuners
 - **FR-009**: System MUST rewrite tuner URLs to point to HD Homey proxy in API responses
+- **FR-010**: System MUST provide an M3U playlist representing the channels in the unified channel list
+- **FR-011**: M3U playlist entries MUST point to HD Homey proxy stream URLs, not directly to tuner URLs
+- **FR-012**: Access to the M3U playlist MUST use the playlist key configured in Settings; key configuration is owned by `003-user-authentication`
 
 ### Non-Functional Requirements
 
@@ -179,7 +196,7 @@ Channel Streaming enables users to watch live TV channels from HD HomeRun tuners
   - Watch page (provides UI for channel browsing)
   - API routes (provide programmatic access)
 
-## Out of Scope
+## Not doing
 
 Explicitly list what this feature does NOT include:
 
@@ -192,6 +209,18 @@ Explicitly list what this feature does NOT include:
 - ❌ Stream thumbnail or preview generation
 - ❌ Closed captioning support
 - ❌ Parental controls or content filtering
+- ❌ HDHomeRun emulation (issue #40, item 2)
+
+## Done when
+
+The M3U playlist represents the unified channel list, uses HD Homey proxy stream URLs, and is accessed using the playlist key configured in Settings.
+
+## Open Questions (Gate 1 draft)
+
+- **Playlist membership**: Does “all stations” include user-hidden channels, inactive channels, or channels on inactive tuners, or only channels currently shown in the unified channel list?
+- **Key scope and lifecycle**: Is the playlist key shared globally or scoped to a user, and is it generated or entered by an administrator? What key visibility, replacement, and revocation behavior is expected?
+- **Playback authorization**: Does the key authorize only retrieval of the M3U playlist, or must it also authorize each stream request? How should playlist playback interact with the existing expiring stream URLs? This is an open architectural decision for the architect handoff.
+- **Playlist delivery**: Is a retrievable playlist endpoint sufficient, or is a separate download/export action expected?
 
 ## Implementation Notes
 

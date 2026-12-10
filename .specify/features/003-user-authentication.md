@@ -6,6 +6,7 @@
 **Owner**: HD Homey Core Team  
 **Completed**: 2025-11-18 (Stream authentication completed)  
 **Updated**: 2025-11-20 - Status updated to complete
+**Amendment**: Draft for Gate 1 — playlist key in Settings
 
 ## Overview
 
@@ -156,6 +157,7 @@ User Authentication provides secure access control for HD Homey with role-based 
 - **FR-023**: Admins MUST be able to regenerate stream secret from settings page ✅
 - **FR-024**: System MUST generate initial stream secret on first run ✅
 - **FR-025**: Regenerating stream secret MUST invalidate all existing tokens ✅
+- **FR-026**: The admin Settings page MUST provide a playlist key for access to the M3U playlist specified in `002-channel-streaming`
 
 ### Non-Functional Requirements
 
@@ -306,7 +308,11 @@ User Authentication provides secure access control for HD Homey with role-based 
   - All protected features rely on this
   - SPEC-002 Channel Streaming (provides stream URLs) 🔄
 
-## Out of Scope
+## Done when
+
+The admin Settings page provides the playlist key used to access the M3U playlist specified in `002-channel-streaming`.
+
+## Not doing
 
 Explicitly list what this feature does NOT include:
 
