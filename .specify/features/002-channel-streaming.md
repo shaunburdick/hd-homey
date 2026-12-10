@@ -218,7 +218,7 @@ The M3U playlist represents the unified channel list, uses HD Homey proxy stream
 ## Open Questions (Gate 1 draft)
 
 - **Playlist membership**: Does “all stations” include user-hidden channels, inactive channels, or channels on inactive tuners, or only channels currently shown in the unified channel list?
-- **Key scope and lifecycle**: Is the playlist key shared globally or scoped to a user, and is it generated or entered by an administrator? What key visibility, replacement, and revocation behavior is expected?
+- **Key scope, storage, and lifecycle**: Is the playlist key shared globally or scoped to a user, and is it generated or entered by an administrator? What storage/protection, visibility, replacement, and revocation behavior is expected?
 - **Playback authorization**: Does the key authorize only retrieval of the M3U playlist, or must it also authorize each stream request? How should playlist playback interact with the existing expiring stream URLs? This is an open architectural decision for the architect handoff.
 - **Playlist delivery**: Is a retrievable playlist endpoint sufficient, or is a separate download/export action expected?
 
