@@ -1,0 +1,32 @@
+{
+  "phase": "Phase 2: Specification",
+  "feature": "M3U playlist for all stations",
+  "branch": "m3u-playlist",
+  "wave": 0,
+  "completed": [
+    "Reviewed issue #40 and the existing channel-streaming and user-authentication specifications.",
+    "Confirmed the user wants the playlist-key-in-Settings direction and prefers extending existing specs rather than creating a standalone spec."
+  ],
+  "in_progress": [
+    "Planner to draft the spec amendment and resolve a single canonical owner without duplicating requirements."
+  ],
+  "blocked": [],
+  "decisions": [
+    "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
+    "User selected a playlist key in Settings; exact key scope, storage, lifecycle and playback authorization are not settled. Earlier implementation suggestions are not requirements.",
+    "No standalone feature spec. Existing streaming and authentication specs are the candidates; consolidate ownership before drafting.",
+    "Hop count: 0."
+  ],
+  "evidence": [
+    "AGENTS.md",
+    ".specify/memory/constitution.md",
+    ".specify/features/002-channel-streaming.md",
+    ".specify/features/003-user-authentication.md",
+    "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40",
+    "Plan path, pending architect decision: specs/m3u-playlist/plan.md",
+    "Task path, pending architect decision: specs/m3u-playlist/tasks.md"
+  ],
+  "verification": "Intake review only; implementation verification not started.",
+  "budget": "unknown",
+  "next_action": "Dispatch spec-driven-planner to draft the existing-spec amendment; then run Gate 1 with spec-challenger."
+}
