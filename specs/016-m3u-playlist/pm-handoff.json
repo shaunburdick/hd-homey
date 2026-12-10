@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 2: Gate 1 HOLD",
+  "phase": "Phase 2: Spec Revision",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 0,
@@ -7,18 +7,16 @@
     "Reviewed issue #40 and the existing channel-streaming and user-authentication specifications.",
     "Confirmed the user wants the playlist-key-in-Settings direction and prefers extending existing specs rather than creating a standalone spec.",
     "Planner drafted amendments to the channel-streaming and user-authentication specs and added the amendment changelog; commits 8917bb5 and 680f489.",
-    "Gate 1 reviewer returned HOLD with two product-decision blockers and a cut list; review ledger committed as 78a8319."
+    "Gate 1 reviewer returned HOLD with two product-decision blockers and a cut list; review ledger committed as 78a8319.",
+    "User decided playback must continue beyond 12 hours; keys are per-user; missing/invalid keys are rejected; users view/rotate their own key and admins can force any user's key to rotate."
   ],
   "in_progress": [
-    "Waiting for user decisions on playback beyond token expiry and playlist-key access/scope."
+    "Planner to revise the existing-spec amendment using the user decisions and Gate 1 cut list."
   ],
-  "blocked": [
-    "Does playlist playback need to continue beyond the existing 12-hour stream-link expiry, or is refreshing/re-importing acceptable?",
-    "What is the key scope, missing/invalid-key behavior, and Settings view/replace permission boundary?"
-  ],
+  "blocked": [],
   "decisions": [
     "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
-    "User selected a playlist key in Settings; exact key scope, storage, lifecycle and playback authorization are not settled. Earlier implementation suggestions are not requirements.",
+    "User selected a playlist key in Settings; it is per-user, users can view/rotate their own, admins can force any user's key to rotate, missing/invalid keys are rejected, and playback must continue beyond 12 hours. Storage, lifecycle mechanics and playback authorization design remain open.",
     "No standalone feature spec. The user prefers the existing streaming and authentication specs; review ownership for overlap and avoid duplicate requirements.",
     "Reviewer cut list: remove duplicate FR-010, FR-011 and FR-012; route to planner with HOLD findings.",
     "Hop count: 2."
@@ -34,7 +32,7 @@
     "Plan path, pending architect decision: specs/016-m3u-playlist/plan.md",
     "Task path, pending architect decision: specs/016-m3u-playlist/tasks.md"
   ],
-  "verification": "Gate 1 pass 1 HOLD; no implementation verification started.",
+  "verification": "Gate 1 pass 1 HOLD; product decisions received; no implementation verification started.",
   "budget": "unknown",
-  "next_action": "Collect user decisions; then route HOLD findings and cut list to spec-driven-planner for a focused revision."
+  "next_action": "Dispatch spec-driven-planner to revise the same existing-spec amendment, incorporate the user's decisions, remove the challenged duplicate FRs, and identify remaining architectural decisions."
 }
