@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 2: Spec Revision",
+  "phase": "Phase 2: Gate 1 Re-review",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 0,
@@ -8,17 +8,19 @@
     "Confirmed the user wants the playlist-key-in-Settings direction and prefers extending existing specs rather than creating a standalone spec.",
     "Planner drafted amendments to the channel-streaming and user-authentication specs and added the amendment changelog; commits 8917bb5 and 680f489.",
     "Gate 1 reviewer returned HOLD with two product-decision blockers and a cut list; review ledger committed as 78a8319.",
-    "User decided playback must continue beyond 12 hours; keys are per-user; missing/invalid keys are rejected; users view/rotate their own key and admins can force any user's key to rotate."
+    "User decided playback must continue beyond 12 hours; keys are per-user; missing/invalid keys are rejected; users view/rotate their own key and admins can force any user's key to rotate.",
+    "Planner revised the two existing specs, added observable acceptance criteria, removed the duplicate FRs, and committed as 4996ce2."
   ],
   "in_progress": [
-    "Planner to revise the existing-spec amendment using the user decisions and Gate 1 cut list."
+    "Gate 1 re-review of the revised amendments."
   ],
   "blocked": [],
   "decisions": [
     "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
     "User selected a playlist key in Settings; it is per-user, users can view/rotate their own, admins can force any user's key to rotate, missing/invalid keys are rejected, and playback must continue beyond 12 hours. Storage, lifecycle mechanics and playback authorization design remain open.",
     "No standalone feature spec. The user prefers the existing streaming and authentication specs; review ownership for overlap and avoid duplicate requirements.",
-    "Reviewer cut list: remove duplicate FR-010, FR-011 and FR-012; route to planner with HOLD findings.",
+    "First review cut list addressed by removing duplicate FR-010, FR-011 and FR-012.",
+    "Remaining architectural questions include session versus key authorization, whether keys authorize stream requests, restart after 12 hours, storage mechanics, playlist membership, and delivery scope.",
     "Hop count: 2."
   ],
   "evidence": [
@@ -32,7 +34,7 @@
     "Plan path, pending architect decision: specs/016-m3u-playlist/plan.md",
     "Task path, pending architect decision: specs/016-m3u-playlist/tasks.md"
   ],
-  "verification": "Gate 1 pass 1 HOLD; product decisions received; no implementation verification started.",
+  "verification": "Planner reports diff check passed; Gate 1 re-review pending; no implementation verification started.",
   "budget": "unknown",
-  "next_action": "Dispatch spec-driven-planner to revise the same existing-spec amendment, incorporate the user's decisions, remove the challenged duplicate FRs, and identify remaining architectural decisions."
+  "next_action": "Dispatch spec-challenger to re-review the revised amendments against their acceptance criteria, issue #40, the prior challenge ledger, and the agreed exclusions."
 }
