@@ -79,3 +79,7 @@ The revised AC still defines membership by the unified channel list (002, line 9
 ## Verdict
 
 HOLD. The prior 12-hour playback criterion is now observable and the approved per-user key lifecycle is represented. The successful authorization condition for compatible-player retrieval/playback remains unspecified; the revised role criterion appears to grant Admins access to other users' secret keys beyond the recorded decision; and the authentication spec contradicts the constitution's required authentication/password contract. Resolve Findings 1–3 before Gate 1 can pass.
+
+## Requested re-review — not run
+
+The two challenge passes allowed for this specification have already been used (Pass 1 and Pass 2 above). A further Gate 1 challenge would be a prohibited third pass, so this is not a new pass: no new findings, decisions, cut list, or verdict are issued. The Pass 2 open findings above remain the task list for the project manager; the revised draft must not be treated as Gate 1-approved on the basis of this stop notice.
