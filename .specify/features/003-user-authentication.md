@@ -10,7 +10,7 @@
 
 ## Overview
 
-User Authentication provides secure access control for HD Homey with role-based authorization. The system uses NextAuth.js v5 with credentials-based authentication, bcrypt password hashing, and supports two roles: Admin (full access) and Viewer (read-only access).
+User Authentication provides secure access control for HD Homey with role-based authorization. The system uses Better-Auth with username-based authentication and scrypt password hashing, and supports two roles: Admin (full access) and Viewer (read-only access).
 
 **Update 2025-11-16**: Stream endpoints require token-based authentication to support external video players like VLC that cannot handle session-based authentication.
 
@@ -137,15 +137,16 @@ User Authentication provides secure access control for HD Homey with role-based 
 **Acceptance Criteria**:
 - **Given** I am signed in, **When** I access my playlist-key settings, **Then** I can view my own key
 - **Given** I am signed in, **When** I rotate my playlist key, **Then** my key is replaced and the previous key is rejected
-- **Given** I am signed in as an Admin, **When** I force any user's playlist key to rotate, **Then** that user's previous key is rejected
-- **Given** I am signed in as a non-admin user, **When** I attempt to view or rotate another user's key, **Then** the request is rejected
+- **Given** I am signed in as an Admin, **When** I force another user's playlist key to rotate, **Then** that user's previous key is rejected and I cannot view the key
+- **Given** I am signed in as any user, **When** I attempt to view another user's key, **Then** the request is rejected
+- **Given** I am signed in as a non-admin user, **When** I attempt to rotate another user's key, **Then** the request is rejected
 
 ## Requirements
 
 ### Functional Requirements
 
 - **FR-001**: System MUST support credentials-based authentication (username/password)
-- **FR-002**: System MUST hash passwords using bcrypt before storage
+- **FR-002**: System MUST hash passwords using scrypt before storage, consistent with Better-Auth
 - **FR-003**: System MUST support two roles: Admin and Viewer
 - **FR-004**: System MUST redirect unauthenticated users to `/users/signin`
 - **FR-005**: System MUST allow only Admins to create/modify/delete users and tuners
@@ -169,11 +170,11 @@ User Authentication provides secure access control for HD Homey with role-based 
 - **FR-023**: Admins MUST be able to regenerate stream secret from settings page ✅
 - **FR-024**: System MUST generate initial stream secret on first run ✅
 - **FR-025**: Regenerating stream secret MUST invalidate all existing tokens ✅
-- **FR-026**: System MUST support per-user playlist keys for access to the M3U playlist specified in `002-channel-streaming`
+- **FR-026**: System MUST provide each user with a long-lived, per-user playlist key that the owner can view and rotate; Admins can force another user's key to rotate without viewing it
 
 ### Non-Functional Requirements
 
-- **NFR-001**: Security - Passwords must be hashed with bcrypt (cost factor 10+)
+- **NFR-001**: Security - Passwords must be hashed with scrypt using Better-Auth
 - **NFR-002**: Security - Session tokens must be securely generated and stored
 - **NFR-003**: Security - No passwords in logs or error messages
 - **NFR-004**: Performance - Authentication check must complete in under 100ms
@@ -186,7 +187,6 @@ User Authentication provides secure access control for HD Homey with role-based 
 - **NFR-011**: Usability - Stream URLs must work in VLC, browsers, and mobile players ✅
 - **NFR-012**: Security - Stream secret must be cryptographically random (32 bytes) ✅
 - **NFR-013**: Usability - Stream secret regeneration must be simple (single button click) ✅
-- **NFR-014**: Security - Administrative settings remain admin-only; playlist-key settings are available to each user for their own key and to Admins for any user's key
 
 ### Data Requirements
 
@@ -194,7 +194,7 @@ User Authentication provides secure access control for HD Homey with role-based 
   - `id`: Auto-incrementing primary key
   - `username`: Unique identifier for login (required, max 255 chars, read-only after creation)
   - `name`: Display name (required, max 255 chars, editable)
-  - `passHash`: Bcrypt hashed password (required, updatable)
+  - `passHash`: Scrypt hashed password (required, updatable)
   - `role`: Enum - "admin" or "viewer" (required, read-only after creation)
   - `is_active`: Boolean flag for enabling/disabling accounts (default true, editable)
 
@@ -204,10 +204,10 @@ User Authentication provides secure access control for HD Homey with role-based 
 
 ## Technical Constraints
 
-- Must use NextAuth.js v5 (not v4)
-- Must use Credentials provider (no OAuth/SSO)
-- Must use bcrypt for password hashing (not Argon2 or PBKDF2)
-- Must use Next.js middleware for route protection
+- Must use Better-Auth
+- Must use username-based authentication
+- Must use scrypt for password hashing
+- Must use proxy-level route protection with server-side permission verification
 - Must use server actions for user creation
 - Must follow soft-delete pattern for users
 - Session must include user role for authorization checks
@@ -236,7 +236,7 @@ User Authentication provides secure access control for HD Homey with role-based 
   - Inactive status clearly visible on user detail page
 
 - **Session expiration**: What happens when session expires?
-  - Middleware detects no valid session
+  - Proxy detects no valid session
   - Redirect to sign in
   - Preserve intended destination (redirect after login)
 
@@ -306,9 +306,9 @@ User Authentication provides secure access control for HD Homey with role-based 
 
 - **Depends On**: 
   - Database schema with `users` and `settings` tables ✅
-  - NextAuth.js v5 library ✅
-  - Bcrypt library ✅
-  - Next.js middleware support ✅
+  - Better-Auth ✅
+  - Scrypt password hashing through Better-Auth ✅
+  - Next.js proxy support ✅
   - Node.js crypto module (for HMAC and randomBytes) ✅
   - Database migration for settings table ✅
 
@@ -322,7 +322,7 @@ User Authentication provides secure access control for HD Homey with role-based 
 
 ## Done when
 
-Each user can view and rotate their own playlist key, and an Admin can force any user's key to rotate.
+The acceptance criteria in this specification are met.
 
 ## Not doing
 
@@ -355,10 +355,10 @@ Explicitly list what this feature does NOT include:
 This feature is already implemented with the following files:
 
 **Authentication Config**: `src/auth.ts`
-- NextAuth.js v5 configuration
-- Credentials provider setup
-- Session callback includes user role
-- Authorized callback for route protection
+- Better-Auth configuration
+- Username-based authentication setup
+- Authenticated session includes user role
+- Proxy-level route protection with server-side permission checks
 
 **Database Schema**: `src/lib/database/schema.ts`
 ```typescript
@@ -379,20 +379,17 @@ This feature is already implemented with the following files:
 - `RoleGuard.tsx` - Conditional rendering based on user role
 - `AdminLink.tsx` - Link component that only renders for admins
 - `AdminButton.tsx` - Button component that only renders for admins
-- `SessionProvider.tsx` - NextAuth session provider with refetch configuration
+- Client session provider for authenticated UI
 
 **Server Actions**: `src/lib/actions/users.ts`
 - `createUser()` - Creates new user with validation and password hashing
 - `updateUser()` - Updates user name, password (optional), and active status
 
-**Layouts**: Layout-based authentication (not middleware due to bcrypt bundling issues)
-- `(protected)/layout.tsx` - Checks authentication for protected routes
-- `(start)/layout.tsx` - Handles get-started flow
-- Server-side authentication checks with redirects
+**Route Protection**: Proxy-level route protection with server-side permission checks
 
 **Business Logic**: `src/lib/user.ts`
-- `generateHashPassword()` - Bcrypt password hashing
-- `comparePassword()` - Bcrypt password comparison
+- `generateHashPassword()` - Scrypt password hashing
+- `comparePassword()` - Scrypt password comparison
 
 **Auth Library**: `src/lib/auth.ts` and `src/lib/auth-roles.ts`
 - `auth-roles.ts` - `AuthRoles` enum - "admin" | "viewer" (separate file for client imports)
@@ -423,20 +420,17 @@ This feature is already implemented with the following files:
 ```
 
 **Authentication Flow**:
-1. User submits credentials to `/users/signin` (client-side form)
-2. Client calls `signIn('credentials', { username, password, redirect: false })`
-3. Credentials provider validates username/password via `comparePassword()`
-4. If valid, session created with user data (id, username, name, role)
-5. Client-side: `router.push('/')` then `router.refresh()` for immediate session update
-6. Layout components check session on protected routes
-7. `RoleGuard` components conditionally render based on role
-8. `requireAdmin()` protects server actions
+1. User submits a username and password at `/users/signin`
+2. Better-Auth validates the credentials
+3. If valid, the session includes the user's id, username, name, and role
+4. The user is redirected to the home page
+5. Proxy and server-side checks enforce session and role requirements
 
 **Sign Out Flow**:
 1. User clicks "Sign Out" link in navigation
-2. Link calls `signOut({ callbackUrl: '/users/signin' })`
-3. NextAuth clears session
-4. Redirects to sign in page (uses NEXTAUTH_URL for proper redirect)
+2. The application ends the user's session
+3. Better-Auth clears the session
+4. The user is redirected to the sign-in page
 
 **User Edit Flow**:
 1. Admin navigates to user detail page
@@ -449,7 +443,7 @@ This feature is already implemented with the following files:
 
 **Initial Setup Flow**:
 1. User navigates to app
-2. Middleware checks if users exist
+2. Proxy checks if users exist
 3. If no users, redirect to `/get-started`
 4. User fills out form (becomes first admin)
 5. `createUser()` action creates user
@@ -509,13 +503,10 @@ This feature is already implemented with the following files:
 
 ## Security Considerations
 
-- **Password Storage**: Bcrypt with appropriate cost factor
-- **Session Security**: NextAuth handles token generation/validation
+- **Password Storage**: Scrypt with Better-Auth
+- **Session Security**: Better-Auth manages session tokens
 - **SQL Injection**: Prevented by Drizzle ORM parameterized queries
 - **XSS**: Prevented by React's automatic escaping
-- **CSRF**: NextAuth includes CSRF protection
-- **Session Fixation**: NextAuth regenerates session ID on login
-- **Timing Attacks**: Bcrypt comparison is constant-time
 - **Inactive Users**: Cannot sign in even with correct credentials
 - **Authorization**: Double-checked (UI guards + server action guards)
 - **Stream Token Security** ✅ (Implemented):
@@ -531,11 +522,6 @@ This feature is already implemented with the following files:
 
 ## Implementation Challenges & Solutions
 
-### Challenge 1: Bcrypt Webpack Bundling
-**Problem**: Middleware tried to bundle bcrypt (native Node module) for edge runtime  
-**Solution**: Moved authentication from middleware to layout components (server-side only)  
-**Benefit**: More secure as layouts are fully server-side
-
 ### Challenge 2: React 19 Hook Migration
 **Problem**: `useFormState` deprecated in React 19  
 **Solution**: Updated all forms to use `useActionState`  
@@ -545,11 +531,6 @@ This feature is already implemented with the following files:
 **Problem**: Client components importing auth caused database bundling  
 **Solution**: Created separate `auth-roles.ts` for client imports  
 **Result**: Clean separation of client/server code
-
-### Challenge 4: NextAuth Redirects to 0.0.0.0
-**Problem**: WSL2 server bound to 0.0.0.0, NextAuth used for redirects  
-**Solution**: Set `NEXTAUTH_URL=http://localhost:3000` in environment  
-**WSL2 Note**: Server binds to 0.0.0.0 but redirects use localhost
 
 ### Challenge 5: Session Update Delay
 **Problem**: After signin, session not updated until manual refresh  
@@ -569,9 +550,7 @@ This feature is already implemented with the following files:
 
 ## References
 
-- NextAuth.js v5 Docs: https://authjs.dev/
-- Bcrypt: https://www.npmjs.com/package/bcrypt
-- Next.js Middleware: https://nextjs.org/docs/app/building-your-application/routing/middleware
+- Better-Auth Docs: https://www.better-auth.com/
 - OWASP Authentication Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
 - HMAC-SHA256 Signed URLs: https://www.vdocipher.com/blog/token-based-urls/
 - Securing Video Streams: https://developers.cloudflare.com/stream/viewing-videos/securing-your-stream/
