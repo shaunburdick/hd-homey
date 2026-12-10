@@ -1,4 +1,6 @@
-Pass 1
+Pass 2
+
+## Pass 1 — Previous review
 
 ## Open findings
 
@@ -31,3 +33,49 @@ These are the three lowest-impact additions in the draft; each repeats its adjac
 ## Verdict
 
 HOLD. The request itself is evidenced by issue #40, and the draft stays within the approved M3U/key scope and excludes emulation. However, the core “use in a compatible player” outcome has no criterion that accounts for the existing 12-hour stream-token expiry, and the key requirement does not specify a testable authorization boundary. Resolve the two questions above in the acceptance criteria before Gate 1 can pass. No constitution conflict identified.
+
+## Pass 2 — Gate 1 re-review
+
+### Finding 1 — Successful playlist access still has no defined authorization boundary
+
+The revised criteria now correctly reject missing or invalid keys (002, Story 6 AC 4, line 99), and 003 Story 8 specifies per-user viewing/rotation, Admin-forced rotation, and rejection of other-user access by non-admins (lines 138–141). The successful path remains undefined: 002 AC 3 returns the playlist for a valid key only “when the request satisfies any other required authorization” (line 98), while the open questions explicitly leave session-versus-key authorization and whether the key authorizes stream requests undecided (lines 221–222). Issue #40 asks for use in compatible players, and the issue owner explicitly identified authentication and the 12-hour token as the unresolved compatibility problem.
+
+Question for the author: After a compatible player supplies a valid playlist key, what additional client-visible credential, if any, must it provide to retrieve the playlist and play its entries? State the access outcome without choosing a token or storage design.
+
+The smallest safer alternative is to specify that successful player access condition; otherwise AC 3 cannot be tested as a success case and the key may not deliver the user-facing playlist use case.
+
+### Finding 2 — Admin access may disclose other users’ keys without an approved need
+
+The recorded decision authorizes Admins to force another user's key to rotate, not to view it (pm-handoff.json, lines 11 and 20). But 003 Story 8 AC 4 only rejects an attempt to view **or** rotate another user's key when the requester is a non-admin (line 141), which implies an Admin may view it. NFR-014 likewise says playlist-key settings are available to Admins “for any user's key” (line 189). A playlist key is a credential; viewing another user's value is materially broader than the recorded rotation authority.
+
+Question for the author: Is Admin viewing of another user's key intentionally authorized, or is Admin authority limited to forcing rotation?
+
+The smallest safer alternative is to state explicitly that only the owner can view a key, while Admins can force rotation without seeing its value.
+
+### Finding 3 — The amended authentication spec still contradicts the constitution
+
+The current 003 specification says the app uses NextAuth.js and bcrypt (Overview, line 13; FR-002, line 148; NFR-001, line 176; Technical Constraints, lines 207–210). The constitution requires Better-Auth and scrypt (Core Principle IV, lines 42–46; Authentication stack, lines 81–85). Those are mutually exclusive password/authentication contracts, and the spec's own current implementation direction also conflicts with the constitution. Constitution principles are invariants, so this cannot be defended as settled legacy context in an amended spec.
+
+The smallest safe alternative is to reconcile the superseded authentication requirements in 003 with the constitution, or propose a constitution amendment through its governance process. Do not retain both incompatible contracts in the body.
+
+### Decision — Playback beyond the 12-hour expiry: DEFENDED
+
+The prior playback finding is resolved: 002 Story 6 AC 5 requires a compatible player's active playback to continue past the existing 12-hour expiry (line 100), and Done when repeats it (line 215). This matches the recorded user decision that playback must continue beyond 12 hours. The AC tests uninterrupted active playback; it does not promise that the same playlist entry can start a new playback session after expiry, which remains clearly identified as an open question at line 221. That narrower outcome is consistent with the decision recorded in the handoff and leaves implementation mechanics open.
+
+### Decision — Playlist membership: DEFENDED precedent
+
+The revised AC still defines membership by the unified channel list (002, line 96), the bounded interpretation defended in Pass 1. No new evidence reopens it.
+
+### Decision — Key ownership and rotation: DEFENDED, subject to Finding 2
+
+003 Story 8 ACs 1–3 (lines 138–140) now reflect the recorded decisions that users view and rotate their own keys and Admins can force another user's key to rotate. AC 4's inferred Admin viewing permission is separately challenged above.
+
+## Cut list
+
+1. **002 “Done when” (line 215).** It restates Story 6 ACs 1–5 (lines 96–100); retaining it for a year creates another copy to keep synchronized, with no distinct reader or failure case. The planner added it; no user asked for a separate summary.
+2. **003 “Done when” (line 325).** It restates Story 8 ACs 1–3 (lines 138–140); retaining it costs recurring drift checks without adding an observable outcome. The planner added it; no separate user need is recorded.
+3. **002 Open Question on playlist delivery (line 222).** It asks whether a separate download/export action is expected despite the request and AC already describing a retrievable playlist. Keeping this speculative choice open costs planning/review attention for a year; the planner added it, and issue #40 does not request a separate export action.
+
+## Verdict
+
+HOLD. The prior 12-hour playback criterion is now observable and the approved per-user key lifecycle is represented. The successful authorization condition for compatible-player retrieval/playback remains unspecified; the revised role criterion appears to grant Admins access to other users' secret keys beyond the recorded decision; and the authentication spec contradicts the constitution's required authentication/password contract. Resolve Findings 1–3 before Gate 1 can pass.
