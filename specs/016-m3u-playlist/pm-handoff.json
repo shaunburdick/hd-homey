@@ -23,8 +23,8 @@
     ".specify/features/002-channel-streaming.md",
     ".specify/features/003-user-authentication.md",
     "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40",
-    "Plan path, pending architect decision: specs/m3u-playlist/plan.md",
-    "Task path, pending architect decision: specs/m3u-playlist/tasks.md"
+    "Plan path, pending architect decision: specs/016-m3u-playlist/plan.md",
+    "Task path, pending architect decision: specs/016-m3u-playlist/tasks.md"
   ],
   "verification": "Intake review only; implementation verification not started.",
   "budget": "unknown",
