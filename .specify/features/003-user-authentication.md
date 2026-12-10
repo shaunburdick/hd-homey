@@ -6,7 +6,7 @@
 **Owner**: HD Homey Core Team  
 **Completed**: 2025-11-18 (Stream authentication completed)  
 **Updated**: 2025-11-20 - Status updated to complete
-**Amendment**: Draft for Gate 1 — playlist key in Settings
+**Amendment**: Draft for Gate 1 re-review — per-user playlist keys
 
 ## Overview
 
@@ -126,7 +126,19 @@ User Authentication provides secure access control for HD Homey with role-based 
 - ✅ **Given** I try to use an expired token, **When** accessing the stream, **Then** I receive a 403 Forbidden error
 - ✅ **Given** I try to use a tampered token, **When** accessing the stream, **Then** I receive a 403 Forbidden error
 - ✅ **Given** I try to use a token for wrong tuner/channel, **When** accessing the stream, **Then** I receive a 403 Forbidden error
-- ✅ **Given** I bookmark a stream URL, **When** the token expires (12 hours default), **Then** I must revisit the channel page for a new URL
+- ✅ **Given** I bookmark a stream URL generated from a channel page, **When** the token expires (12 hours default), **Then** I must revisit the channel page for a new URL
+
+---
+
+### Story 8: Manage Playlist Keys
+
+**As a** user, **I want** to view and rotate my own playlist key, **so that** I can manage access to my playlist.
+
+**Acceptance Criteria**:
+- **Given** I am signed in, **When** I access my playlist-key settings, **Then** I can view my own key
+- **Given** I am signed in, **When** I rotate my playlist key, **Then** my key is replaced and the previous key is rejected
+- **Given** I am signed in as an Admin, **When** I force any user's playlist key to rotate, **Then** that user's previous key is rejected
+- **Given** I am signed in as a non-admin user, **When** I attempt to view or rotate another user's key, **Then** the request is rejected
 
 ## Requirements
 
@@ -157,7 +169,7 @@ User Authentication provides secure access control for HD Homey with role-based 
 - **FR-023**: Admins MUST be able to regenerate stream secret from settings page ✅
 - **FR-024**: System MUST generate initial stream secret on first run ✅
 - **FR-025**: Regenerating stream secret MUST invalidate all existing tokens ✅
-- **FR-026**: The admin Settings page MUST provide a playlist key for access to the M3U playlist specified in `002-channel-streaming`
+- **FR-026**: System MUST support per-user playlist keys for access to the M3U playlist specified in `002-channel-streaming`
 
 ### Non-Functional Requirements
 
@@ -174,7 +186,7 @@ User Authentication provides secure access control for HD Homey with role-based 
 - **NFR-011**: Usability - Stream URLs must work in VLC, browsers, and mobile players ✅
 - **NFR-012**: Security - Stream secret must be cryptographically random (32 bytes) ✅
 - **NFR-013**: Usability - Stream secret regeneration must be simple (single button click) ✅
-- **NFR-014**: Security - Settings page must be admin-only ✅
+- **NFR-014**: Security - Administrative settings remain admin-only; playlist-key settings are available to each user for their own key and to Admins for any user's key
 
 ### Data Requirements
 
@@ -310,7 +322,7 @@ User Authentication provides secure access control for HD Homey with role-based 
 
 ## Done when
 
-The admin Settings page provides the playlist key used to access the M3U playlist specified in `002-channel-streaming`.
+Each user can view and rotate their own playlist key, and an Admin can force any user's key to rotate.
 
 ## Not doing
 
@@ -336,7 +348,7 @@ Explicitly list what this feature does NOT include:
 - ❌ Per-user token revocation
 - ❌ Stream usage analytics/tracking
 - ❌ Stream secret history/audit trail
-- ❌ Multiple secrets (only one app-wide secret)
+- ❌ Per-user stream-token secrets (the stream-token signing secret remains app-wide)
 
 ## Implementation Notes
 

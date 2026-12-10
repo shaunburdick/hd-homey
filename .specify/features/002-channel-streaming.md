@@ -4,7 +4,7 @@
 **Created**: 2025-11-15  
 **Status**: Complete (Existing Feature)  
 **Owner**: HD Homey Core Team
-**Amendment**: Draft for Gate 1 — all-stations M3U playlist
+**Amendment**: Draft for Gate 1 re-review — all-stations M3U playlist
 
 ## Overview
 
@@ -95,7 +95,9 @@ Channel Streaming enables users to watch live TV channels from HD HomeRun tuners
 **Acceptance Criteria**:
 - **Given** I request the playlist, **When** it is returned, **Then** it is a valid M3U playlist representing the channels in the unified channel list
 - **Given** I use a playlist entry, **When** the player requests the stream, **Then** the entry points to an HD Homey proxy stream URL, not directly to a tuner
-- **Given** I access the playlist, **When** the request is authorized, **Then** it uses the playlist key configured in Settings as specified by `003-user-authentication`
+- **Given** I request the playlist with my per-user playlist key, **When** the key is valid and the request satisfies any other required authorization, **Then** the playlist is returned
+- **Given** I request the playlist, **When** my key is missing or invalid, **Then** the request is rejected
+- **Given** a compatible player starts playback from a playlist entry, **When** playback passes the stream link's existing 12-hour expiry, **Then** playback continues without being interrupted by that expiry
 
 ## Requirements
 
@@ -110,9 +112,6 @@ Channel Streaming enables users to watch live TV channels from HD HomeRun tuners
 - **FR-007**: System MUST display channel details including guide number, name, video codec, audio codec, HD flag
 - **FR-008**: System SHOULD provide a unified view of all channels across tuners
 - **FR-009**: System MUST rewrite tuner URLs to point to HD Homey proxy in API responses
-- **FR-010**: System MUST provide an M3U playlist representing the channels in the unified channel list
-- **FR-011**: M3U playlist entries MUST point to HD Homey proxy stream URLs, not directly to tuner URLs
-- **FR-012**: Access to the M3U playlist MUST use the playlist key configured in Settings; key configuration is owned by `003-user-authentication`
 
 ### Non-Functional Requirements
 
@@ -213,13 +212,13 @@ Explicitly list what this feature does NOT include:
 
 ## Done when
 
-The M3U playlist represents the unified channel list, uses HD Homey proxy stream URLs, and is accessed using the playlist key configured in Settings.
+The M3U playlist represents the unified channel list and uses HD Homey proxy stream entries; requests with a missing or invalid key are rejected, and playback continues beyond the existing 12-hour stream-link expiry.
 
 ## Open Questions (Gate 1 draft)
 
 - **Playlist membership**: Does “all stations” include user-hidden channels, inactive channels, or channels on inactive tuners, or only channels currently shown in the unified channel list?
-- **Key scope, storage, and lifecycle**: Is the playlist key shared globally or scoped to a user, and is it generated or entered by an administrator? What storage/protection, visibility, replacement, and revocation behavior is expected?
-- **Playback authorization**: Does the key authorize only retrieval of the M3U playlist, or must it also authorize each stream request? How should playlist playback interact with the existing expiring stream URLs? This is an open architectural decision for the architect handoff.
+- **Key storage**: The product behavior is per-user keys with user/admin rotation as specified in `003-user-authentication`; storage and protection mechanics remain for the architect to decide.
+- **Playback authorization**: Does a valid playlist key alone authorize retrieval of the M3U playlist, or is a signed-in session also required? Does the playlist key authorize only retrieval of the M3U playlist, or must it also authorize each stream request? Does the 12-hour requirement cover only uninterrupted active playback, or must the same playlist entry also start a new playback session after 12 hours?
 - **Playlist delivery**: Is a retrievable playlist endpoint sufficient, or is a separate download/export action expected?
 
 ## Implementation Notes
