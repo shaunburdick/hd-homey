@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 2: Gate 1 Re-review",
+  "phase": "Phase 2: User Scope Checkpoint",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 0,
@@ -12,12 +12,15 @@
     "Planner revised the two existing specs, added observable acceptance criteria, removed the duplicate FRs, and committed as 4996ce2.",
     "Gate 1 re-review returned HOLD on successful player authorization, Admin visibility of another user's key, and stale auth-spec requirements conflicting with the constitution; ledger committed as 84d3056.",
     "User decided the long-lived per-user key alone authorizes the playlist and streams; stream requests also accept the existing 12-hour token through the same credential input. Admins may force rotation but cannot view another user's key.",
-    "Planner revised the auth boundary, key permissions, and outdated 003 authentication contract; removed the second-pass cut-list content; committed as 445b312."
+    "Planner revised the auth boundary, key permissions, and outdated 003 authentication contract; removed the second-pass cut-list content; committed as 445b312.",
+    "The reviewer declined a third Gate 1 challenge because the two-pass limit was reached; stop notice committed as 1c8a772. No approval verdict was issued."
   ],
   "in_progress": [
-    "Gate 1 re-review of the revised amendments."
+    "Waiting for the user to confirm whether the approved feature scope remains right or needs to change."
   ],
-  "blocked": [],
+  "blocked": [
+    "The revised spec has not passed Gate 1; the review ledger prohibits a third challenge pass."
+  ],
   "decisions": [
     "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
     "User selected a playlist key in Settings; it is per-user, users can view/rotate their own, admins can force any user's key to rotate but cannot view another user's key, missing/invalid keys are rejected, and playback must continue beyond 12 hours. The long-lived key alone authorizes the playlist and streams; stream requests accept either it or the existing 12-hour token through the same credential input.",
@@ -26,6 +29,7 @@
     "Second review cut list: remove redundant Done-when summaries and the speculative playlist download/export question.",
     "Second review cut list and constitution conflict addressed in commit 445b312.",
     "Remaining architectural questions include restarting playback from the same playlist entry after 12 hours and key storage mechanics.",
+    "After two spec revisions, ask the user whether the scope itself is wrong. Do not circumvent the two-pass Gate 1 limit with another reviewer session.",
     "Hop count: 2."
   ],
   "evidence": [
@@ -39,7 +43,7 @@
     "Plan path, pending architect decision: specs/016-m3u-playlist/plan.md",
     "Task path, pending architect decision: specs/016-m3u-playlist/tasks.md"
   ],
-  "verification": "Planner reports diff check passed and stale auth terms removed; Gate 1 re-review pending; no implementation verification started.",
+  "verification": "Planner reports diff check passed and stale auth terms removed; Gate 1 remains unapproved because a third challenge was prohibited; no implementation verification started.",
   "budget": "unknown",
-  "next_action": "Dispatch spec-challenger to re-review the revised amendments against their criteria, issue #40, the prior challenge ledger, constitution, and agreed exclusions."
+  "next_action": "Ask the user whether to retain or change the M3U/key scope; stop implementation until a valid Gate 1 approval path is agreed."
 }
