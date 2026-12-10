@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 2: Gate 1 Re-review",
+  "phase": "Phase 2: Gate 1 HOLD Pass 2",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 0,
@@ -9,18 +9,24 @@
     "Planner drafted amendments to the channel-streaming and user-authentication specs and added the amendment changelog; commits 8917bb5 and 680f489.",
     "Gate 1 reviewer returned HOLD with two product-decision blockers and a cut list; review ledger committed as 78a8319.",
     "User decided playback must continue beyond 12 hours; keys are per-user; missing/invalid keys are rejected; users view/rotate their own key and admins can force any user's key to rotate.",
-    "Planner revised the two existing specs, added observable acceptance criteria, removed the duplicate FRs, and committed as 4996ce2."
+    "Planner revised the two existing specs, added observable acceptance criteria, removed the duplicate FRs, and committed as 4996ce2.",
+    "Gate 1 re-review returned HOLD on successful player authorization, Admin visibility of another user's key, and stale auth-spec requirements conflicting with the constitution; ledger committed as 84d3056."
   ],
   "in_progress": [
-    "Gate 1 re-review of the revised amendments."
+    "Waiting for user decisions on compatible-player credentials and Admin visibility of another user's key."
   ],
-  "blocked": [],
+  "blocked": [
+    "What credential must a compatible player present to fetch the playlist and play its entries?",
+    "May Admins view another user's playlist key, or only force that key to rotate?"
+  ],
   "decisions": [
     "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
     "User selected a playlist key in Settings; it is per-user, users can view/rotate their own, admins can force any user's key to rotate, missing/invalid keys are rejected, and playback must continue beyond 12 hours. Storage, lifecycle mechanics and playback authorization design remain open.",
     "No standalone feature spec. The user prefers the existing streaming and authentication specs; review ownership for overlap and avoid duplicate requirements.",
     "First review cut list addressed by removing duplicate FR-010, FR-011 and FR-012.",
-    "Remaining architectural questions include session versus key authorization, whether keys authorize stream requests, restart after 12 hours, storage mechanics, playlist membership, and delivery scope.",
+    "Second review cut list: remove redundant Done-when summaries and the speculative playlist download/export question.",
+    "Planner must reconcile stale NextAuth/bcrypt text in 003 with the constitution's Better-Auth/scrypt contract.",
+    "Remaining architectural questions include session versus key authorization, whether keys authorize stream requests, restart after 12 hours, storage mechanics, and playlist delivery scope.",
     "Hop count: 2."
   ],
   "evidence": [
@@ -34,7 +40,7 @@
     "Plan path, pending architect decision: specs/016-m3u-playlist/plan.md",
     "Task path, pending architect decision: specs/016-m3u-playlist/tasks.md"
   ],
-  "verification": "Planner reports diff check passed; Gate 1 re-review pending; no implementation verification started.",
+  "verification": "Gate 1 pass 2 HOLD; 12-hour active-playback and playlist-membership criteria defended; no implementation verification started.",
   "budget": "unknown",
-  "next_action": "Dispatch spec-challenger to re-review the revised amendments against their acceptance criteria, issue #40, the prior challenge ledger, and the agreed exclusions."
+  "next_action": "Collect user decisions, then route the HOLD findings and cut list to spec-driven-planner for a focused revision."
 }
