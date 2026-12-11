@@ -1,18 +1,18 @@
 {
-  "phase": "Gate 2: Plan Review",
+  "phase": "Gate 2: Revision",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 0,
   "completed": [
     "Reviewed issue #40 and the existing channel-streaming and user-authentication specifications.",
-    "Confirmed the user wants the playlist-key-in-Settings direction and prefers extending existing specs rather than creating a standalone spec.",
     "Planner drafted and revised the amendments; final revision committed as 445b312.",
     "Gate 1 challenged twice; pass 2 findings addressed in 445b312; ledger committed as 1c8a772.",
     "User approved the spec.",
-    "Architect produced plan.md, tasks.md, data-model.md, and contracts/playlist-m3u.md in one handoff; commit 6e5fce6."
+    "Architect produced plan.md, tasks.md, data-model.md, and contracts/playlist-m3u.md; commit 6e5fce6.",
+    "Gate 2 pass 1 reviewed the plan and tasks: coverage and sequencing defended; HOLD on a standalone guide in T007 and a deferred AUTH_SECRET rotation consequence. Ledger committed as 94669e5."
   ],
   "in_progress": [
-    "Gate 2 review of the plan and tasks together."
+    "Architect to revise the plan/tasks: cut the standalone guide from T007 and record the accepted AUTH_SECRET rotation consequence and recovery path."
   ],
   "blocked": [],
   "decisions": [
@@ -20,8 +20,10 @@
     "Per-user long-lived key authorizes the playlist and streams; stream requests also accept the existing 12-hour token through the same credential input; missing or invalid credentials are rejected.",
     "Users view and rotate only their own key; Admins can force another user's key to rotate but cannot view it. Active playback continues past the existing 12-hour expiry.",
     "No standalone feature spec; requirements live in 002-channel-streaming and 003-user-authentication.",
-    "Plan decisions: playlist_keys table with unique HMAC digest plus AES-256-GCM envelope derived from AUTH_SECRET; token query parameter reused; GET /api/channels/playlist.m3u; unified membership (hidden preferences do not filter); playlist entries carry the key and can start a new session after 12 hours.",
-    "Hop count: 3. Gate 2 review is hop 4. Phase 6 continues the same architect session; the mandatory Gate 3a review would be hop 5 and must be flagged as beyond the four-hop budget at the user checkpoint."
+    "Plan decisions: playlist_keys table with unique HMAC digest plus AES-256-GCM envelope derived from AUTH_SECRET; token query parameter reused; GET /api/channels/playlist.m3u; unified membership; playlist entries carry the key and can start a new session after 12 hours.",
+    "User decision: changing AUTH_SECRET is allowed to revoke every playlist key. Recovery is regeneration on the owner's next key-settings visit or an Admin force-rotation, with all configured players needing the new key. The plan, data model, contract and docs must state this consequence, and a lifecycle test must prove recovery rather than an error.",
+    "T007 drops the standalone M3U guide; the API reference, stream-security page, and feature-index update stay.",
+    "Hop count: 3 (architect plan/tasks). Gate 2 review was hop 4. The architect revision is not a new hop. Phase 6 continues the same architect session; the mandatory Gate 3a review would be hop 5 and must be flagged as beyond the four-hop budget at the user checkpoint."
   ],
   "evidence": [
     "AGENTS.md",
@@ -36,7 +38,7 @@
     "specs/016-m3u-playlist/challenge-ledger.md",
     "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40"
   ],
-  "verification": "Architect reports harness verify git diff --check passed; npm test and docs build could not run because eslint and vitepress are absent.",
+  "verification": "Gate 2 pass 1 HOLD; no implementation or verify run yet.",
   "budget": "unknown",
-  "next_action": "Dispatch spec-challenger for Gate 2 on plan.md and tasks.md, then bring the result to the user checkpoint."
+  "next_action": "Send the revision to the architect, then re-check the revised plan with the same challenger session (second Gate 2 pass)."
 }
