@@ -29,6 +29,13 @@
       "when": 1765581461654,
       "tag": "0003_curly_celestials",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796958737894,
+      "tag": "0004_sudden_shadowcat",
+      "breakpoints": true
     }
   ]
 }
