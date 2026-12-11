@@ -1,5 +1,5 @@
 {
-  "phase": "Gate 2: Revision",
+  "phase": "Gate 2: Re-review",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 0,
@@ -9,10 +9,11 @@
     "Gate 1 challenged twice; pass 2 findings addressed in 445b312; ledger committed as 1c8a772.",
     "User approved the spec.",
     "Architect produced plan.md, tasks.md, data-model.md, and contracts/playlist-m3u.md; commit 6e5fce6.",
-    "Gate 2 pass 1 reviewed the plan and tasks: coverage and sequencing defended; HOLD on a standalone guide in T007 and a deferred AUTH_SECRET rotation consequence. Ledger committed as 94669e5."
+    "Gate 2 pass 1 reviewed the plan and tasks: coverage and sequencing defended; HOLD on a standalone guide in T007 and a deferred AUTH_SECRET rotation consequence. Ledger committed as 94669e5.",
+    "Architect revised plan, tasks, data model, and contract for the accepted AUTH_SECRET revocation/recovery, and removed the standalone guide; commit d24a772."
   ],
   "in_progress": [
-    "Architect to revise the plan/tasks: cut the standalone guide from T007 and record the accepted AUTH_SECRET rotation consequence and recovery path."
+    "Gate 2 pass 2 re-review of the revised plan and tasks."
   ],
   "blocked": [],
   "decisions": [
@@ -40,5 +41,5 @@
   ],
   "verification": "Gate 2 pass 1 HOLD; no implementation or verify run yet.",
   "budget": "unknown",
-  "next_action": "Send the revision to the architect, then re-check the revised plan with the same challenger session (second Gate 2 pass)."
+  "next_action": "Send the revised plan and tasks to the same challenger session for the second Gate 2 pass, then bring the result to the user checkpoint."
 }
