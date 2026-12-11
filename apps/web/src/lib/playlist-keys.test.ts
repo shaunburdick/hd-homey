@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
+import {
+    decryptPlaylistKey,
+    findPlaylistKeyOwner,
+    getOrCreatePlaylistKey,
+    rotatePlaylistKey,
+} from './playlist-keys';
 import type { DB } from '@/lib/database/db';
 import { setupTestDatabase } from '@/test-utils/setup-test-db';
 import { AuthRoles } from '@/lib/auth-roles';
@@ -10,12 +16,6 @@ vi.mock('@/lib/database/db', () => ({
     getDb: vi.fn(() => Promise.resolve(testDb)),
 }));
 
-import {
-    decryptPlaylistKey,
-    findPlaylistKeyOwner,
-    getOrCreatePlaylistKey,
-    rotatePlaylistKey,
-} from './playlist-keys';
 import { playlistKeys, user } from '@/lib/database/schema';
 
 const testDatabase = setupTestDatabase();

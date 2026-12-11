@@ -26,11 +26,7 @@ async function getCurrentActiveUser(): Promise<Session['user'] | null> {
         headers: await headers(),
     });
     const session = rawSession as unknown as Session | null;
-    if (
-        session?.user === undefined ||
-        session.user.isActive !== true ||
-        (session.user.deletedAt !== null && session.user.deletedAt !== undefined)
-    ) {
+    if (session?.user?.id === undefined) {
         return null;
     }
 
@@ -51,7 +47,7 @@ export async function getMyPlaylistKey(): Promise<string> {
         throw new Error('Authentication required');
     }
 
-    return getOrCreatePlaylistKey(currentUser.id);
+    return await getOrCreatePlaylistKey(currentUser.id);
 }
 
 export async function rotateMyPlaylistKey(

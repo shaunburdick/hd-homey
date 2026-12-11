@@ -1,4 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    forceRotatePlaylistKey,
+    getMyPlaylistKey,
+    rotateMyPlaylistKey,
+} from './playlist-keys';
 import type { DB } from '@/lib/database/db';
 import { setupTestDatabase } from '@/test-utils/setup-test-db';
 import { AuthRoles } from '@/lib/auth-roles';
@@ -27,11 +32,6 @@ vi.mock('next/cache', () => ({
 }));
 
 import { auth } from '@/lib/auth/auth';
-import {
-    forceRotatePlaylistKey,
-    getMyPlaylistKey,
-    rotateMyPlaylistKey,
-} from './playlist-keys';
 import { getOrCreatePlaylistKey, findPlaylistKeyOwner } from '@/lib/playlist-keys';
 import { user } from '@/lib/database/schema';
 
@@ -70,9 +70,7 @@ function setSession(userId: string, role: AuthRoles) {
             expiresAt: new Date(Date.now() + 60_000),
         },
     };
-    vi.mocked(auth.api.getSession).mockResolvedValue(
-        session as unknown as Awaited<ReturnType<typeof auth.api.getSession>>,
-    );
+    vi.mocked(auth.api.getSession).mockResolvedValue(session);
 }
 
 describe('Playlist key actions', () => {

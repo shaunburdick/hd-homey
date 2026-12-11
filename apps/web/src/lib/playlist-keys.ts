@@ -67,45 +67,62 @@ export function encryptPlaylistKey(key: string, authSecret = getAuthSecret()): s
     ].join('.');
 }
 
+interface ParsedKeyEnvelope {
+    nonce: Buffer;
+    authTag: Buffer;
+    ciphertext: Buffer;
+}
+
+function parseKeyEnvelope(envelope: string): ParsedKeyEnvelope | null {
+    const parts = envelope.split('.');
+    if (parts.length !== 4 || parts[0] !== ENVELOPE_VERSION) {
+        return null;
+    }
+
+    const nonceText = parts[1];
+    const authTagText = parts[2];
+    const ciphertextText = parts[3];
+    if (
+        nonceText === undefined ||
+        authTagText === undefined ||
+        ciphertextText === undefined
+    ) {
+        return null;
+    }
+
+    const nonce = Buffer.from(nonceText, 'base64url');
+    const authTag = Buffer.from(authTagText, 'base64url');
+    const ciphertext = Buffer.from(ciphertextText, 'base64url');
+    if (nonce.length !== NONCE_BYTES || authTag.length !== AUTH_TAG_BYTES) {
+        return null;
+    }
+
+    return { nonce, authTag, ciphertext };
+}
+
 export function decryptPlaylistKey(
     envelope: string,
     authSecret = getAuthSecret(),
 ): string | null {
+    const parsedEnvelope = parseKeyEnvelope(envelope);
+    if (parsedEnvelope === null) {
+        return null;
+    }
+
     try {
-        const [version, nonceText, tagText, ciphertextText, extra] = envelope.split('.');
-        if (
-            version !== ENVELOPE_VERSION ||
-            nonceText === undefined ||
-            tagText === undefined ||
-            ciphertextText === undefined ||
-            extra !== undefined ||
-            !/^[A-Za-z0-9_-]+$/.test(nonceText) ||
-            !/^[A-Za-z0-9_-]+$/.test(tagText) ||
-            !/^[A-Za-z0-9_-]+$/.test(ciphertextText)
-        ) {
-            return null;
-        }
-
-        const nonce = Buffer.from(nonceText, 'base64url');
-        const authTag = Buffer.from(tagText, 'base64url');
-        const ciphertext = Buffer.from(ciphertextText, 'base64url');
-        if (nonce.length !== NONCE_BYTES || authTag.length !== AUTH_TAG_BYTES) {
-            return null;
-        }
-
         const decipher = crypto.createDecipheriv(
             'aes-256-gcm',
             deriveKey('encryption', authSecret),
-            nonce,
+            parsedEnvelope.nonce,
         );
         decipher.setAAD(ENVELOPE_AAD);
-        decipher.setAuthTag(authTag);
+        decipher.setAuthTag(parsedEnvelope.authTag);
         const key = Buffer.concat([
-            decipher.update(ciphertext),
+            decipher.update(parsedEnvelope.ciphertext),
             decipher.final(),
         ]).toString('utf8');
 
-        return PLAYLIST_KEY_PATTERN.test(key) ? key : null;
+        return isPlaylistKeyFormat(key) ? key : null;
     } catch {
         return null;
     }
@@ -150,11 +167,11 @@ export async function getOrCreatePlaylistKey(userId: string): Promise<string> {
         }
     }
 
-    return replacePlaylistKey(userId);
+    return await replacePlaylistKey(userId);
 }
 
 export async function rotatePlaylistKey(userId: string): Promise<string> {
-    return replacePlaylistKey(userId);
+    return await replacePlaylistKey(userId);
 }
 
 export async function findPlaylistKeyOwner(key: string): Promise<PlaylistKeyOwner | null> {

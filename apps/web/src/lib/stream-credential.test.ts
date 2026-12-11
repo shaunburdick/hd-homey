@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getOrCreatePlaylistKey } from './playlist-keys';
+import { authorizeStreamCredential } from './stream-credential';
+import { generateStreamToken } from './stream-token';
 import type { DB } from '@/lib/database/db';
 import { setupTestDatabase } from '@/test-utils/setup-test-db';
 import { AuthRoles } from '@/lib/auth-roles';
@@ -9,9 +12,6 @@ vi.mock('@/lib/database/db', () => ({
     getDb: vi.fn(() => Promise.resolve(testDb)),
 }));
 
-import { getOrCreatePlaylistKey } from './playlist-keys';
-import { authorizeStreamCredential } from './stream-credential';
-import { generateStreamToken } from './stream-token';
 import { user } from '@/lib/database/schema';
 
 const testDatabase = setupTestDatabase();
@@ -43,12 +43,20 @@ describe('Stream credentials', () => {
         const key = await getOrCreatePlaylistKey(TEST_USER_ID);
         const streamToken = await generateStreamToken(4, 9);
 
-        await expect(authorizeStreamCredential(key, '4', '9')).resolves.toEqual({
+        await expect(authorizeStreamCredential({
+            credential: key,
+            tunerIdParam: '4',
+            channelIdParam: '9',
+        })).resolves.toEqual({
             tunerId: 4,
             channelId: 9,
             credentialType: 'playlist-key',
         });
-        await expect(authorizeStreamCredential(streamToken, '4', '9')).resolves.toEqual({
+        await expect(authorizeStreamCredential({
+            credential: streamToken,
+            tunerIdParam: '4',
+            channelIdParam: '9',
+        })).resolves.toEqual({
             tunerId: 4,
             channelId: 9,
             credentialType: 'stream-token',
@@ -58,13 +66,29 @@ describe('Stream credentials', () => {
     it('rejects missing, invalid, expired, and resource-mismatched credentials', async () => {
         const streamToken = await generateStreamToken(4, 9);
 
-        await expect(authorizeStreamCredential(null, '4', '9')).resolves.toBeNull();
-        await expect(authorizeStreamCredential('invalid-key', '4', '9')).resolves.toBeNull();
-        await expect(authorizeStreamCredential(streamToken, '4', '10')).resolves.toBeNull();
+        await expect(authorizeStreamCredential({
+            credential: null,
+            tunerIdParam: '4',
+            channelIdParam: '9',
+        })).resolves.toBeNull();
+        await expect(authorizeStreamCredential({
+            credential: 'invalid-key',
+            tunerIdParam: '4',
+            channelIdParam: '9',
+        })).resolves.toBeNull();
+        await expect(authorizeStreamCredential({
+            credential: streamToken,
+            tunerIdParam: '4',
+            channelIdParam: '10',
+        })).resolves.toBeNull();
 
         vi.useFakeTimers();
         vi.setSystemTime(new Date(Date.now() + 13 * 60 * 60 * 1000));
-        await expect(authorizeStreamCredential(streamToken, '4', '9')).resolves.toBeNull();
+        await expect(authorizeStreamCredential({
+            credential: streamToken,
+            tunerIdParam: '4',
+            channelIdParam: '9',
+        })).resolves.toBeNull();
     });
 
     it('continues authorizing playlist entries after the 12-hour token window', async () => {
@@ -74,8 +98,16 @@ describe('Stream credentials', () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date(Date.now() + 13 * 60 * 60 * 1000));
 
-        await expect(authorizeStreamCredential(expiredStreamToken, '4', '9')).resolves.toBeNull();
-        await expect(authorizeStreamCredential(key, '4', '9')).resolves.toEqual({
+        await expect(authorizeStreamCredential({
+            credential: expiredStreamToken,
+            tunerIdParam: '4',
+            channelIdParam: '9',
+        })).resolves.toBeNull();
+        await expect(authorizeStreamCredential({
+            credential: key,
+            tunerIdParam: '4',
+            channelIdParam: '9',
+        })).resolves.toEqual({
             tunerId: 4,
             channelId: 9,
             credentialType: 'playlist-key',

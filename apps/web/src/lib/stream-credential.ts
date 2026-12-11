@@ -7,16 +7,58 @@ export interface StreamAuthorization {
     credentialType: 'playlist-key' | 'stream-token';
 }
 
+interface StreamCredentialOptions {
+    credential: string | null;
+    tunerIdParam: string;
+    channelIdParam: string;
+}
+
+interface ResolvedStreamCredential {
+    credential: string;
+    tunerId: number;
+    channelId: number;
+}
+
 function parseResourceId(value: string): number | null {
     const parsed = Number.parseInt(value, 10);
     return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-export async function authorizeStreamCredential(
-    credential: string | null,
-    tunerIdParam: string,
-    channelIdParam: string,
-): Promise<StreamAuthorization | null> {
+async function authorizePlaylistKey({
+    credential,
+    tunerId,
+    channelId,
+}: ResolvedStreamCredential): Promise<StreamAuthorization | null> {
+    const owner = await findPlaylistKeyOwner(credential);
+    if (owner === null) {
+        return null;
+    }
+
+    return { tunerId, channelId, credentialType: 'playlist-key' };
+}
+
+async function authorizeSignedToken({
+    credential,
+    tunerId,
+    channelId,
+}: ResolvedStreamCredential): Promise<StreamAuthorization | null> {
+    const token = await verifyStreamToken(credential);
+    if (token?.tunerId !== tunerId || token?.channelId !== channelId) {
+        return null;
+    }
+
+    return {
+        tunerId: token.tunerId,
+        channelId: token.channelId,
+        credentialType: 'stream-token',
+    };
+}
+
+export async function authorizeStreamCredential({
+    credential,
+    tunerIdParam,
+    channelIdParam,
+}: StreamCredentialOptions): Promise<StreamAuthorization | null> {
     if (credential === null || credential === '') {
         return null;
     }
@@ -28,24 +70,8 @@ export async function authorizeStreamCredential(
     }
 
     if (isPlaylistKeyFormat(credential)) {
-        const owner = await findPlaylistKeyOwner(credential);
-        return owner === null
-            ? null
-            : { tunerId, channelId, credentialType: 'playlist-key' };
+        return await authorizePlaylistKey({ credential, tunerId, channelId });
     }
 
-    const token = await verifyStreamToken(credential);
-    if (
-        token === null ||
-        token.tunerId !== tunerId ||
-        token.channelId !== channelId
-    ) {
-        return null;
-    }
-
-    return {
-        tunerId: token.tunerId,
-        channelId: token.channelId,
-        credentialType: 'stream-token',
-    };
+    return await authorizeSignedToken({ credential, tunerId, channelId });
 }

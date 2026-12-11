@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { GET } from './route';
 import type { DB } from '@/lib/database/db';
 import { setupTestDatabase } from '@/test-utils/setup-test-db';
 import Config from '@/lib/config';
@@ -11,7 +12,6 @@ vi.mock('@/lib/database/db', () => ({
     getDb: vi.fn(() => Promise.resolve(testDb)),
 }));
 
-import { GET } from './route';
 import { getOrCreatePlaylistKey } from '@/lib/playlist-keys';
 import { channels, tuners, user, userChannelPreferences } from '@/lib/database/schema';
 
@@ -20,11 +20,15 @@ const TEST_USER_ID = 'playlist-route-owner';
 const TEST_AUTH_SECRET = 'playlist-route-auth-secret';
 const ORIGINAL_PROXY_HOST = Config.PROXY_HOST;
 
-function createTuner(
-    name: string,
+function createTuner({
+    name,
     isActive = true,
-    deletedAt: Date | null = null,
-) {
+    deletedAt = null,
+}: {
+    name: string;
+    isActive?: boolean;
+    deletedAt?: Date | null;
+}) {
     return testDb.insert(tuners).values({
         name,
         path: `http://${name.toLowerCase().replaceAll(' ', '-')}.local`,
@@ -33,13 +37,19 @@ function createTuner(
     }).returning().get();
 }
 
-function createChannel(
-    tunerId: number,
-    guideNumber: string,
-    guideName: string,
+function createChannel({
+    tunerId,
+    guideNumber,
+    guideName,
     isActive = true,
-    deletedAt: Date | null = null,
-) {
+    deletedAt = null,
+}: {
+    tunerId: number;
+    guideNumber: string;
+    guideName: string;
+    isActive?: boolean;
+    deletedAt?: Date | null;
+}) {
     return testDb.insert(channels).values({
         fk_tuner: tunerId,
         guideNumber,
@@ -76,17 +86,51 @@ describe('M3U playlist route', () => {
     });
 
     it('returns an ordered M3U with absolute proxy URLs for the active unified lineup', async () => {
-        const activeTuner = createTuner('Active One');
-        const secondActiveTuner = createTuner('Active Two');
-        const inactiveTuner = createTuner('Inactive', false);
-        const deletedTuner = createTuner('Deleted', false, new Date());
-        const hiddenChannel = createChannel(activeTuner.id, '2.1', 'Hidden Station');
-        const duplicateGuideChannel = createChannel(secondActiveTuner.id, '2.1', 'Other Station');
-        const laterChannel = createChannel(activeTuner.id, '10.1', 'Later Station');
-        createChannel(activeTuner.id, '1.1', 'Inactive Channel', false);
-        createChannel(inactiveTuner.id, '0.1', 'Inactive Tuner Channel');
-        createChannel(deletedTuner.id, '0.2', 'Deleted Tuner Channel');
-        createChannel(activeTuner.id, '0.3', 'Deleted Channel', true, new Date());
+        const activeTuner = createTuner({ name: 'Active One' });
+        const secondActiveTuner = createTuner({ name: 'Active Two' });
+        const inactiveTuner = createTuner({ name: 'Inactive', isActive: false });
+        const deletedTuner = createTuner({
+            name: 'Deleted',
+            isActive: false,
+            deletedAt: new Date(),
+        });
+        const hiddenChannel = createChannel({
+            tunerId: activeTuner.id,
+            guideNumber: '2.1',
+            guideName: 'Hidden Station',
+        });
+        const duplicateGuideChannel = createChannel({
+            tunerId: secondActiveTuner.id,
+            guideNumber: '2.1',
+            guideName: 'Other Station',
+        });
+        const laterChannel = createChannel({
+            tunerId: activeTuner.id,
+            guideNumber: '10.1',
+            guideName: 'Later Station',
+        });
+        createChannel({
+            tunerId: activeTuner.id,
+            guideNumber: '1.1',
+            guideName: 'Inactive Channel',
+            isActive: false,
+        });
+        createChannel({
+            tunerId: inactiveTuner.id,
+            guideNumber: '0.1',
+            guideName: 'Inactive Tuner Channel',
+        });
+        createChannel({
+            tunerId: deletedTuner.id,
+            guideNumber: '0.2',
+            guideName: 'Deleted Tuner Channel',
+        });
+        createChannel({
+            tunerId: activeTuner.id,
+            guideNumber: '0.3',
+            guideName: 'Deleted Channel',
+            deletedAt: new Date(),
+        });
         testDb.insert(userChannelPreferences).values({
             userId: TEST_USER_ID,
             channelId: hiddenChannel.id,

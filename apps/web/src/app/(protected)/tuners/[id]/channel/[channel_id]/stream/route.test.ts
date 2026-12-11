@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Readable } from 'node:stream';
-import { NextRequest } from 'next/server';
 import type { IncomingMessage } from 'node:http';
+import { Readable } from 'node:stream';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+import { GET } from './route';
 import type { DB } from '@/lib/database/db';
 import { setupTestDatabase } from '@/test-utils/setup-test-db';
 import { AuthRoles } from '@/lib/auth-roles';
@@ -12,7 +13,6 @@ vi.mock('@/lib/database/db', () => ({
     getDb: vi.fn(() => Promise.resolve(testDb)),
 }));
 
-import { GET } from './route';
 import { HDTuner } from '@/lib/hdhr/tuner';
 import { getOrCreatePlaylistKey } from '@/lib/playlist-keys';
 import { generateStreamToken } from '@/lib/stream-token';
@@ -57,10 +57,13 @@ describe('MPEG-TS stream route', () => {
         }).returning().get();
         tunerId = tuner.id;
         channelId = channel.id;
-        upstream = Object.assign(new Readable({ read() {} }), {
+        upstream = Object.assign(new Readable({
+            read() {
+                this.pause();
+            },
+        }), {
             headers: { 'content-type': 'video/mpeg' },
         }) as unknown as IncomingMessage;
-        vi.spyOn(HDTuner.prototype, 'stream').mockResolvedValue(upstream);
     });
 
     afterEach(() => {
@@ -73,7 +76,7 @@ describe('MPEG-TS stream route', () => {
         const request = new NextRequest(
             new URL(`http://localhost:3000/tuners/${tunerId}/channel/${channelId}/stream?token=${encodeURIComponent(token)}`),
         );
-        return GET(request, {
+        return await GET(request, {
             params: Promise.resolve({
                 id: String(tunerId),
                 channel_id: String(channelId),
@@ -83,14 +86,16 @@ describe('MPEG-TS stream route', () => {
 
     it('serves a stream with a per-user playlist key', async () => {
         const key = await getOrCreatePlaylistKey(TEST_USER_ID);
+        const streamSpy = vi.spyOn(HDTuner.prototype, 'stream').mockResolvedValue(upstream);
         const response = await requestStream(key);
 
         expect(response.status).toBe(200);
-        expect(HDTuner.prototype.stream).toHaveBeenCalledWith('3.1');
+        expect(streamSpy).toHaveBeenCalledWith('3.1');
     });
 
     it('keeps an admitted stream open after its 12-hour HMAC token expires', async () => {
         const streamToken = await generateStreamToken(tunerId, channelId);
+        vi.spyOn(HDTuner.prototype, 'stream').mockResolvedValue(upstream);
         const response = await requestStream(streamToken);
         expect(response.status).toBe(200);
 

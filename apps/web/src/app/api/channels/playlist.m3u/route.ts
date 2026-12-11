@@ -14,6 +14,18 @@ interface PlaylistChannel {
     guideName: string;
 }
 
+interface StreamUrlOptions {
+    request: NextRequest;
+    channel: PlaylistChannel;
+    key: string;
+}
+
+interface FormatM3uOptions {
+    channelsForPlaylist: PlaylistChannel[];
+    request: NextRequest;
+    key: string;
+}
+
 function compareChannels(left: PlaylistChannel, right: PlaylistChannel): number {
     const leftGuideNumber = Number.parseFloat(left.guideNumber);
     const rightGuideNumber = Number.parseFloat(right.guideNumber);
@@ -33,15 +45,12 @@ function compareChannels(left: PlaylistChannel, right: PlaylistChannel): number 
         return left.guideNumber.localeCompare(right.guideNumber);
     }
 
-    return left.tunerId - right.tunerId || left.channelId - right.channelId;
+    const tunerOrder = left.tunerId - right.tunerId;
+    return tunerOrder !== 0 ? tunerOrder : left.channelId - right.channelId;
 }
 
-function makeStreamUrl(
-    request: NextRequest,
-    channel: PlaylistChannel,
-    key: string,
-): string {
-    const origin = Config.PROXY_HOST || request.nextUrl.origin;
+function makeStreamUrl({ request, channel, key }: StreamUrlOptions): string {
+    const origin = Config.PROXY_HOST !== '' ? Config.PROXY_HOST : request.nextUrl.origin;
     const url = new URL(
         `${Config.BASE_PATH}/tuners/${channel.tunerId}/channel/${channel.channelId}/stream`,
         origin,
@@ -50,13 +59,13 @@ function makeStreamUrl(
     return url.toString();
 }
 
-function formatM3u(channelsForPlaylist: PlaylistChannel[], request: NextRequest, key: string): string {
+function formatM3u({ channelsForPlaylist, request, key }: FormatM3uOptions): string {
     const lines = ['#EXTM3U'];
 
     for (const channel of channelsForPlaylist) {
         const title = `${channel.guideNumber} - ${channel.guideName}`.replace(/[\r\n]/g, ' ');
         lines.push(`#EXTINF:-1,${title}`);
-        lines.push(makeStreamUrl(request, channel, key));
+        lines.push(makeStreamUrl({ request, channel, key }));
     }
 
     return `${lines.join('\n')}\n`;
@@ -74,7 +83,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     }
 
     const db = await getDb();
-    const playlistChannels = await db
+    const playlistChannels = db
         .select({
             channelId: channels.id,
             tunerId: tuners.id,
@@ -93,7 +102,7 @@ export async function GET(request: NextRequest): Promise<Response> {
 
     playlistChannels.sort(compareChannels);
 
-    return new Response(formatM3u(playlistChannels, request, key), {
+    return new Response(formatM3u({ channelsForPlaylist: playlistChannels, request, key }), {
         status: 200,
         headers: {
             'Content-Type': 'audio/x-mpegurl; charset=utf-8',

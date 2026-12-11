@@ -39,7 +39,11 @@ export async function GET(
         const { id, channel_id } = await context.params;
         const token = req.nextUrl.searchParams.get('token');
 
-        const authorization = await authorizeStreamCredential(token, id, channel_id);
+        const authorization = await authorizeStreamCredential({
+            credential: token,
+            tunerIdParam: id,
+            channelIdParam: channel_id,
+        });
         if (authorization === null) {
             Logger.warn(
                 { tunerId: id, channelId: channel_id },
