@@ -8,15 +8,18 @@ HD Homey does not serve `/discover.json`, `/lineup.json`, `/lineup_status.json`,
 
 ## Authentication
 
-Three schemes are in use:
+Four schemes are in use:
 
 | Scheme | Applies to | How it travels |
 |--------|-----------|----------------|
 | Session cookie | Every route except the public and token routes | Better-Auth session cookie, set by signing in at `/users/signin` |
-| Stream token | Channel streams, HLS playlists and segments | `?token=` query parameter, HMAC-SHA256, bound to one tuner and channel |
+| Playlist key | M3U playlist and raw channel streams | Long-lived per-user key in `?token=`; each playlist entry repeats the key |
+| Stream token | Raw channel streams, HLS playlists and segments | `?token=` query parameter, HMAC-SHA256, bound to one tuner and channel |
 | None | `/api/health`, `/api/auth/*`, `/pair` | — |
 
-Stream tokens are generated with `POST /api/stream-token` while holding a session. They expire after `HD_HOMEY_STREAM_TOKEN_EXPIRY` seconds (default 12 hours) and are only valid for the tuner and channel they were issued for. There is no long-lived API key: anything acting on a user's behalf needs a session, which is why external players take a copied URL rather than a credential.
+Stream tokens are generated with `POST /api/stream-token` while holding a session. They expire after `HD_HOMEY_STREAM_TOKEN_EXPIRY` seconds (default 12 hours) and are only valid for the tuner and channel they were issued for. Raw channel streams accept either that token or the owner's playlist key in the same `token` query parameter. HLS playlists and segments continue to require a stream token.
+
+Each user can view and rotate their playlist key from **Playlist Key** in the signed-in navigation. Admins can force-rotate another user's key from user management but cannot view it. Changing `AUTH_SECRET` intentionally revokes all playlist keys. The owner's next visit to Playlist Key automatically provisions and displays a replacement without a decryption error; an Admin can also force-rotate it. The owner must update every configured player with the replacement key.
 
 ## Endpoints
 
@@ -74,10 +77,19 @@ Responses wrap their payload in `data`:
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
+| `GET` | `/api/channels/playlist.m3u?token={playlistKey}` | Playlist key | M3U playlist for all active channels |
 | `POST` | `/api/stream-token` | Session | Mint a stream token |
-| `GET` | `/tuners/{id}/channel/{channelId}/stream?token={token}` | Stream token | Raw MPEG-TS passthrough |
+| `GET` | `/tuners/{id}/channel/{channelId}/stream?token={credential}` | Playlist key or stream token | Raw MPEG-TS passthrough |
 | `GET` | `/api/transcode/{tunerId}/{channelId}/playlist.m3u8?token={token}` | Stream token | HLS playlist |
 | `GET` | `/api/transcode/{tunerId}/{channelId}/{segment}?token={token}` | Stream token | HLS segment |
+
+Add this playlist URL to a compatible player's network-playlist or M3U source:
+
+```bash
+curl "http://localhost:3000/api/channels/playlist.m3u?token=$PLAYLIST_KEY"
+```
+
+The response starts with `#EXTM3U`. Each station has an `#EXTINF` line with its guide number and name, followed by an absolute HD Homey proxy stream URL. The playlist includes active, non-deleted channels on active, non-deleted tuners, including channels hidden only in channel preferences. Entries are ordered numerically by guide number, then by tuner and channel ID. The response is `audio/x-mpegurl; charset=utf-8` and is not cached.
 
 Mint a token:
 
@@ -158,7 +170,7 @@ Older ones return a bare string body with the status code, for example `Unauthor
 
 HD Homey does not implement rate limiting. If you expose it to the internet, do it at the reverse proxy.
 
-CORS is wide open only on the stream and HLS routes; every other endpoint is same-origin. Browsers must send credentials for session routes, so cross-origin clients need a stream token instead.
+CORS is wide open only on raw stream and HLS routes; the playlist endpoint is intended to be imported by external media players, not fetched as a cross-origin browser API. Its embedded key authorizes each raw stream entry without cookies.
 
 ## Versioning
 
