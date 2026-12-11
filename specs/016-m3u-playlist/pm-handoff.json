@@ -1,39 +1,42 @@
 {
-  "phase": "Phase 4: Plan and Tasks",
+  "phase": "Gate 2: Plan Review",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 0,
   "completed": [
     "Reviewed issue #40 and the existing channel-streaming and user-authentication specifications.",
     "Confirmed the user wants the playlist-key-in-Settings direction and prefers extending existing specs rather than creating a standalone spec.",
-    "Planner drafted and revised the amendments to the channel-streaming and user-authentication specs; final revision committed as 445b312.",
-    "Gate 1 challenged twice: pass 1 HOLD on playback and key contract, pass 2 HOLD on player authorization, admin key visibility, and constitution conflict. Pass 2 findings addressed in 445b312; the reviewer's two-pass limit means no third challenge. Ledger committed as 1c8a772.",
-    "User approved the spec as it stands."
+    "Planner drafted and revised the amendments; final revision committed as 445b312.",
+    "Gate 1 challenged twice; pass 2 findings addressed in 445b312; ledger committed as 1c8a772.",
+    "User approved the spec.",
+    "Architect produced plan.md, tasks.md, data-model.md, and contracts/playlist-m3u.md in one handoff; commit 6e5fce6."
   ],
   "in_progress": [
-    "Architect to produce plan.md and tasks.md in one handoff."
+    "Gate 2 review of the plan and tasks together."
   ],
   "blocked": [],
   "decisions": [
     "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
     "Per-user long-lived key authorizes the playlist and streams; stream requests also accept the existing 12-hour token through the same credential input; missing or invalid credentials are rejected.",
     "Users view and rotate only their own key; Admins can force another user's key to rotate but cannot view it. Active playback continues past the existing 12-hour expiry.",
-    "No standalone feature spec; requirements live in 002-channel-streaming (playlist content, proxy entries, authorization) and 003-user-authentication (key ownership and lifecycle).",
-    "Remaining design decisions for the architect: key storage and viewability, playlist membership detail, delivery shape, and whether the same playlist entry starts a new session after 12 hours.",
-    "Hop count: 2. Plan/tasks dispatch is hop 3 and the Gate 2 review hop 4. Phase 6 continues in the same architect session; the mandatory Gate 3a review would be hop 5, to be flagged at the Gate 2 user checkpoint."
+    "No standalone feature spec; requirements live in 002-channel-streaming and 003-user-authentication.",
+    "Plan decisions: playlist_keys table with unique HMAC digest plus AES-256-GCM envelope derived from AUTH_SECRET; token query parameter reused; GET /api/channels/playlist.m3u; unified membership (hidden preferences do not filter); playlist entries carry the key and can start a new session after 12 hours.",
+    "Hop count: 3. Gate 2 review is hop 4. Phase 6 continues the same architect session; the mandatory Gate 3a review would be hop 5 and must be flagged as beyond the four-hop budget at the user checkpoint."
   ],
   "evidence": [
     "AGENTS.md",
     ".specify/memory/constitution.md",
     ".specify/features/002-channel-streaming.md",
     ".specify/features/003-user-authentication.md",
+    "specs/016-m3u-playlist/plan.md",
+    "specs/016-m3u-playlist/tasks.md",
+    "specs/016-m3u-playlist/data-model.md",
+    "specs/016-m3u-playlist/contracts/playlist-m3u.md",
     "specs/016-m3u-playlist/changelog.md",
     "specs/016-m3u-playlist/challenge-ledger.md",
-    "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40",
-    "Plan path: specs/016-m3u-playlist/plan.md (to be produced)",
-    "Task path: specs/016-m3u-playlist/tasks.md (to be produced)"
+    "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40"
   ],
-  "verification": "Spec approved by the user; no implementation or verify run yet.",
+  "verification": "Architect reports harness verify git diff --check passed; npm test and docs build could not run because eslint and vitepress are absent.",
   "budget": "unknown",
-  "next_action": "Dispatch modern-architect-engineer to produce plan.md and tasks.md together for Gate 2."
+  "next_action": "Dispatch spec-challenger for Gate 2 on plan.md and tasks.md, then bring the result to the user checkpoint."
 }
