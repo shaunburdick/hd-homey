@@ -4,7 +4,7 @@
 **Created**: 2025-11-15  
 **Status**: Complete (Existing Feature)  
 **Owner**: HD Homey Core Team
-**Amendment**: Draft for Gate 1 re-review — all-stations M3U playlist
+**Amendment**: Implemented — all-stations M3U playlist (issue #40, item 1)
 
 ## Overview
 

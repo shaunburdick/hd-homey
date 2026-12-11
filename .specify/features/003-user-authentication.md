@@ -6,7 +6,7 @@
 **Owner**: HD Homey Core Team  
 **Completed**: 2025-11-18 (Stream authentication completed)  
 **Updated**: 2025-11-20 - Status updated to complete
-**Amendment**: Draft for Gate 1 re-review — per-user playlist keys
+**Amendment**: Implemented — per-user playlist keys
 
 ## Overview
 
