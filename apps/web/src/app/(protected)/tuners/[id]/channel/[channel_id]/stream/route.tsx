@@ -4,7 +4,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import { getDb } from '@/lib/database/db';
 import { channels } from '@/lib/database/schema';
-import { verifyStreamToken } from '@/lib/stream-token';
+import { authorizeStreamCredential } from '@/lib/stream-credential';
 import Logger from '@/lib/logger';
 import { HDTuner } from '@/lib/hdhr/tuner';
 /**
@@ -31,37 +31,6 @@ class MessageResponse extends Response {
     }
 }
 
-interface TokenValidationOptions {
-    token: string | null;
-    id: string;
-    channel_id: string;
-}
-
-/** Validates the token and verifies it matches the requested tuner/channel */
-async function validateToken({ token, id, channel_id }: TokenValidationOptions) {
-    if (!token) {
-        Logger.warn({ tunerId: id, channelId: channel_id }, 'Stream request missing token');
-        return null;
-    }
-
-    const tokenData = await verifyStreamToken(token);
-    if (!tokenData) {
-        Logger.warn({ tunerId: id, channelId: channel_id }, 'Invalid or expired stream token');
-        return null;
-    }
-
-    if (tokenData.tunerId !== parseInt(id, 10) ||
-        tokenData.channelId !== parseInt(channel_id, 10)) {
-        Logger.warn({
-            requested: { tunerId: id, channelId: channel_id },
-            token: tokenData
-        }, 'Token resource mismatch');
-        return null;
-    }
-
-    return tokenData;
-}
-
 export async function GET(
     req: NextRequest,
     context: { params: Promise<{ id: string; channel_id: string }> }
@@ -70,8 +39,12 @@ export async function GET(
         const { id, channel_id } = await context.params;
         const token = req.nextUrl.searchParams.get('token');
 
-        const tokenData = await validateToken({ token, id, channel_id });
-        if (!tokenData) {
+        const authorization = await authorizeStreamCredential(token, id, channel_id);
+        if (authorization === null) {
+            Logger.warn(
+                { tunerId: id, channelId: channel_id },
+                token === null ? 'Stream request missing credential' : 'Invalid stream credential',
+            );
             return new Response('Unauthorized or invalid token', { status: token ? 403 : 401 });
         }
 
@@ -79,8 +52,8 @@ export async function GET(
         const db = await getDb();
         const channel = await db.query.channels.findFirst({
             where: and(
-                eq(channels.id, tokenData.channelId),
-                eq(channels.fk_tuner, tokenData.tunerId),
+                eq(channels.id, authorization.channelId),
+                eq(channels.fk_tuner, authorization.tunerId),
                 isNull(channels.deleted_at)
             ),
             with: {

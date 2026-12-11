@@ -13,6 +13,10 @@ const DERIVATION_SALT = Buffer.from('hd-homey:playlist-key:v1');
 const ENVELOPE_AAD = Buffer.from('hd-homey:playlist-key-envelope:v1');
 const PLAYLIST_KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
+export function isPlaylistKeyFormat(value: string): boolean {
+    return PLAYLIST_KEY_PATTERN.test(value);
+}
+
 export interface PlaylistKeyOwner {
     userId: string;
 }
@@ -154,7 +158,7 @@ export async function rotatePlaylistKey(userId: string): Promise<string> {
 }
 
 export async function findPlaylistKeyOwner(key: string): Promise<PlaylistKeyOwner | null> {
-    if (!PLAYLIST_KEY_PATTERN.test(key)) {
+    if (!isPlaylistKeyFormat(key)) {
         return null;
     }
 
