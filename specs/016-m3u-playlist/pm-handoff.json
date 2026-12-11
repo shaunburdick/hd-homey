@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 6: Implementation",
+  "phase": "Gate 3b: Diff Review",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 1,
@@ -8,10 +8,11 @@
     "Gate 1 challenged twice (ledger 1c8a772); the user approved the spec.",
     "Architect produced plan, tasks, data model, and M3U contract; commits 6e5fce6 and d24a772.",
     "Gate 2 pass 1 HOLD (ledger 94669e5); the architect revised the AUTH_SECRET consequence and cut T007's standalone guide.",
-    "Gate 2 pass 2 PASS (ledger e062dc7); the user approved the plan and tasks."
+    "Gate 2 pass 2 PASS (ledger e062dc7); the user approved the plan and tasks.",
+    "T001-T007 implemented and checked off; seven attributed commits (133a957..ce9eb4f); spec amendment status lines updated."
   ],
   "in_progress": [
-    "Implementing T001-T007 in the existing architect session."
+    "Gate 3b review of the diff against the acceptance criteria."
   ],
   "blocked": [],
   "decisions": [
@@ -20,7 +21,8 @@
     "Users view and rotate only their own key; Admins can force rotation but cannot view it. Playlist entries carry the key and can start a new session after 12 hours.",
     "Changing AUTH_SECRET revokes every playlist key; the owner's next key-settings visit provisions and shows a fresh key without an error, and players need updating.",
     "Plan and tasks approved by the user.",
-    "Hop count: 4 completed (planner, Gate 1, architect, Gate 2). Implementation continues the same architect session and adds no hop. The mandatory Gate 3a review is hop 5, beyond the budget; the user approved running it."
+    "Gate 3b replaces the conformance pass because the diff touches auth, secrets, and an external API boundary; do not dispatch spec-challenger on the same diff.",
+    "Hop count: 5 (planner, Gate 1, architect, Gate 2, Gate 3b). The user approved this beyond the four-hop budget."
   ],
   "evidence": [
     "AGENTS.md",
@@ -34,7 +36,7 @@
     "specs/016-m3u-playlist/challenge-ledger.md",
     "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40"
   ],
-  "verification": "No implementation yet; dependencies are not installed in the worktree, so `npm install` is needed before `npm test` and `npm run docs:build`.",
+  "verification": "harness verify passed: npm test (eslint, tsc, 635 tests in 45 files) and npm run docs:build (VitePress, 2.42s).",
   "budget": "unknown",
-  "next_action": "Send the implementation instruction to the architect session, then run Gate 3a on the diff and the verify result."
+  "next_action": "Run Gate 3b, then reconcile findings, run the final verify, and open the PR."
 }
