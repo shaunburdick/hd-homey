@@ -1,4 +1,4 @@
-Pass 1
+Pass 2
 
 ## Pass 1 — Previous review
 
@@ -125,3 +125,29 @@ The other plan/task work maps to an approved criterion or a constitutional migra
 ## Verdict
 
 **HOLD.** Coverage and sequencing pass, and the `AUTH_SECRET` rotation consequence is deferred with a concrete verification plan. However, the task set still materially exceeds the plan's documented need by requiring a separate guide after the plan explicitly rejects one. Remove that guide from T007 (or identify a distinct reader question the canonical docs cannot answer) before Gate 2 passes. No constitution conflict found.
+
+## Pass 2 — Gate 2 re-review
+
+### Finding 1 — `AUTH_SECRET` rotation recovery: RESOLVED
+
+The user decision is recorded in `pm-handoff.json:25`: changing `AUTH_SECRET` intentionally revokes all playlist keys, recovery happens when the owner next visits key settings or an Admin force-rotates, and every configured player must receive the replacement key. The revised plan states this consequence and recovery at lines 21 and 55, and requires a lifecycle test for key revocation and owner recovery at line 59. Tasks T002–T003 and T006 cover replacement and the owner settings visit; T007 requires documenting the player updates. The data model and endpoint contract also state the recovery behavior. This resolves the prior finding and its verification condition; no preservation mechanism is needed under the accepted decision.
+
+### Finding 2 — Standalone M3U guide in T007: RESOLVED
+
+T007 now limits the documentation work to the API reference, stream-security feature page, and feature index, and explicitly says not to add a standalone guide (tasks.md:11). This agrees with plan.md:64 and resolves the prior plan/task contradiction. The task remains tied to the accepted playlist and key-lifecycle criteria.
+
+### Decision — Accepted global key revocation: DEFENDED
+
+The product decision is explicit in the handoff and consistently represented in the plan, tasks, data model, and M3U contract. The replacement key becomes available through the owner's settings page, Admin force-rotation remains available without exposing the key, and configured players must be updated. The planned lifecycle test verifies that old keys stop working and owner recovery succeeds without a decryption error. No new issue found in this trade-off.
+
+### Decision — Acceptance-criteria coverage and sequencing: DEFENDED
+
+The revised task table still maps all 002 Story 6 AC-1–7 and 003 Story 8 AC-1–5 to tasks. The new recovery behavior is assigned to the key service, lifecycle tests, owner settings, and documentation. No task implements an item from Not doing, and no new dependency or unrelated repair was added. The key storage and authorization risks remain early in the sequence.
+
+## Cut list
+
+Fewer than three new cut candidates. The pass 1 cut is resolved: T007 no longer includes the standalone guide, whose annual synchronization cost and lack of a distinct reader need were recorded above. The remaining tasks support approved criteria or the accepted recovery decision; the data model and endpoint contract preserve separate implementation-facing constraints and are not reopened absent new evidence.
+
+## Verdict
+
+**PASS.** Both pass 1 findings are resolved in the revised artifacts, the accepted `AUTH_SECRET` recovery behavior has planned implementation and test coverage, and this revision introduces no new material issue. No constitution conflict found.
