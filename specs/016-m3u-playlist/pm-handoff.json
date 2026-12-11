@@ -1,30 +1,26 @@
 {
-  "phase": "Gate 2: Re-review",
+  "phase": "Phase 6: Implementation",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
-  "wave": 0,
+  "wave": 1,
   "completed": [
-    "Reviewed issue #40 and the existing channel-streaming and user-authentication specifications.",
-    "Planner drafted and revised the amendments; final revision committed as 445b312.",
-    "Gate 1 challenged twice; pass 2 findings addressed in 445b312; ledger committed as 1c8a772.",
-    "User approved the spec.",
-    "Architect produced plan.md, tasks.md, data-model.md, and contracts/playlist-m3u.md; commit 6e5fce6.",
-    "Gate 2 pass 1 reviewed the plan and tasks: coverage and sequencing defended; HOLD on a standalone guide in T007 and a deferred AUTH_SECRET rotation consequence. Ledger committed as 94669e5.",
-    "Architect revised plan, tasks, data model, and contract for the accepted AUTH_SECRET revocation/recovery, and removed the standalone guide; commit d24a772."
+    "Planner drafted and revised the spec amendments; final revision committed as 445b312.",
+    "Gate 1 challenged twice (ledger 1c8a772); the user approved the spec.",
+    "Architect produced plan, tasks, data model, and M3U contract; commits 6e5fce6 and d24a772.",
+    "Gate 2 pass 1 HOLD (ledger 94669e5); the architect revised the AUTH_SECRET consequence and cut T007's standalone guide.",
+    "Gate 2 pass 2 PASS (ledger e062dc7); the user approved the plan and tasks."
   ],
   "in_progress": [
-    "Gate 2 pass 2 re-review of the revised plan and tasks."
+    "Implementing T001-T007 in the existing architect session."
   ],
   "blocked": [],
   "decisions": [
     "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
-    "Per-user long-lived key authorizes the playlist and streams; stream requests also accept the existing 12-hour token through the same credential input; missing or invalid credentials are rejected.",
-    "Users view and rotate only their own key; Admins can force another user's key to rotate but cannot view it. Active playback continues past the existing 12-hour expiry.",
-    "No standalone feature spec; requirements live in 002-channel-streaming and 003-user-authentication.",
-    "Plan decisions: playlist_keys table with unique HMAC digest plus AES-256-GCM envelope derived from AUTH_SECRET; token query parameter reused; GET /api/channels/playlist.m3u; unified membership; playlist entries carry the key and can start a new session after 12 hours.",
-    "User decision: changing AUTH_SECRET is allowed to revoke every playlist key. Recovery is regeneration on the owner's next key-settings visit or an Admin force-rotation, with all configured players needing the new key. The plan, data model, contract and docs must state this consequence, and a lifecycle test must prove recovery rather than an error.",
-    "T007 drops the standalone M3U guide; the API reference, stream-security page, and feature-index update stay.",
-    "Hop count: 3 (architect plan/tasks). Gate 2 review was hop 4. The architect revision is not a new hop. Phase 6 continues the same architect session; the mandatory Gate 3a review would be hop 5 and must be flagged as beyond the four-hop budget at the user checkpoint."
+    "Per-user long-lived key authorizes the playlist and streams; the existing 12-hour token remains accepted through the same `token` input; missing or invalid credentials are rejected.",
+    "Users view and rotate only their own key; Admins can force rotation but cannot view it. Playlist entries carry the key and can start a new session after 12 hours.",
+    "Changing AUTH_SECRET revokes every playlist key; the owner's next key-settings visit provisions and shows a fresh key without an error, and players need updating.",
+    "Plan and tasks approved by the user.",
+    "Hop count: 4 completed (planner, Gate 1, architect, Gate 2). Implementation continues the same architect session and adds no hop. The mandatory Gate 3a review is hop 5, beyond the budget; the user approved running it."
   ],
   "evidence": [
     "AGENTS.md",
@@ -35,11 +31,10 @@
     "specs/016-m3u-playlist/tasks.md",
     "specs/016-m3u-playlist/data-model.md",
     "specs/016-m3u-playlist/contracts/playlist-m3u.md",
-    "specs/016-m3u-playlist/changelog.md",
     "specs/016-m3u-playlist/challenge-ledger.md",
     "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40"
   ],
-  "verification": "Gate 2 pass 1 HOLD; no implementation or verify run yet.",
+  "verification": "No implementation yet; dependencies are not installed in the worktree, so `npm install` is needed before `npm test` and `npm run docs:build`.",
   "budget": "unknown",
-  "next_action": "Send the revised plan and tasks to the same challenger session for the second Gate 2 pass, then bring the result to the user checkpoint."
+  "next_action": "Send the implementation instruction to the architect session, then run Gate 3a on the diff and the verify result."
 }
