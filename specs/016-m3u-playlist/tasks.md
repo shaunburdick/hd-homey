@@ -1,0 +1,28 @@
+# Tasks: M3U Playlist for All Stations
+
+Implementation is not approved by this draft. Start only after Gate 2 passes and the user approves the plan and tasks.
+
+- [ ] T001 Add the `playlist_keys` Drizzle table and SQL migration with one nullable-by-absence row per existing user, unique key digest, encrypted key envelope, and `user_id` ownership constraint. Verify migration against a database with existing users (003 FR-026; 003 Story 8 AC-1–3).
+- [ ] T002 Implement the playlist-key service: generate a long-lived random key, derive separate lookup/encryption keys from `AUTH_SECRET`, encrypt for owner display, find by keyed digest, reject inactive/deleted owners, and replace the old key on rotation without returning another user's value (003 FR-026; 003 Story 8 AC-1–5).
+- [ ] T003 Add service tests for persisted owner key retrieval, successful decryption after reload, rotation invalidating the old key, digest lookup rejecting unknown keys, and no plaintext persisted (003 Story 8 AC-1–3). These catch regressions in the new key-storage behavior that the existing stream-token tests do not cover.
+- [ ] T004 Update raw stream credential validation so the existing `token` input accepts either the current resource-bound 12-hour HMAC token or a valid per-user playlist key, while rejecting missing, invalid, expired, and resource-mismatched credentials. Test both supported credential types and verify an admitted stream is not cut off at the 12-hour boundary (002 Story 6 AC-4, AC-6, AC-7).
+- [ ] T005 Add `GET /api/channels/playlist.m3u` as a session-independent, key-validated route; emit the agreed M3U shape and absolute proxy URLs for active, non-deleted tuner/channel membership in deterministic guide-number order, including channels hidden only in user preferences. Test valid playlist access, missing/invalid-key rejection, and that each entry requests the HD Homey proxy (002 Story 6 AC-1–3, AC-5).
+- [ ] T006 Add the all-role `/settings/playlist-key` page and navigation entry for owner view/rotation, plus an Admin-only force-rotate action on user management that never returns the target key. Test that owners can view/rotate their own key, other-user viewing is rejected for all roles, non-admin cross-user rotation is rejected, and an Admin's force rotation invalidates the old key without exposing the new one (003 Story 8 AC-1–5).
+- [ ] T007 Update the API reference, stream-security feature page, feature index, and a concise M3U playlist guide to answer how an external player imports the playlist, which credential appears in the playlist and stream URLs, and how rotation/expiry affect playback (002 Story 6 AC-1–7; 003 Story 8 AC-1–5).
+
+## Acceptance-criteria coverage
+
+| Acceptance criterion | Task |
+|---|---|
+| 002 Story 6 AC-1 — valid M3U represents the unified channel list | T005 |
+| 002 Story 6 AC-2 — entries point to HD Homey proxy streams | T005 |
+| 002 Story 6 AC-3 — valid per-user key alone authorizes playlist | T005 |
+| 002 Story 6 AC-4 — key or existing 12-hour token uses the same stream credential input | T004 |
+| 002 Story 6 AC-5 — playlist without a valid key is rejected | T005 |
+| 002 Story 6 AC-6 — stream without either valid credential is rejected | T004 |
+| 002 Story 6 AC-7 — active playback continues past 12-hour expiry | T004 |
+| 003 Story 8 AC-1 — signed-in user can view their own key | T002, T006 |
+| 003 Story 8 AC-2 — owner rotation replaces and invalidates the old key | T002, T003, T006 |
+| 003 Story 8 AC-3 — Admin can force-rotate another key without viewing it | T002, T003, T006 |
+| 003 Story 8 AC-4 — user cannot view another user's key | T002, T006 |
+| 003 Story 8 AC-5 — non-admin cannot rotate another user's key | T002, T006 |
