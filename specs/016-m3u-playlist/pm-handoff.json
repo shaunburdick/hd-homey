@@ -1,28 +1,29 @@
 {
-  "phase": "Gate 3b: Diff Review",
+  "phase": "PR: Awaiting Push Approval",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 1,
   "completed": [
-    "Planner drafted and revised the spec amendments; final revision committed as 445b312.",
-    "Gate 1 challenged twice (ledger 1c8a772); the user approved the spec.",
-    "Architect produced plan, tasks, data model, and M3U contract; commits 6e5fce6 and d24a772.",
-    "Gate 2 pass 1 HOLD (ledger 94669e5); the architect revised the AUTH_SECRET consequence and cut T007's standalone guide.",
-    "Gate 2 pass 2 PASS (ledger e062dc7); the user approved the plan and tasks.",
-    "T001-T007 implemented and checked off; seven attributed commits (133a957..ce9eb4f); spec amendment status lines updated."
+    "Planner drafted and revised the spec amendments; Gate 1 challenged twice; the user approved the spec.",
+    "Architect produced plan, tasks, data model, and contract; Gate 2 passed on the second review; the user approved the plan.",
+    "T001-T007 implemented and checked off; seven attributed commits (133a957..ce9eb4f); spec status updated.",
+    "Gate 3b pass: every acceptance criterion in 002 Story 6 and 003 Story 8 verified with file:line and tests; no material finding; migration rehearsal passed.",
+    "Filed issue #42 for the pre-existing startup log that prints AUTH_SECRET."
   ],
   "in_progress": [
-    "Gate 3b review of the diff against the acceptance criteria."
+    "Waiting for the user's approval to push the branch and open the pull request."
   ],
-  "blocked": [],
+  "blocked": [
+    "The branch is unpublished; git-safety requires explicit user confirmation before a push."
+  ],
   "decisions": [
     "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
     "Per-user long-lived key authorizes the playlist and streams; the existing 12-hour token remains accepted through the same `token` input; missing or invalid credentials are rejected.",
     "Users view and rotate only their own key; Admins can force rotation but cannot view it. Playlist entries carry the key and can start a new session after 12 hours.",
     "Changing AUTH_SECRET revokes every playlist key; the owner's next key-settings visit provisions and shows a fresh key without an error, and players need updating.",
-    "Plan and tasks approved by the user.",
-    "Gate 3b replaces the conformance pass because the diff touches auth, secrets, and an external API boundary; do not dispatch spec-challenger on the same diff.",
-    "Hop count: 5 (planner, Gate 1, architect, Gate 2, Gate 3b). The user approved this beyond the four-hop budget."
+    "Gate 3b replaced the conformance pass (auth, secrets, external API boundary) and passed.",
+    "The pre-existing AUTH_SECRET startup log is out of scope and tracked as issue #42.",
+    "Hop count: 5 (planner, Gate 1, architect, Gate 2, Gate 3b), approved by the user beyond the four-hop budget."
   ],
   "evidence": [
     "AGENTS.md",
@@ -34,9 +35,10 @@
     "specs/016-m3u-playlist/data-model.md",
     "specs/016-m3u-playlist/contracts/playlist-m3u.md",
     "specs/016-m3u-playlist/challenge-ledger.md",
-    "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40"
+    "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40",
+    "Issue #42: https://github.com/shaunburdick/hd-homey/issues/42"
   ],
-  "verification": "harness verify passed: npm test (eslint, tsc, 635 tests in 45 files) and npm run docs:build (VitePress, 2.42s).",
+  "verification": "harness verify passed at 3890408: ESLint, tsc, 635 tests in 45 files, VitePress build 2.42s. Gate 3b re-ran the checks and rehearsed migration 0004 over an existing 0003 database.",
   "budget": "unknown",
-  "next_action": "Run Gate 3b, then reconcile findings, run the final verify, and open the PR."
+  "next_action": "Push m3u-playlist with the user's approval and open the pull request with the drafted body and attribution."
 }
