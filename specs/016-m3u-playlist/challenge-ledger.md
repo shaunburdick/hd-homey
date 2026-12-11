@@ -1,4 +1,4 @@
-Pass 2
+Pass 1
 
 ## Pass 1 — Previous review
 
@@ -83,3 +83,45 @@ HOLD. The prior 12-hour playback criterion is now observable and the approved pe
 ## Requested re-review — not run
 
 The two challenge passes allowed for this specification have already been used (Pass 1 and Pass 2 above). A further Gate 1 challenge would be a prohibited third pass, so this is not a new pass: no new findings, decisions, cut list, or verdict are issued. The Pass 2 open findings above remain the task list for the project manager; the revised draft must not be treated as Gate 1-approved on the basis of this stop notice.
+
+## Pass 1 — Gate 2: Plan and tasks
+
+### Decision — Acceptance-criteria coverage and sequencing: DEFENDED
+
+The task coverage table maps every new acceptance criterion to implementation work: 002 Story 6 AC-1–7 are covered by T004–T005, and 003 Story 8 AC-1–5 by T002–T003 and T006. Each task cites one or more of those criteria or 003 FR-026. The highest-risk key persistence and authorization work comes before playlist rendering and documentation (T001–T005); the user-facing interface and docs follow. The plan excludes HDHomeRun emulation and unrelated repairs as required by the handoff and issue #40 item 1. No task implements anything listed as Not doing.
+
+The constitutional migration requirement supports T001, and the business-logic testing principle supports T003–T006. The requirements are testable through the planned persistence, authorization, membership, ordering, response, and playback checks. No FR/AC coverage gap found.
+
+### Decision — Reuse of the `token` query credential for the playlist key: DEFENDED
+
+The handoff records the approved product behavior: the per-user key authorizes playlist and stream requests, with existing 12-hour tokens retained through the same credential input. The plan reuses the established stream `token` query input instead of adding another credential protocol. The existing external-player contract already uses a URL token (003 Story 7 AC-2), while the M3U entries must be independently retrievable without browser session state. The consequence is that the playlist URL and its entries are bearer credentials; the plan calls them secrets, uses a high-entropy key, stores no plaintext, and provides owner rotation and admin-forced rotation. Given the recorded contract and the alternative burden of a second player-facing authentication mechanism, this choice is supported. It remains important that implementation never logs the key.
+
+### Finding 1 — `AUTH_SECRET` rotation has no playlist-key recovery behavior
+
+The plan derives both the lookup and encryption keys from `AUTH_SECRET` (plan.md:15; data-model.md:12–13). Existing authentication code explicitly identifies changing `AUTH_SECRET` as the way to invalidate sessions (`apps/web/src/lib/auth/auth.ts:55`). A change therefore also makes stored playlist-key digests unfindable and encrypted key envelopes undecryptable. The plan describes key rotation by owner/Admin, but not recovery when this global secret changes; that can silently revoke every playlist credential and prevent owners from viewing their current values.
+
+**Ruling: DEFERRED.** Before implementation, verify the expected rotation behavior with an operational rehearsal or lifecycle test: change `AUTH_SECRET`, establish whether old keys are intentionally revoked, and prove how each owner can recover/reprovision without data loss. Record the user-visible consequence and recovery path. If rotation must preserve keys, the plan needs a versioned/re-encryption or other stable-key strategy instead of the current unqualified dependency.
+
+Question for the author: Is global playlist-key invalidation, followed by user/admin reprovisioning, an acceptable consequence when `AUTH_SECRET` changes?
+
+### Finding 2 — T007 adds a separate guide the plan says is unnecessary
+
+T007 requires a “concise M3U playlist guide” in addition to the API reference and stream-security feature page. But plan.md:64 says those canonical sources answer the external player's setup, credential, expiry, and rotation questions, and explicitly says no separate quickstart is needed. The task names no additional reader question or failure that a separate guide prevents. This is a docs-only duplicate and makes the tasks contradict their plan.
+
+**Ruling: CONCEDED.** Remove the standalone guide from T007; keep the API reference, stream-security feature page, and required feature-index update. Those canonical sources already answer the reader question.
+
+### Pre-mortem
+
+Three months on, this feature is the one reviewers dread touching: what in this plan caused it? The most plausible cause is the unversioned coupling of every long-lived playlist key to the global `AUTH_SECRET`, with no stated recovery behavior when it changes; the redundant standalone guide would add another copy to keep synchronized.
+
+## Cut list
+
+Fewer than three credible candidates:
+
+1. **T007’s standalone concise M3U playlist guide.** Keeping it for a year means another copy of setup, credential, expiry, and rotation instructions to synchronize with the API reference and stream-security feature page. The architect added it; neither issue #40 nor the approved criteria ask for a separate guide, and plan.md:64 says the canonical docs suffice. Remove this subtask. The feature-index update remains because the repository guide asks for it when adding a feature.
+
+The other plan/task work maps to an approved criterion or a constitutional migration/testing obligation. The data model and M3U contract each record a distinct implementation-facing decision (persisted credential constraints and the player-consumed endpoint contract), so no further cut is justified.
+
+## Verdict
+
+**HOLD.** Coverage and sequencing pass, and the `AUTH_SECRET` rotation consequence is deferred with a concrete verification plan. However, the task set still materially exceeds the plan's documented need by requiring a separate guide after the plan explicitly rejects one. Remove that guide from T007 (or identify a distinct reader question the canonical docs cannot answer) before Gate 2 passes. No constitution conflict found.
