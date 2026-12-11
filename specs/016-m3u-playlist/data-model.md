@@ -30,3 +30,6 @@ Represents the one long-lived external-player credential owned by a user.
 - Owner or Admin rotation replaces the digest and encrypted envelope, invalidating the prior key immediately; no key history is retained.
 - Credential lookup rejects inactive or soft-deleted owners.
 - All fields are internal to the server-side Drizzle model and are not exposed as Better-Auth user/session fields.
+- Changing `AUTH_SECRET` intentionally makes every existing playlist key unusable: the stored digest no longer matches and the encrypted envelope cannot be decrypted.
+- If an owner's key row is missing or its envelope cannot be decrypted, the next key-settings visit replaces it with a fresh key and displays that key without surfacing a decryption error. An Admin may instead force-rotate it without viewing the value; the owner retrieves the replacement from their own settings page.
+- Every configured player must be updated with the replacement key after recovery. No attempt is made to preserve playlist keys across `AUTH_SECRET` changes.

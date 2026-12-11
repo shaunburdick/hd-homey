@@ -18,7 +18,7 @@ Show and rotate the signed-in user's key at `/settings/playlist-key`, linked for
 
 Choose a separate table over adding credential fields to Better-Auth's user record: this keeps key material out of auth-user/session shapes. Choose encrypted storage plus a keyed digest over plaintext storage or hash-only storage: encryption permits the owner to view the same key later, while the digest supports indexed validation without decrypting every user's key. Do not reuse the database-resident stream-signing secret as the encryption key; a database-only disclosure must not reveal every playlist key.
 
-The table requires a Drizzle schema entry and an SQL migration, as required by the constitution. Keep the table empty for existing users until their key is first provisioned; do not generate or backfill credentials in the migration.
+The table requires a Drizzle schema entry and an SQL migration, as required by the constitution. Keep the table empty for existing users until their key is first provisioned; do not generate or backfill credentials in the migration. The user accepts that changing `AUTH_SECRET` intentionally revokes every playlist key: existing digests no longer match and their envelopes cannot be decrypted. If a key row is missing or its envelope cannot be decrypted, the owner's next key-settings visit automatically creates and displays a fresh key instead of surfacing an error. An Admin may also force-rotate the key without viewing it; the owner then retrieves the replacement from their own settings page. Every configured player must be updated with the new key.
 
 ### Credential input for playlist and streams
 
@@ -52,13 +52,13 @@ The key storage and stream credential boundary are sequenced before playlist ren
 
 ## Constitution and verification
 
-This design uses the existing SQLite/Drizzle and Node crypto stack, keeps client-side checks out of authorization, avoids plaintext secrets, and adds the required migration. No dependency, separate secret setting, or new credential protocol is needed. The external key is deliberately presented in the URL because compatible players must retrieve both the playlist and its stream entries without session cookies; documentation must tell users to treat the URL and playlist as secrets and to rotate a key if it is exposed.
+This design uses the existing SQLite/Drizzle and Node crypto stack, keeps client-side checks out of authorization, avoids plaintext secrets, and adds the required migration. No dependency, separate secret setting, or new credential protocol is needed. The external key is deliberately presented in the URL because compatible players must retrieve both the playlist and its stream entries without session cookies; documentation must tell users to treat the URL and playlist as secrets, to rotate a key if it is exposed, and to replace it in every configured player after `AUTH_SECRET` changes.
 
 Implementation verification should include:
 
-- Key lifecycle, owner/admin authorization, and credential-dispatch tests that fail if the new behavior is removed.
+- Key lifecycle, owner/admin authorization, and credential-dispatch tests that fail if the new behavior is removed. A lifecycle test must change `AUTH_SECRET`, confirm old keys stop working, and prove that an owner settings visit recovers with a fresh visible key and no user-facing decryption error; also cover the Admin force-rotation recovery path.
 - M3U route tests that assert its response format, membership, stable guide-number order, proxy-host/base-path URLs, and rejection of missing or invalid keys.
 - A migration check against a database containing existing users, confirming those accounts remain usable and acquire no plaintext key during migration.
 - `npm test` and `npm run docs:build` from the repository root.
 
-The docs task answers the external player's question: “Which URL do I add, what credential does the player use, and what happens after expiry or key rotation?” No separate quickstart is needed because the API reference and feature documentation can answer it. A compact `data-model.md` and M3U contract are included because the approved design adds persisted credential state and exposes a player-consumed endpoint. No `research.md` is needed: the plan makes no unverified third-party API claim.
+The docs task answers the external player's question: “Which URL do I add, what credential does the player use, and what happens after expiry, key rotation, or an `AUTH_SECRET` change?” The API reference, stream-security feature page, and feature index are sufficient; no standalone playlist guide or quickstart is needed. A compact `data-model.md` and M3U contract are included because the approved design adds persisted credential state and exposes a player-consumed endpoint. No `research.md` is needed: the plan makes no unverified third-party API claim.

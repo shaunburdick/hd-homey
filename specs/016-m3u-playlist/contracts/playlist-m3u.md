@@ -17,3 +17,7 @@ Each entry requests the raw stream route:
 `GET /tuners/{tunerId}/channel/{channelId}/stream?token={credential}`
 
 The credential may be the long-lived per-user playlist key or the existing resource-bound 12-hour HMAC stream token. The key allows the same entry to start new playback until that key is rotated or its owner is inactive/deleted. Existing HMAC tokens retain their current expiry and resource binding.
+
+## Recovery after `AUTH_SECRET` changes
+
+Changing `AUTH_SECRET` intentionally revokes every stored playlist key: old playlist and stream-entry requests are rejected. If the owner’s key is missing or its encrypted value cannot be decrypted, their next visit to `/settings/playlist-key` provisions and displays a fresh key without surfacing a decryption error. An Admin may instead force-rotate the key, but cannot view it; the owner retrieves the replacement from their own settings page. Update every configured player with the replacement key before its next request.
