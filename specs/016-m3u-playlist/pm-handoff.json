@@ -1,34 +1,26 @@
 {
-  "phase": "Phase 2: User Approval",
+  "phase": "Phase 4: Plan and Tasks",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 0,
   "completed": [
     "Reviewed issue #40 and the existing channel-streaming and user-authentication specifications.",
     "Confirmed the user wants the playlist-key-in-Settings direction and prefers extending existing specs rather than creating a standalone spec.",
-    "Planner drafted amendments to the channel-streaming and user-authentication specs and added the amendment changelog; commits 8917bb5 and 680f489.",
-    "Gate 1 reviewer returned HOLD with two product-decision blockers and a cut list; review ledger committed as 78a8319.",
-    "User decided playback must continue beyond 12 hours; keys are per-user; missing/invalid keys are rejected; users view/rotate their own key and admins can force any user's key to rotate.",
-    "Planner revised the two existing specs, added observable acceptance criteria, removed the duplicate FRs, and committed as 4996ce2.",
-    "Gate 1 re-review returned HOLD on successful player authorization, Admin visibility of another user's key, and stale auth-spec requirements conflicting with the constitution; ledger committed as 84d3056.",
-    "User decided the long-lived per-user key alone authorizes the playlist and streams; stream requests also accept the existing 12-hour token through the same credential input. Admins may force rotation but cannot view another user's key.",
-    "Planner revised the auth boundary, key permissions, and outdated 003 authentication contract; removed the second-pass cut-list content; committed as 445b312.",
-    "The reviewer's two-pass limit means a third challenge cannot run; stop notice committed as 1c8a772. The rule allows a task-landed check that is not a pass, and the Pass 2 findings are addressed in 445b312.",
-    "User reaffirmed the current M3U playlist, per-user key, and playback-beyond-12-hours scope."
+    "Planner drafted and revised the amendments to the channel-streaming and user-authentication specs; final revision committed as 445b312.",
+    "Gate 1 challenged twice: pass 1 HOLD on playback and key contract, pass 2 HOLD on player authorization, admin key visibility, and constitution conflict. Pass 2 findings addressed in 445b312; the reviewer's two-pass limit means no third challenge. Ledger committed as 1c8a772.",
+    "User approved the spec as it stands."
   ],
   "in_progress": [
-    "Presenting the revised spec for the user's approval."
+    "Architect to produce plan.md and tasks.md in one handoff."
   ],
   "blocked": [],
   "decisions": [
     "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
-    "User selected a playlist key in Settings; it is per-user, users can view/rotate their own, admins can force any user's key to rotate but cannot view another user's key, missing/invalid keys are rejected, and playback must continue beyond 12 hours. The long-lived key alone authorizes the playlist and streams; stream requests accept either it or the existing 12-hour token through the same credential input.",
-    "No standalone feature spec. The user prefers the existing streaming and authentication specs; review ownership for overlap and avoid duplicate requirements.",
-    "First review cut list addressed by removing duplicate FR-010, FR-011 and FR-012.",
-    "Second review cut list and constitution conflict addressed in commit 445b312.",
-    "The two-pass rule limits challenges, not approvals: the user approves the spec. A task-landed check is allowed and is not a third pass.",
-    "Remaining architectural questions include restarting playback from the same playlist entry after 12 hours and key storage mechanics.",
-    "Hop count: 2."
+    "Per-user long-lived key authorizes the playlist and streams; stream requests also accept the existing 12-hour token through the same credential input; missing or invalid credentials are rejected.",
+    "Users view and rotate only their own key; Admins can force another user's key to rotate but cannot view it. Active playback continues past the existing 12-hour expiry.",
+    "No standalone feature spec; requirements live in 002-channel-streaming (playlist content, proxy entries, authorization) and 003-user-authentication (key ownership and lifecycle).",
+    "Remaining design decisions for the architect: key storage and viewability, playlist membership detail, delivery shape, and whether the same playlist entry starts a new session after 12 hours.",
+    "Hop count: 2. Plan/tasks dispatch is hop 3 and the Gate 2 review hop 4. Phase 6 continues in the same architect session; the mandatory Gate 3a review would be hop 5, to be flagged at the Gate 2 user checkpoint."
   ],
   "evidence": [
     "AGENTS.md",
@@ -38,10 +30,10 @@
     "specs/016-m3u-playlist/changelog.md",
     "specs/016-m3u-playlist/challenge-ledger.md",
     "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40",
-    "Plan path, pending architect decision: specs/016-m3u-playlist/plan.md",
-    "Task path, pending architect decision: specs/016-m3u-playlist/tasks.md"
+    "Plan path: specs/016-m3u-playlist/plan.md (to be produced)",
+    "Task path: specs/016-m3u-playlist/tasks.md (to be produced)"
   ],
-  "verification": "Planner reports diff check passed and stale auth terms removed; Pass 2 findings addressed in 445b312; no implementation verification started.",
+  "verification": "Spec approved by the user; no implementation or verify run yet.",
   "budget": "unknown",
-  "next_action": "Ask the user to approve the revised spec, or run the allowed task-landed check first if they want confirmation that the Pass 2 findings were resolved."
+  "next_action": "Dispatch modern-architect-engineer to produce plan.md and tasks.md together for Gate 2."
 }
