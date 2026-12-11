@@ -1,0 +1,43 @@
+{
+  "phase": "PR Open",
+  "feature": "M3U playlist for all stations",
+  "branch": "m3u-playlist",
+  "wave": 1,
+  "completed": [
+    "Planner drafted and revised the spec amendments; Gate 1 challenged twice; the user approved the spec.",
+    "Architect produced plan, tasks, data model, and contract; Gate 2 passed on the second review; the user approved the plan.",
+    "T001-T007 implemented and checked off; seven attributed commits (133a957..ce9eb4f); spec status updated.",
+    "Gate 3b pass: every acceptance criterion in 002 Story 6 and 003 Story 8 verified with file:line and tests; no material finding; migration rehearsal passed.",
+    "Filed issue #42 for the pre-existing startup log that prints AUTH_SECRET.",
+    "Pushed m3u-playlist and opened pull request #43 with the review evidence and attribution."
+  ],
+  "in_progress": [
+    "PR #43 is open; waiting on CI and review."
+  ],
+  "blocked": [],
+  "decisions": [
+    "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
+    "Per-user long-lived key authorizes the playlist and streams; the existing 12-hour token remains accepted through the same `token` input; missing or invalid credentials are rejected.",
+    "Users view and rotate only their own key; Admins can force rotation but cannot view it. Playlist entries carry the key and can start a new session after 12 hours.",
+    "Changing AUTH_SECRET revokes every playlist key; the owner's next key-settings visit provisions and shows a fresh key without an error, and players need updating.",
+    "Gate 3b replaced the conformance pass (auth, secrets, external API boundary) and passed.",
+    "The pre-existing AUTH_SECRET startup log is out of scope and tracked as issue #42.",
+    "Hop count: 5 (planner, Gate 1, architect, Gate 2, Gate 3b), approved by the user beyond the four-hop budget."
+  ],
+  "evidence": [
+    "AGENTS.md",
+    ".specify/memory/constitution.md",
+    ".specify/features/002-channel-streaming.md",
+    ".specify/features/003-user-authentication.md",
+    "specs/016-m3u-playlist/plan.md",
+    "specs/016-m3u-playlist/tasks.md",
+    "specs/016-m3u-playlist/data-model.md",
+    "specs/016-m3u-playlist/contracts/playlist-m3u.md",
+    "specs/016-m3u-playlist/challenge-ledger.md",
+    "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40",
+    "Issue #42: https://github.com/shaunburdick/hd-homey/issues/42"
+  ],
+  "verification": "harness verify passed at 3890408: ESLint, tsc, 635 tests in 45 files, VitePress build 2.42s. Gate 3b re-ran the checks and rehearsed migration 0004 over an existing 0003 database.",
+  "budget": "unknown",
+  "next_action": "Watch PR #43 checks; address review findings; merge only after checks pass."
+}

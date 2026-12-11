@@ -4,6 +4,7 @@
 **Created**: 2025-11-15  
 **Status**: Complete (Existing Feature)  
 **Owner**: HD Homey Core Team
+**Amendment**: Implemented — all-stations M3U playlist (issue #40, item 1)
 
 ## Overview
 
@@ -82,6 +83,23 @@ Channel Streaming enables users to watch live TV channels from HD HomeRun tuners
 **Acceptance Criteria**:
 - **Given** I make a GET request to `/api/tuners/[id]/channels`, **When** the request completes, **Then** I receive JSON with all channels and their stream URLs
 - **Given** I'm using the API, **When** I access stream URLs, **Then** they point to HD Homey proxy (not directly to tuner)
+
+---
+
+### Story 6: Get an All-Stations M3U Playlist
+
+**As a** user
+**I want** one M3U playlist for all stations
+**So that** I can use HD Homey's channels in a compatible player
+
+**Acceptance Criteria**:
+- **Given** I request the playlist, **When** it is returned, **Then** it is a valid M3U playlist representing the channels in the unified channel list
+- **Given** I use a playlist entry, **When** the player requests the stream, **Then** the entry points to an HD Homey proxy stream URL, not directly to a tuner
+- **Given** a compatible player requests the playlist with a valid long-lived per-user key, **When** the request is processed, **Then** the key alone authorizes the playlist request
+- **Given** a compatible player requests a stream with a valid long-lived per-user key, **When** the request is processed, **Then** the key authorizes the stream request; a valid existing 12-hour stream token is also accepted through the same credential input
+- **Given** a playlist request has no valid per-user key, **When** the request is processed, **Then** it is rejected
+- **Given** a stream request has neither a valid per-user key nor a valid existing 12-hour stream token, **When** the request is processed, **Then** it is rejected
+- **Given** a compatible player starts playback from a playlist entry, **When** playback passes the stream link's existing 12-hour expiry, **Then** playback continues without being interrupted by that expiry
 
 ## Requirements
 
@@ -179,7 +197,7 @@ Channel Streaming enables users to watch live TV channels from HD HomeRun tuners
   - Watch page (provides UI for channel browsing)
   - API routes (provide programmatic access)
 
-## Out of Scope
+## Not doing
 
 Explicitly list what this feature does NOT include:
 
@@ -192,6 +210,17 @@ Explicitly list what this feature does NOT include:
 - ❌ Stream thumbnail or preview generation
 - ❌ Closed captioning support
 - ❌ Parental controls or content filtering
+- ❌ HDHomeRun emulation (issue #40, item 2)
+
+## Done when
+
+The acceptance criteria in this specification are met.
+
+## Open Questions (architect handoff)
+
+- **Playlist membership**: Does “all stations” include user-hidden channels, inactive channels, or channels on inactive tuners, or only channels currently shown in the unified channel list?
+- **Key storage**: Storage and protection mechanics for per-user keys remain for the architect to decide.
+- **Playback restart**: It is not decided whether the same playlist entry can start a new playback session after the existing 12-hour stream-token expiry. The approved behavior covers uninterrupted active playback only.
 
 ## Implementation Notes
 
