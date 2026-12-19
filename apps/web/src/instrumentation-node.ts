@@ -7,9 +7,23 @@ import { detectFFmpeg } from '@/lib/transcoding/ffmpeg';
 import { getTranscodingSettings, updateTranscodingSettings } from '@/lib/settings';
 import { getFormattedVersion } from '@/lib/version';
 
+export function logStartupConfig(): void {
+    // Allowlist only: never log Config itself, or a new secret field leaks
+    // on startup. Values derived from secrets (playlist keys) are excluded too.
+    const loggableConfig = {
+        DB_PATH: Config.DB_PATH,
+        PROXY_HOST: Config.PROXY_HOST,
+        AUTH_SECRET: '[REDACTED]',
+        AUTH_BASE_URL: Config.AUTH_BASE_URL,
+        BASE_PATH: Config.BASE_PATH,
+        streamTokenExpiry: Config.streamTokenExpiry,
+    };
+    Logger.info('Starting App with the following config: %o', loggableConfig);
+}
+
 export async function run() {
     Logger.info(`HD Homey ${getFormattedVersion()} starting...`);
-    Logger.info('Starting App with the following config: %o', Config);
+    logStartupConfig();
 
     const db = await getDb();
 
