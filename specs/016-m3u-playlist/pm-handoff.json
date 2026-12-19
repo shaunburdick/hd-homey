@@ -9,12 +9,15 @@
     "T001-T007 implemented and checked off; seven attributed commits (133a957..ce9eb4f); spec status updated.",
     "Gate 3b pass: every acceptance criterion in 002 Story 6 and 003 Story 8 verified with file:line and tests; no material finding; migration rehearsal passed.",
     "Filed issue #42 for the pre-existing startup log that prints AUTH_SECRET.",
-    "Pushed m3u-playlist and opened pull request #43 with the review evidence and attribution."
+    "Pushed m3u-playlist and opened pull request #43 with the review evidence and attribution.",
+    "Added and ran the repeatable end-to-end smoke command (npm run smoke:m3u): 24 checks passed in 13s against the real app with a fake tuner; owner/Admin rotation buttons stay covered by unit tests only; commit 4516735."
   ],
   "in_progress": [
-    "PR #43 is open; waiting on CI and review."
+    "PR #43 is open; commit 4516735 (smoke script) is local only, awaiting the user decision to push."
   ],
-  "blocked": [],
+  "blocked": [
+    "Commit 4516735 is not pushed; pushing changes the PR diff and warrants a quick review re-check."
+  ],
   "decisions": [
     "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
     "Per-user long-lived key authorizes the playlist and streams; the existing 12-hour token remains accepted through the same `token` input; missing or invalid credentials are rejected.",
@@ -22,7 +25,8 @@
     "Changing AUTH_SECRET revokes every playlist key; the owner's next key-settings visit provisions and shows a fresh key without an error, and players need updating.",
     "Gate 3b replaced the conformance pass (auth, secrets, external API boundary) and passed.",
     "The pre-existing AUTH_SECRET startup log is out of scope and tracked as issue #42.",
-    "Hop count: 5 (planner, Gate 1, architect, Gate 2, Gate 3b), approved by the user beyond the four-hop budget."
+    "Hop count: 5 (planner, Gate 1, architect, Gate 2, Gate 3b), approved by the user beyond the four-hop budget.",
+    "Smoke script location: apps/web/scripts/smoke-m3u*.ts plus root script smoke:m3u; temp DB and fake tuner on port 5004; ~13s run."
   ],
   "evidence": [
     "AGENTS.md",
@@ -37,7 +41,7 @@
     "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40",
     "Issue #42: https://github.com/shaunburdick/hd-homey/issues/42"
   ],
-  "verification": "harness verify passed at 3890408: ESLint, tsc, 635 tests in 45 files, VitePress build 2.42s. Gate 3b re-ran the checks and rehearsed migration 0004 over an existing 0003 database.",
+  "verification": "harness verify passed: npm run smoke:m3u (24 checks, 13s) and npm test (45 files, 635 tests) at 4516735.",
   "budget": "unknown",
-  "next_action": "Watch PR #43 checks; address review findings; merge only after checks pass."
+  "next_action": "Ask whether to push the smoke commit to PR #43; if yes, run a Gate 3b re-check on the test-only diff and push."
 }
