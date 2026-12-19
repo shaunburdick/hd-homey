@@ -20,6 +20,7 @@
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "smoke:m3u": "tsx scripts/smoke-m3u.ts",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio --host localhost --port 3002 --verbose",
