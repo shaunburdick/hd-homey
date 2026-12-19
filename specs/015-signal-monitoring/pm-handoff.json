@@ -1,0 +1,28 @@
+{
+  "phase": "delivery-complete",
+  "feature": "issue-42-startup-log-secret-redaction (bug fix; no spec, no contract change)",
+  "branch": "fix/42-redact-startup-secrets",
+  "wave": 0,
+  "completed": [
+    "Redact startup config log: instrumentation-node.ts logs an allowlisted, redacted subset instead of raw Config (commit 1e733f8)",
+    "Regression test with sentinel AUTH_SECRET; proven to fail when redaction is reverted",
+    "Gate 3a conformance review: PASS on all three issue requirements"
+  ],
+  "in_progress": [],
+  "blocked": [],
+  "decisions": [
+    "Allowlist over denylist: startup logs only named non-secret Config fields; AUTH_SECRET appears only as [REDACTED]; raw Config never passed to Logger",
+    "No docs changes: log-output bug fix documents no user-facing behavior or env var (declined, recorded in agent report)",
+    "No config.ts refactor: the allowlist needed zero changes there",
+    "Hops: 2 (implementation, Gate 3a conformance review)",
+    "Record is the issue plus the PR body — no spec or plan exists for this fix"
+  ],
+  "evidence": [
+    "issue shaunburdick/hd-homey#42",
+    "apps/web/src/instrumentation-node.ts",
+    "apps/web/src/instrumentation-node.test.ts"
+  ],
+  "verification": "harness verify pass — npm test (lint + typecheck + vitest), 40 files / 621 tests green; mutation check re-verifies the regression test fails on revert",
+  "budget": "npm test green at 621/621; session verify pass",
+  "next_action": "Open pull request for fix/42-redact-startup-secrets (commits 1e733f8, cf3d968) referencing issue #42"
+}
