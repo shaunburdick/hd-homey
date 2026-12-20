@@ -7,18 +7,17 @@
     "Planner drafted the new feature spec in .specify/features/018-android-test-harness.md and committed it as 1b0038c; whitespace cleanup 478ca1b.",
     "Gate 1 challenge returned HOLD because the draft did not define the Android test set.",
     "Planner revised the spec in commit 6ad1b90: required tests now reference Feature 017 test obligations; duplicate and process-only requirements were removed.",
-    "Gate 1 re-review returned HOLD: three named instrumentation scenarios in 018 are not specified as coverage obligations in Feature 017 and conflict with 018's Not doing section."
+    "Gate 1 re-review returned HOLD: three named instrumentation scenarios in 018 were not specified as coverage obligations in Feature 017 and conflicted with 018's Not doing section.",
+    "Planner made a second scoped revision in commit 2898576: removed scenario-specific coverage requirements and consolidated the optional local-tuner criteria."
   ],
   "in_progress": [
-    "Return the second Gate 1 finding and cut list to the planner for a scoped revision, then re-present the same artifact at Gate 1."
+    "Re-present the second planner revision at Gate 1."
   ],
-  "blocked": [
-    "Gate 1 HOLD: FR-001 and AC-001 add channel-selection, error-state, and channel-list-navigation instrumentation scenarios not identified in Feature 017; Feature 018 also says it does not define or change coverage owned by 013/017."
-  ],
+  "blocked": [],
   "decisions": [
     "User-approved scope: deterministic Android emulator testing with a mock backend; optional real-tuner testing via local-only untracked configuration; real hardware is not required in CI.",
     "Keep the user's private tuner address out of tracked artifacts.",
-    "Reviewer cut candidates: AC-002 overlaps FR-001 repeatability; AC-003 overlaps AC-001's no-real-tuner condition though it states network isolation; AC-005 overlaps AC-004's untracked configuration requirement.",
+    "The second planner revision has removed the reviewer-identified scenario-specific coverage and consolidated overlapping repeatability and local-tuner criteria.",
     "Hop count: 2 artifact handoffs (planner draft, Gate 1 challenge); revision and re-review of this same artifact add none."
   ],
   "evidence": [
@@ -29,9 +28,10 @@
     "specs/017-compose-migration/tasks.md",
     "Gate 1 challenge report: HOLD, no edits",
     "Planner revision commit 6ad1b90; git diff --check passed",
-    "Gate 1 re-review report: HOLD, no edits"
+    "Gate 1 re-review report: HOLD, no edits",
+    "Planner second revision commit 2898576; git diff --check passed"
   ],
-  "verification": "No implementation verification applies; the revised feature spec remains a draft and Gate 1 returned HOLD.",
+  "verification": "No implementation verification applies; the second revised feature spec remains a draft pending Gate 1 re-review.",
   "budget": "unknown",
-  "next_action": "Route the Gate 1 HOLD and cut list to the planner; ask the user whether the scope itself is wrong if a second revision is rejected."
+  "next_action": "Re-review .specify/features/018-android-test-harness.md at Gate 1; after two planner revisions, ask the user whether scope itself is wrong if it is still rejected."
 }
