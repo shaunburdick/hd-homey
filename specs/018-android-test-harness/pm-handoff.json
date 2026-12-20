@@ -8,16 +8,21 @@
     "Gate 1 challenge returned HOLD because the draft did not define the Android test set.",
     "Planner revised the spec in commit 6ad1b90: required tests now reference Feature 017 test obligations; duplicate and process-only requirements were removed.",
     "Gate 1 re-review returned HOLD: three named instrumentation scenarios in 018 were not specified as coverage obligations in Feature 017 and conflicted with 018's Not doing section.",
-    "Planner made a second scoped revision in commit 2898576: removed scenario-specific coverage requirements and consolidated the optional local-tuner criteria."
+    "Planner made a second scoped revision in commit 2898576: removed scenario-specific coverage requirements and consolidated the optional local-tuner criteria.",
+    "Gate 1 re-review returned HOLD: FR-001 promises repeatable outcomes, but AC-001 verifies only one run. The review cap is reached; no further challenge pass will be dispatched without the user's direction."
   ],
   "in_progress": [
-    "Re-present the second planner revision at Gate 1."
+    "Ask the user whether to approve the draft as-is, add a directly testable repeatability criterion for user approval without another review pass, or change the scope."
   ],
-  "blocked": [],
+  "blocked": [
+    "Gate 1 stop notice: AC-001 does not verify FR-001's repeatability promise by comparing outcomes across repeated runs with unchanged mock inputs."
+  ],
   "decisions": [
     "User-approved scope: deterministic Android emulator testing with a mock backend; optional real-tuner testing via local-only untracked configuration; real hardware is not required in CI.",
     "Keep the user's private tuner address out of tracked artifacts.",
     "The second planner revision has removed the reviewer-identified scenario-specific coverage and consolidated overlapping repeatability and local-tuner criteria.",
+    "Reviewer cut candidates: remove the ViewModel inventory, per-screen UI/navigation inventory, and final ownership sentence from FR-001 to avoid duplicating Feature 017 and maintaining redundant lists.",
+    "Challenge gate is at its two-pass cap; user approval is required to close it or direct a scope change.",
     "Hop count: 2 artifact handoffs (planner draft, Gate 1 challenge); revision and re-review of this same artifact add none."
   ],
   "evidence": [
@@ -29,9 +34,10 @@
     "Gate 1 challenge report: HOLD, no edits",
     "Planner revision commit 6ad1b90; git diff --check passed",
     "Gate 1 re-review report: HOLD, no edits",
-    "Planner second revision commit 2898576; git diff --check passed"
+    "Planner second revision commit 2898576; git diff --check passed",
+    "Gate 1 second re-review report: HOLD, no edits"
   ],
-  "verification": "No implementation verification applies; the second revised feature spec remains a draft pending Gate 1 re-review.",
+  "verification": "No implementation verification applies; Gate 1 is closed to further review passes pending user approval or a scope decision.",
   "budget": "unknown",
-  "next_action": "Re-review .specify/features/018-android-test-harness.md at Gate 1; after two planner revisions, ask the user whether scope itself is wrong if it is still rejected."
+  "next_action": "Present the open Gate 1 finding, cut candidates, and stop notice to the user for approval or direction on scope."
 }
