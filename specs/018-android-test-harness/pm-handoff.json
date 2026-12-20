@@ -5,18 +5,16 @@
   "wave": 0,
   "completed": [
     "Planner drafted the new feature spec in .specify/features/018-android-test-harness.md and committed it as 1b0038c; whitespace cleanup 478ca1b.",
-    "Gate 1 challenge returned HOLD: the draft does not define the Android test set and leaves workflow coverage unresolved."
+    "Gate 1 challenge returned HOLD because the draft did not define the Android test set.",
+    "Planner revised the spec in commit 6ad1b90: required tests now reference Feature 017 test obligations; duplicate and process-only requirements were removed."
   ],
   "in_progress": [
-    "Route the Gate 1 HOLD findings and cut list to the spec planner for a scoped revision, then re-present the same artifact at Gate 1."
+    "Re-present the revised spec at Gate 1."
   ],
-  "blocked": [
-    "Gate 1 HOLD: FR-001 and AC-001 do not specify which existing Android tests the harness runs; a narrow or empty test set could satisfy the stated execution and pass/fail behavior."
-  ],
+  "blocked": [],
   "decisions": [
     "User-approved scope: deterministic Android emulator testing with a mock backend; optional real-tuner testing via local-only untracked configuration; real hardware is not required in CI.",
     "Keep the user's private tuner address out of tracked artifacts.",
-    "Gate 1 reviewer recommends resolving test-set scope by anchoring to existing Feature 017 testing obligations and relevant Feature 013 requirements, or specifying minimum workflows within approved scope.",
     "Hop count: 2 artifact handoffs (planner draft, Gate 1 challenge); revision and re-review of this same artifact add none."
   ],
   "evidence": [
@@ -25,9 +23,10 @@
     ".specify/features/017-compose-migration.md",
     "specs/017-compose-migration/plan.md",
     "specs/017-compose-migration/tasks.md",
-    "Gate 1 challenge report: HOLD, no edits"
+    "Gate 1 challenge report: HOLD, no edits",
+    "Planner revision commit 6ad1b90; git diff --check passed"
   ],
-  "verification": "No implementation verification applies; the feature spec is in draft and Gate 1 is on HOLD.",
+  "verification": "No implementation verification applies; the revised feature spec remains a draft pending Gate 1 re-review.",
   "budget": "unknown",
-  "next_action": "Return the HOLD findings and cut list to the planner for a scoped spec revision; repeat Gate 1 challenge and then ask the user to approve the spec."
+  "next_action": "Re-review .specify/features/018-android-test-harness.md at Gate 1; if it passes, ask the user to approve the draft spec."
 }
