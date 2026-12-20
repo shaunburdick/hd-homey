@@ -1,5 +1,5 @@
 {
-  "phase": "Gate 2: Plan and task review",
+  "phase": "Phase 2: Spec revision after user checkpoint",
   "feature": "Agent-runnable Android app testing",
   "branch": "018-android-test-harness",
   "wave": 0,
@@ -13,13 +13,14 @@
     "Following the user's decision, the planner added a two-run outcome comparison to AC-001 in commit 3927447 and removed the redundant test inventory and ownership sentence.",
     "User approved the revised spec at Gate 1 after choosing directly testable repeatability; no further challenge pass will run.",
     "Architect produced paired plan and tasks in commit 11269de; the task list has 8 tasks and no implementation has begun.",
-    "Gate 2 review returned HOLD at hop 4: the planned host mock backend has no current instrumentation consumer or identified API request; the reviewer also recommends cutting T006 because CI invocation is not required by the approved spec."
+    "Gate 2 review returned HOLD at hop 4: the planned host mock backend has no current instrumentation consumer; the reviewer also recommends cutting T006 because CI invocation is not required by the approved spec.",
+    "User checkpoint decision: remove the mock-backend requirement and keep CI on its direct Gradle test invocations."
   ],
   "in_progress": [
-    "User checkpoint: decide whether the mock-backend scope should add an owner-spec test consumer or be removed, and whether CI must invoke the harness."
+    "Existing spec planner to amend Feature 018 to remove the mock-backend contract; after user approval, the existing architect and Gate 2 reviewer roles will revise/review the same plan/tasks artifacts."
   ],
   "blocked": [
-    "Gate 2 HOLD: plan/tasks do not identify a current test that consumes the mock backend; T006's CI hookup is not required by the approved spec. No implementation until the user resolves scope and approves a plan."
+    "No implementation until the amended spec is approved and revised plan/tasks pass Gate 2 with user approval."
   ],
   "decisions": [
     "User-approved scope: deterministic Android emulator testing with a mock backend; optional real-tuner testing via local-only untracked configuration; real hardware is not required in CI.",
@@ -30,7 +31,9 @@
     "Architect selected a Python standard-library host fixture and repeatability driver, with no new Android runtime dependency; alternatives and rationale are in plan.md.",
     "Reviewer finding: the only current instrumentation test is a launch smoke test that makes no HTTP request; the mock URL plumbing and fixture server therefore have no current consumer.",
     "Reviewer cut: T006 changes the existing emulator CI job to run the harness once, which is not required by AC-001 and duplicates the current direct emulator test path.",
-    "Hop count: 4 (spec to planner, spec to challenger, approved spec to architect, plan/tasks to Gate 2 reviewer); stop dispatching and take this user checkpoint before any further role."
+    "User decision: remove the mock-backend requirement; keep the existing CI workflow running Gradle directly, without invoking the new harness.",
+    "Preserve the previously approved scope of deterministic repeatable emulator testing and optional local-only tuner configuration; keep the private tuner address out of tracked files.",
+    "Hop count: 4 (spec to planner, spec to challenger, approved spec to architect, plan/tasks to Gate 2 reviewer); continue only by reusing the same artifact owners/reviewer for revisions, with no new specialist handoffs."
   ],
   "evidence": [
     ".specify/features/018-android-test-harness.md",
@@ -50,7 +53,7 @@
     "Architect plan/tasks commit 11269de; `harness verify -- git diff --cached --check` passed",
     "Gate 2 review report: HOLD, no edits; no implementation checks run"
   ],
-  "verification": "No implementation verification applies; Gate 2 is HOLD pending the user's scope decisions. No challenge ledger was produced.",
+  "verification": "No implementation verification applies; Gate 2 remains HOLD until the spec and same plan/tasks artifacts are revised and user-approved. No challenge ledger was produced.",
   "budget": "unknown",
-  "next_action": "Ask the user whether to add an owner-spec test that consumes the mock backend or remove the mock requirement, and whether CI should invoke the harness; do not dispatch further agents before direction."
+  "next_action": "Reuse the existing planner session to amend Feature 018 by removing mock-backend requirements; present the revised spec for direct user approval without another Gate 1 pass."
 }
