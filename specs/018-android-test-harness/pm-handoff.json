@@ -10,7 +10,8 @@
     "Real emulator run passed all 8 steps: launch-app, open-add-server, submit-server, open-pairing, authorize-pairing, open-channels, toggle-favorite, play-channel. Artifacts under apps/android/build/android-harness/runs/20261220-163232/; screenshots inspected.",
     "Real-tuner opt-in reads harness.tuner.address only from ignored apps/android/local.properties; address redacted from output; default run needs no tuner config.",
     "Fixed issues found during end-to-end verification: favorite toggle now persists via ViewModel; web device-auth plugin/schema mismatch and channel preferences route updated with tests.",
-    "Web tests (48 files, 645 tests) and Android unit/lint checks pass; plan/tasks/spec/README/CHANGELOG updated in the same commit."
+    "Web tests (48 files, 645 tests) and Android unit/lint checks pass; plan/tasks/spec/README/CHANGELOG updated in the same commit.",
+    "Real-tuner run passed all 8 steps in commit 1fdeb7b; harness probes lineup and selects a receivable channel (3.1 WSTMNBC); raw MPEG2/AC3 falls back to HLS transcoding and played decoded video; fixed player fallback timeout; fake-tuner run still passes; tuner address only in ignored local.properties."
   ],
   "in_progress": [
     "Branch 018-android-test-harness is committed locally and not yet pushed; no PR opened."
@@ -34,7 +35,7 @@
     "apps/android/build/android-harness/runs/20261220-163232/summary.json",
     "Implementation commit 82676ba"
   ],
-  "verification": "Harness run PASS (8/8 steps, ~140s) with visual screenshot inspection; failure path checked with invalid AVD (exit 1, report written); web npm test 48 files/645 tests pass; Android unit tests and lint pass.",
+  "verification": "Harness run PASS in both modes: local-fake-tuner (20261220-172207) and local-real-tuner (20261220-171911, real HDHomeRun lineup and playback via HLS fallback). Android unit/lint and web 645 tests pass.",
   "budget": "unknown",
-  "next_action": "Report run command and results to user; push branch and open PR if requested."
+  "next_action": "Report real-tuner results to user; push branch and open PR if requested."
 }
