@@ -397,7 +397,7 @@ npm run docs:build       # Build docs site
 ## Releases
 
 ### Current Version
-**1.0.1** - Patch release fixing the Better-Auth schema mismatch that caused auth and API 500 errors. Releases are now created automatically when the version in `package.json` changes on `main`.
+**1.0.2** - Patch release fixing top navigation menu labels breaking mid-word on narrower screens; the desktop navigation breakpoint now starts at 1024px and labels stay on one line. Releases are now created automatically when the version in `package.json` changes on `main`.
 
 ### Release Process
 
