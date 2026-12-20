@@ -36,6 +36,18 @@ export const user = sqliteTable('user', {
 
 export type User = typeof user.$inferSelect;
 
+export const playlistKeys = sqliteTable(
+    'playlist_keys',
+    {
+        userId: text('user_id')
+            .primaryKey()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        keyDigest: text('key_digest').notNull(),
+        encryptedKey: text('encrypted_key').notNull(),
+    },
+    (table) => [unique('playlist_keys_key_digest_unique').on(table.keyDigest)],
+);
+
 /**
  * Better-Auth session table
  * Required for database-backed sessions (we're using JWT but keeping for future)

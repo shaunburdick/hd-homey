@@ -1,15 +1,12 @@
 # Stream Security
 
-HD Homey uses token-based authentication to secure video streams and prevent unauthorized access.
+HD Homey uses session authentication for the web interface, expiring stream tokens for direct/HLS links, and long-lived per-user playlist keys for external M3U players.
 
 ## Overview
 
-All video streams require authentication through:
-- **Session authentication**: Users must be signed in
-- **Stream tokens**: Time-limited HMAC signatures for stream URLs
-- **Secret-based signing**: Admin-controlled encryption key
+Interactive pages require a signed-in session. External players can use either a time-limited HMAC stream token or the owner's long-lived playlist key in the stream URL's `token` query parameter. HLS playlists and segments continue to use HMAC stream tokens.
 
-This ensures only authorized users can access your TV streams.
+This keeps player access independent of browser cookies while preserving owner control over long-lived playlist access.
 
 ## How Stream Tokens Work
 
@@ -39,7 +36,7 @@ Stream tokens work without cookies, making them compatible with media players, m
 
 ### Default Duration
 
-Stream URLs are valid for **12 hours** by default.
+Direct stream URLs generated from channel pages are valid for **12 hours** by default. Per-user playlist keys do not use this expiry; a playlist entry can start a new stream until its key is rotated or its owner is inactive.
 
 ### Customizing Expiration
 
@@ -62,6 +59,18 @@ When a token expires:
 1. Return to the channel details page
 2. New token is automatically generated
 3. Copy the new stream URL
+
+## Per-User Playlist Keys
+
+Each user has a long-lived key for the all-stations M3U playlist. Open **Playlist Key** in the signed-in navigation to view or rotate your own key. The playlist endpoint is `/api/channels/playlist.m3u?token={your-key}`; every entry carries the same key to the raw stream route. Treat the full playlist URL and its entries as secrets. Rotating a key immediately invalidates the previous key in every player.
+
+Admins can force-rotate a user's key from that user's management page, but cannot view the key. After an Admin force-rotates, the owner must open Playlist Key to see the replacement.
+
+Changing `AUTH_SECRET` intentionally revokes every playlist key because the stored digest and encrypted key can no longer be used. To recover, the owner opens Playlist Key; a missing or undecryptable key is replaced and displayed without an error. An Admin can instead force-rotate the key, after which the owner retrieves it from their own page. Update every configured player with the replacement key before its next request.
+
+::: warning Keep playlist keys private
+Anyone with the playlist URL or one of its entry URLs can access the owner's eligible channels. Do not share those URLs publicly. Rotate the key if it is exposed.
+:::
 
 ## Stream Secret Management
 
@@ -95,9 +104,10 @@ Admins can regenerate the stream secret to invalidate all existing URLs:
 4. Confirm action
 
 **Effects**:
-- ✅ All existing stream URLs become invalid immediately
+- ✅ All existing HMAC stream-token URLs become invalid immediately
 - ✅ New tokens use new secret
 - ⚠️ Users must get new URLs from channel pages
+- Per-user playlist keys are separate and are not changed by stream-secret regeneration
 
 ### When to Regenerate
 
@@ -145,20 +155,20 @@ Additional security layers:
 
 ## Troubleshooting
 
-### 401 Unauthorized Error
+### 401/403 Credential Error
 
-**Symptoms**: Stream URL returns "Unauthorized" or 401 error
+**Symptoms**: A playlist or stream URL returns 401 or 403
 
 **Causes**:
-- Token has expired
-- Stream secret was regenerated
-- Token signature invalid
+- The `token` parameter is missing
+- The playlist key was rotated or `AUTH_SECRET` changed
+- A stream token expired or its signature is invalid
 - System clock skew
 
 **Solutions**:
-1. Get a new stream URL from channel details page
-2. Check system time is accurate
-3. Verify `AUTH_SECRET` environment variable is set
+1. For a direct stream token, get a new URL from the channel details page
+2. For a playlist key, visit Playlist Key to view or recover the key, then update every configured player
+3. Check system time is accurate
 
 ### Token Expires Too Quickly
 
@@ -209,6 +219,8 @@ data = tunerId + channelId + expirationTimestamp
 - **Time-limited**: Tokens expire automatically
 - **Tamper-proof**: Modifying URL invalidates signature
 - **Stateless**: No server-side session storage needed
+
+Playlist keys are separate from these HMAC tokens. The key is stored as an authenticated-encryption envelope plus an `AUTH_SECRET`-derived HMAC digest; the plaintext is not stored. Changing `AUTH_SECRET` invalidates the playlist keys, which owners recover from Playlist Key.
 
 ### Implementation
 

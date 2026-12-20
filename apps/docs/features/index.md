@@ -15,6 +15,14 @@ Add, configure, and manage multiple HDHomeRun devices with automatic channel dis
 - Multiple tuner support
 - Manual tuner configuration
 
+### 📃 M3U Playlist
+Import all eligible channels into a compatible external player with one per-user playlist key.
+
+**Key capabilities:**
+- One M3U playlist for active channels across active tuners
+- Proxy stream URLs with the same long-lived key
+- Owner key view and rotation; Admin-forced rotation without key disclosure
+
 ### 🎬 Channel Streaming
 Browse and stream live TV channels through your web browser or external media players.
 
@@ -83,7 +91,7 @@ Real-time RF signal diagnostics with live gauges and rolling graphs for all conf
 - Program and PID listing for the currently tuned channel
 
 ### 🔐 Stream Security
-Token-based authentication ensures only authorized users can access your streams.
+HMAC stream tokens and per-user playlist keys keep external-player access authorized.
 
 [Learn More →](/features/stream-security)
 
@@ -91,6 +99,7 @@ Token-based authentication ensures only authorized users can access your streams
 - HMAC-SHA256 stream tokens
 - Time-limited access tokens
 - Device fingerprinting
+- Long-lived per-user playlist keys
 - Secure token validation
 
 ## Feature Highlights
@@ -151,7 +160,7 @@ What is implemented today:
 | Signal Monitoring | ✅ Complete |
 | Device Pairing | ⚠️ Partial — approval works, token exchange does not |
 | HDHomeRun Emulation | ❌ Not started — [issue #40](https://github.com/shaunburdick/hd-homey/issues/40) |
-| M3U Playlist | ❌ Not started — [issue #40](https://github.com/shaunburdick/hd-homey/issues/40) |
+| M3U Playlist | ✅ Complete |
 
 Coverage is measured per run, not per feature: `npm run test:coverage` writes a report to `apps/web/coverage/`.
 

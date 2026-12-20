@@ -4,6 +4,7 @@ import Link from 'next/link';
 import UserEditForm from './UserEditForm';
 import { getDb } from '@/lib/database/db';
 import { user as userTable } from '@/lib/database/schema';
+import AdminPlaylistKeyRotation from '@/components/admin-playlist-key-rotation';
 import { Card } from '@/components';
 import { PageContainer, InfoCard } from '@/components/layouts';
 import { AuthRoles } from '@/lib/auth-roles';
@@ -115,6 +116,10 @@ export default async function Page(props: { params: Promise<PageParams> }) {
                     { label: 'Last Modified', value: user.updatedAt.toLocaleString() },
                 ]}
             />
+
+            <Card className="mb-6">
+                <AdminPlaylistKeyRotation userId={user.id} />
+            </Card>
 
             <Card>
                 <h2 className="mt-0 mb-4">Edit User</h2>

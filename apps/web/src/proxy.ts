@@ -33,7 +33,7 @@ const PUBLIC_ROUTES = [
 ];
 
 /**
- * Routes that validate HMAC tokens in their own handlers — pass them through here
+ * Routes that validate external-player credentials in their own handlers
  */
 const TOKEN_AUTHENTICATED_ROUTES = [
     '/api/transcode/',  // HLS playlists and segments
@@ -54,6 +54,10 @@ function isStaticAsset(pathname: string): boolean {
  * Check if the route uses HMAC token authentication handled by the route handler itself
  */
 function isTokenAuthenticatedRoute(pathname: string): boolean {
+    if (pathname === '/api/channels/playlist.m3u') {
+        return true;
+    }
+
     if (TOKEN_AUTHENTICATED_ROUTES.some(route => pathname.startsWith(route))) {
         return true;
     }
