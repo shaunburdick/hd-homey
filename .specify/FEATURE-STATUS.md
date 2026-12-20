@@ -1,7 +1,7 @@
 # HD Homey Feature Status
 
 **Last Updated**: 2026-12-20  
-**Version**: 1.0.0 (Signal Monitoring)
+**Version**: 1.0.1 (Signal Monitoring)
 
 This document provides a quick overview of all features and their implementation status.
 
@@ -11,7 +11,7 @@ This document provides a quick overview of all features and their implementation
 
 ### SPEC-001: Tuner Management
 **Status**: ✅ Complete (Existing Feature)  
-**Completed**: v1.0.0-alpha.1
+**Completed**: v1.0.1-alpha.1
 
 - Add/edit/delete HDHomeRun tuners
 - Automatic channel scanning on creation
@@ -26,7 +26,7 @@ This document provides a quick overview of all features and their implementation
 
 ### SPEC-002: Channel Streaming
 **Status**: ✅ Complete (Existing Feature)  
-**Completed**: v1.0.0-alpha.1
+**Completed**: v1.0.1-alpha.1
 
 - Proxy live TV streams from HDHomeRun devices
 - MPEG-TS stream passthrough
@@ -40,9 +40,9 @@ This document provides a quick overview of all features and their implementation
 
 ### SPEC-003: User Authentication & Authorization
 **Status**: ✅ Complete  
-**Completed**: v1.0.0-beta.3 (Better-Auth: 2025-11-29)
+**Completed**: v1.0.1-beta.3 (Better-Auth: 2025-11-29)
 
-**Core Authentication** (v1.0.0-beta.3):
+**Core Authentication** (v1.0.1-beta.3):
 - Credentials-based authentication (username/password)
 - Scrypt password hashing (Better-Auth native)
 - Better-Auth 1.1.0 with username plugin
@@ -53,7 +53,7 @@ This document provides a quick overview of all features and their implementation
 - User management CRUD
 - User profiles with password change
 
-**Stream Authentication** (v1.0.0-alpha.3):
+**Stream Authentication** (v1.0.1-alpha.3):
 - HMAC-SHA256 signed stream tokens
 - 12-hour token expiry (configurable)
 - Stream secret management in database
@@ -71,7 +71,7 @@ This document provides a quick overview of all features and their implementation
 
 ### SPEC-004: UI/UX Guidelines & Design System
 **Status**: ✅ Complete (Phases 1-9)  
-**Completed**: v1.0.0-alpha.4 (2025-11-19)
+**Completed**: v1.0.1-alpha.4 (2025-11-19)
 
 - Complete dark theme with WCAG 2.2 AA compliance
 - Design token system (spacing, colors, typography)
@@ -90,7 +90,7 @@ This document provides a quick overview of all features and their implementation
 
 ### SPEC-005: Video Transcoding
 **Status**: ✅ Complete  
-**Completed**: v1.0.0-alpha.3 (2025-11-18)
+**Completed**: v1.0.1-alpha.3 (2025-11-18)
 
 - Real-time MPEG-2 to H.264/HLS transcoding
 - HLS.js-based in-browser video player
@@ -111,7 +111,7 @@ This document provides a quick overview of all features and their implementation
 
 ### SPEC-006: Tuner Validation
 **Status**: ✅ Complete  
-**Completed**: v1.0.0-alpha.6 (2025-11-19)
+**Completed**: v1.0.1-alpha.6 (2025-11-19)
 
 - Test Connection button on tuner forms
 - Pre-save connectivity validation
@@ -283,7 +283,7 @@ These features are explicitly out of scope per the Constitution but may be consi
 
 ## 📈 Version History
 
-### v1.0.0-beta.3 (2025-11-29)
+### v1.0.1-beta.3 (2025-11-29)
 - **BREAKING**: Auth migration from NextAuth to Better-Auth
 - Scrypt password hashing (replaces bcrypt - incompatible)
 - Username-based authentication via Better-Auth username plugin
@@ -295,13 +295,13 @@ These features are explicitly out of scope per the Constitution but may be consi
 - Clean commit history
 - Documentation updated
 
-### v1.0.0-beta.2 (2025-11-20)
+### v1.0.1-beta.2 (2025-11-20)
 - Critical security fixes
 - Proxy-level authentication
 - Admin-only checks for sensitive operations
 - 19 new proxy tests
 
-### v1.0.0-beta.1 (2025-11-20)
+### v1.0.1-beta.1 (2025-11-20)
 - First beta release
 - All core features complete
 - User profile management
@@ -309,25 +309,25 @@ These features are explicitly out of scope per the Constitution but may be consi
 - Settings optimization
 - 154 tests passing
 
-### v1.0.0-alpha.6 (2025-11-19)
+### v1.0.1-alpha.6 (2025-11-19)
 - Tuner validation
 - Automatic channel scanning
 - Inactive tuner enforcement
 - Tuner deletion
 
-### v1.0.0-alpha.4 (2025-11-19)
+### v1.0.1-alpha.4 (2025-11-19)
 - Complete UI/UX overhaul
 - Design system implementation
 - WCAG 2.2 AA compliance
 - Mobile optimization
 
-### v1.0.0-alpha.3 (2025-11-18)
+### v1.0.1-alpha.3 (2025-11-18)
 - Video transcoding
 - In-browser playback
 - Stream token authentication
 - Settings management
 
-### v1.0.0-alpha.1
+### v1.0.1-alpha.1
 - Initial release
 - Tuner management
 - Channel streaming
@@ -339,7 +339,7 @@ These features are explicitly out of scope per the Constitution but may be consi
 
 ### Production Readiness
 
-HD Homey v1.0.0-beta.3 is **production ready** with:
+HD Homey v1.0.1-beta.3 is **production ready** with:
 - ✅ Complete security implementation (auth + stream tokens)
 - ✅ Full feature set for core use cases
 - ✅ Comprehensive test coverage
