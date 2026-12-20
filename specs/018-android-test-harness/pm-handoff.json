@@ -1,7 +1,7 @@
 {
-  "phase": "Phase 4-5: Planning",
+  "phase": "Gate 2: Plan and task review",
   "feature": "Agent-runnable Android app testing",
-  "branch": "android-app-phase-2",
+  "branch": "018-android-test-harness",
   "wave": 0,
   "completed": [
     "Planner drafted the new feature spec in .specify/features/018-android-test-harness.md and committed it as 1b0038c; whitespace cleanup 478ca1b.",
@@ -11,10 +11,11 @@
     "Planner made a second scoped revision in commit 2898576: removed scenario-specific coverage requirements and consolidated the optional local-tuner criteria.",
     "Gate 1 re-review returned HOLD: FR-001 promises repeatable outcomes, but AC-001 verifies only one run. The review cap is reached; no further challenge pass will be dispatched without the user's direction.",
     "Following the user's decision, the planner added a two-run outcome comparison to AC-001 in commit 3927447 and removed the redundant test inventory and ownership sentence.",
-    "User approved the revised spec at Gate 1 after choosing directly testable repeatability; no further challenge pass will run."
+    "User approved the revised spec at Gate 1 after choosing directly testable repeatability; no further challenge pass will run.",
+    "Architect produced paired plan and tasks in commit 11269de; the task list has 8 tasks and no implementation has begun."
   ],
   "in_progress": [
-    "Architect to produce the implementation plan and tasks together; Gate 2 review and user approval follow."
+    "Gate 2 review of plan.md and tasks.md; if accepted, ask the user to approve both before implementation."
   ],
   "blocked": [
     "No implementation until plan and tasks pass Gate 2 and receive user approval."
@@ -25,8 +26,8 @@
     "The second planner revision removed reviewer-identified scenario-specific coverage; the latest revision also removed redundant test inventories and ownership sentence.",
     "Gate 1 stop notice: AC-001 does not verify FR-001's repeatability promise by comparing outcomes across repeated runs with unchanged mock inputs.",
     "User decision: retain repeatability in scope and make it directly testable; approve the revised draft without another challenge pass.",
-    "Open design decisions for the architect: agent-operated interface, deterministic mock backend/test setup, and optional local tuner configuration; do not assume these choices are product requirements.",
-    "Hop count: 3 artifact handoffs (spec to planner, spec to challenger, approved spec to architect for plan/tasks); spec revisions and re-reviews add none."
+    "Architect selected a Python standard-library host fixture and repeatability driver, with no new Android runtime dependency; alternatives and rationale are in plan.md.",
+    "Hop count: 3 completed artifact handoffs (spec to planner, spec to challenger, approved spec to architect for plan/tasks); Gate 2 review is the fourth hop. Revisions/re-reviews of the same artifacts add none."
   ],
   "evidence": [
     ".specify/features/018-android-test-harness.md",
@@ -34,17 +35,18 @@
     ".specify/features/017-compose-migration.md",
     "specs/017-compose-migration/plan.md",
     "specs/017-compose-migration/tasks.md",
-    "specs/018-android-test-harness/plan.md (to be authored)",
-    "specs/018-android-test-harness/tasks.md (to be authored)",
+    "specs/018-android-test-harness/plan.md",
+    "specs/018-android-test-harness/tasks.md",
     "Gate 1 challenge report: HOLD, no edits",
     "Planner revision commit 6ad1b90; git diff --check passed",
     "Gate 1 re-review report: HOLD, no edits",
     "Planner second revision commit 2898576; git diff --check passed",
     "Gate 1 second re-review report: HOLD, no edits",
     "Planner revision commit 3927447; git diff --check passed",
-    "User approval of .specify/features/018-android-test-harness.md"
+    "User approval of .specify/features/018-android-test-harness.md",
+    "Architect plan/tasks commit 11269de; `harness verify -- git diff --cached --check` passed"
   ],
-  "verification": "No implementation verification applies; the user approved the spec. Gate 1 is closed; implementation awaits approved plan/tasks.",
+  "verification": "No implementation verification applies; spec is approved. Plan/tasks are committed and await Gate 2 review and user approval.",
   "budget": "unknown",
-  "next_action": "Dispatch the architect to deliver specs/018-android-test-harness/plan.md and tasks.md in one handoff; do not begin implementation before Gate 2 and user approval."
+  "next_action": "Dispatch Gate 2 review of specs/018-android-test-harness/plan.md and tasks.md; if HOLD, stop for a user checkpoint because the four-hop budget is reached."
 }
