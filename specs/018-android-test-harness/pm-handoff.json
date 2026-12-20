@@ -1,35 +1,40 @@
 {
-  "phase": "Phase 2: Corrected spec approval",
+  "phase": "Phase 6: Implemented",
   "feature": "Agent-runnable Android app testing",
   "branch": "018-android-test-harness",
   "wave": 0,
   "completed": [
-    "Earlier spec drafts and plan/tasks were superseded after the user corrected the goal: the harness must launch and drive the real Android app and let an agent see its screens, not re-run Gradle tests.",
-    "Planner rewrote Feature 018 to v2.0 in commit d7dc3c4: emulator boot/use, launch real app against a running HD Homey server, drive pairing/add-server/channel-list/favorites/playback, capture screenshots/UI state/logs per step, clear pass/fail result, optional local-only tuner config.",
-    "Spec rewritten in place; existing plan.md and tasks.md are now stale and must be revised after spec approval."
+    "Spec rewritten to the corrected goal after user feedback; user directed immediate implementation without further planning/review gates.",
+    "Engineer built the agent-runnable harness in commit 82676ba: apps/android/scripts/run-harness.sh + android-harness.ts + harness/{adb,server}.ts + fixtures.",
+    "Harness boots/uses the emulator, builds/installs the debug APK, starts a temporary HD Homey server with a fake tuner, launches the real app, and drives: add server, pairing authorization, channel list, favorite toggle, channel playback; captures screenshot.png, ui.xml, logcat.txt per step plus report.txt and summary.json.",
+    "Real emulator run passed all 8 steps: launch-app, open-add-server, submit-server, open-pairing, authorize-pairing, open-channels, toggle-favorite, play-channel. Artifacts under apps/android/build/android-harness/runs/20261220-163232/; screenshots inspected.",
+    "Real-tuner opt-in reads harness.tuner.address only from ignored apps/android/local.properties; address redacted from output; default run needs no tuner config.",
+    "Fixed issues found during end-to-end verification: favorite toggle now persists via ViewModel; web device-auth plugin/schema mismatch and channel preferences route updated with tests.",
+    "Web tests (48 files, 645 tests) and Android unit/lint checks pass; plan/tasks/spec/README/CHANGELOG updated in the same commit."
   ],
   "in_progress": [
-    "Present the corrected spec to the user for direct approval; Gate 1 review cap remains closed."
+    "Branch 018-android-test-harness is committed locally and not yet pushed; no PR opened."
   ],
-  "blocked": [
-    "No implementation or plan revision until the corrected spec is approved by the user."
-  ],
+  "blocked": [],
   "decisions": [
-    "User's corrected goal: an agent-runnable harness that actually launches the Android app on an emulator, drives the app's screens and user flows, captures screenshots/UI state/logs, and lets the agent see and verify the app is working.",
-    "Mock backend and repeat-run Gradle comparison are no longer the goal; removed from the spec.",
-    "A locally running HD Homey server is the app's backend; a real tuner may be configured locally through untracked config, never committed, and is not required in CI.",
-    "Keep the user's private tuner address out of tracked artifacts.",
-    "Branch for this delivery is 018-android-test-harness; PR #39 branch android-app-phase-2 remains separate.",
-    "Hop count: this spec rewrite is a revision of the same artifact by the planner; the prior four-hop stop still applies to new specialist dispatches. Continue with existing artifact owners only."
+    "User's goal: agent-runnable harness that launches the real Android app on the emulator, drives its screens, and captures screenshots/UI state/logs so the agent can verify it works.",
+    "Run command: apps/android/scripts/run-harness.sh from repo root; optional --real-tuner with untracked apps/android/local.properties harness.tuner.address.",
+    "Mock backend as a spec goal and repeat-run Gradle comparison were removed per user correction.",
+    "CI workflows unchanged; no real hardware required in CI; private tuner address never committed.",
+    "Hop count: implementation completed in one engineer pass after user override; no further review gates per user directive."
   ],
   "evidence": [
     ".specify/features/018-android-test-harness.md",
-    ".specify/features/013-android-app.md",
-    ".specify/features/017-compose-migration.md",
-    "specs/018-android-test-harness/pm-handoff.json",
-    "Planner rewrite commit d7dc3c4; git diff --check passed"
+    "specs/018-android-test-harness/plan.md",
+    "specs/018-android-test-harness/tasks.md",
+    "apps/android/README.md",
+    "apps/android/scripts/run-harness.sh",
+    "apps/android/scripts/android-harness.ts",
+    "apps/android/build/android-harness/runs/20261220-163232/report.txt",
+    "apps/android/build/android-harness/runs/20261220-163232/summary.json",
+    "Implementation commit 82676ba"
   ],
-  "verification": "No implementation verification applies; rewritten spec is a draft awaiting user approval.",
+  "verification": "Harness run PASS (8/8 steps, ~140s) with visual screenshot inspection; failure path checked with invalid AVD (exit 1, report written); web npm test 48 files/645 tests pass; Android unit tests and lint pass.",
   "budget": "unknown",
-  "next_action": "Ask the user to approve the corrected spec; after approval, reuse the existing architect and Gate 2 reviewer for revised plan/tasks."
+  "next_action": "Report run command and results to user; push branch and open PR if requested."
 }
