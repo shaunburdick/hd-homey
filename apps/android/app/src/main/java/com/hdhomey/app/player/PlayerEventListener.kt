@@ -20,10 +20,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
  *   e.g., hardware MPEG-2 decoder absent). The ViewModel uses this hook to transparently
  *   fall back to HLS transcoding instead of showing an error to the user.
  *   When `null` no special handling is applied and decoder failures surface as [PlayerUiState.Error].
+ * @param onPlaybackEnded Optional callback invoked when playback reaches the end without
+ *   becoming ready (for example, when all tracks are unsupported on this device). Allows the
+ *   ViewModel to fall back to HLS when no decoder is available.
  */
 class PlayerEventListener(
     private val uiState: MutableStateFlow<PlayerUiState>,
-    private val onDecoderInitFailed: (() -> Unit)? = null
+    private val onDecoderInitFailed: (() -> Unit)? = null,
+    private val onPlaybackEnded: (() -> Unit)? = null
 ) : Player.Listener {
 
     override fun onPlaybackStateChanged(playbackState: Int) {
@@ -35,9 +39,7 @@ class PlayerEventListener(
                 uiState.value = PlayerUiState.Playing(isPlaying = true)
             }
             Player.STATE_ENDED -> {
-                // Stream ended naturally — show a message or restart.
-                // For live TV, this shouldn't normally happen. If it does,
-                // the user can navigate back.
+                onPlaybackEnded?.invoke()
             }
             Player.STATE_IDLE -> {
                 // Initial state or after stop — ViewModel handles this.

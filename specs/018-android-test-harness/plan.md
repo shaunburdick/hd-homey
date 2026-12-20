@@ -54,7 +54,11 @@ While inspecting the real app/web code, several broken links prevented the requi
 
 ### Optional local real tuner
 
-`--real-tuner` reads `harness.tuner.address` from the ignored `apps/android/local.properties`, fetches its `/lineup.json`, seeds the temporary database with the tuner and up to three channels, and skips the fake tuner. The address and any related error text are redacted from output and are absent from artifacts and tracked files. The harness must work without this flag, and the default test run and verification do not use it.
+`--real-tuner` reads `harness.tuner.address` from the ignored `apps/android/local.properties`, fetches its `/lineup.json`, seeds the temporary database with the first three lineup channels plus the first channel that actually begins streaming (a short probe prevents choosing an unavailable channel), and skips the fake tuner. The address and any related error text are redacted from output and `server.log`, with stream tokens redacted as well. When `ffmpeg` is on `PATH` (or `FFMPEG_PATH` is set), the harness enables temporary-database transcoding settings so the emulator can use the app's raw-MPEG2 to HLS fallback; without FFmpeg, raw-only playback is required. The harness must work without this flag, and the default run does not use it; local verification may opt in when a tuner is available.
+
+### Playback fixes exposed by the real tuner
+
+The real-tuner run exposed two player bugs that blocked the documented fallback: ExoPlayer ends raw playback with all tracks marked unsupported instead of raising `ERROR_CODE_DECODER_INIT_FAILED`, and the app wrapped HLS playlists in the segment cache, causing live playlist reloads to go stale (plus the default HLS HTTP timeout was shorter than FFmpeg startup). The player now falls back on raw playback end, caches only HLS media data (not manifests), and uses 30-second HLS timeouts. The harness waits up to 75 seconds for real-tuner video frames and fails if player errors appear in the UI or logcat.
 
 ### Failure behavior and cleanup
 

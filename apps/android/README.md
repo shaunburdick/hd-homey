@@ -403,7 +403,7 @@ apps/android/scripts/run-harness.sh --skip-build
 apps/android/scripts/run-harness.sh --real-tuner
 ```
 
-For `--real-tuner`, add `harness.tuner.address=http://<tuner-ip>` to the untracked `apps/android/local.properties` (for example alongside `sdk.dir`). The harness reads that local configuration, fetches the tuner lineup, and never commits or prints the address; keep `local.properties` out of git.
+For `--real-tuner`, add `harness.tuner.address=http://<tuner-ip>` to the untracked `apps/android/local.properties` (for example alongside `sdk.dir`). The harness reads that local configuration, fetches the tuner lineup, probes the lineup for a channel that starts streaming so playback is verified on a receivable channel, and never commits or prints the address; keep `local.properties` out of git. When `ffmpeg` is on `PATH` (or `FFMPEG_PATH` is set), the temporary server enables HLS transcoding so emulators without an MPEG-2 decoder can use the app's raw-MPEG2 to HLS fallback; without FFmpeg, raw-only playback is required.
 
 ### 3. Building Release APK
 ```bash

@@ -3,10 +3,13 @@ package com.hdhomey.app.ui.player
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsDataSourceFactory
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import com.hdhomey.app.data.provider.CurrentServerProvider
 import com.hdhomey.app.domain.usecase.GenerateStreamUrlUseCase
@@ -43,8 +46,9 @@ import javax.inject.Inject
  * is instantaneous with no extra round-trip.
  *
  * If ExoPlayer raises [androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED]
- * during raw playback, [PlayerEventListener] fires the `onDecoderInitFailed` callback and
- * [fallbackToHls] seamlessly switches to the HLS source — the user never sees an error.
+ * or the raw stream ends before becoming ready (all tracks unsupported), [PlayerEventListener]
+ * fires a fallback callback and [fallbackToHls] seamlessly switches to the HLS source — the
+ * user never sees an error.
  *
  * The active server is obtained from [CurrentServerProvider] — the [serverUrl] passed into
  * [loadStream] is used for URL building, while the full [Server] object (with JWT) is retrieved
@@ -106,6 +110,7 @@ class PlayerViewModel @Inject constructor(
     private companion object {
         private const val MAX_RETRY_ATTEMPTS = 3
         private const val BASE_RETRY_DELAY_MS = 1000L
+        private const val HLS_HTTP_TIMEOUT_MS = 30_000
     }
 
     /**
@@ -179,10 +184,17 @@ class PlayerViewModel @Inject constructor(
      * @param hlsUrl Full HLS playlist URL (passed through to [fallbackToHls] if needed).
      */
     private fun tryRawStream(rawUrl: String, hlsUrl: String) {
-        PlayerEventListener(_uiState, onDecoderInitFailed = {
-            // MPEG-2 not supported on this device — switch to HLS transparently
-            fallbackToHls(hlsUrl)
-        }).also {
+        PlayerEventListener(
+            _uiState,
+            onDecoderInitFailed = {
+                // MPEG-2 not supported on this device — switch to HLS transparently
+                fallbackToHls(hlsUrl)
+            },
+            onPlaybackEnded = {
+                // No supported tracks can end the raw stream before it becomes ready
+                fallbackToHls(hlsUrl)
+            }
+        ).also {
             eventListener = it
             exoPlayer.addListener(it)
         }
@@ -208,6 +220,9 @@ class PlayerViewModel @Inject constructor(
      * @param hlsUrl Full HLS playlist URL built from the same token as the raw URL.
      */
     private fun fallbackToHls(hlsUrl: String) {
+        if (streamMode == StreamMode.HLS) {
+            return
+        }
         streamMode = StreamMode.HLS
 
         // Replace listener — new one has no fallback callback (we're already on HLS)
@@ -221,8 +236,18 @@ class PlayerViewModel @Inject constructor(
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
 
-        // HLS source with on-disk cache for segment reuse on replay / transient errors
-        val mediaSource = HlsMediaSource.Factory(cacheDataSourceFactory)
+        // Cache media segments only; manifests must stay live and use longer read timeouts
+        val manifestDataSourceFactory = DefaultHttpDataSource.Factory()
+            .setConnectTimeoutMs(HLS_HTTP_TIMEOUT_MS)
+            .setReadTimeoutMs(HLS_HTTP_TIMEOUT_MS)
+        val hlsDataSourceFactory = HlsDataSourceFactory { dataType ->
+            if (dataType == C.DATA_TYPE_MEDIA) {
+                cacheDataSourceFactory.createDataSource()
+            } else {
+                manifestDataSourceFactory.createDataSource()
+            }
+        }
+        val mediaSource = HlsMediaSource.Factory(hlsDataSourceFactory)
             .createMediaSource(MediaItem.fromUri(hlsUrl))
         exoPlayer.setMediaSource(mediaSource)
         exoPlayer.prepare()

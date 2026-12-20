@@ -1,6 +1,6 @@
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { createServer } from 'node:http';
+import http, { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -32,6 +32,9 @@ const RETRY_MS = 500;
 const HTTP_OK = 200;
 const HTTP_SERVER_ERROR = 500;
 const AUTH_SECRET_BYTES = 32;
+const REAL_TUNER_PROBE_TIMEOUT_MS = 6_000;
+const REAL_TUNER_PROBE_LIMIT = 12;
+const REAL_LINEUP_SHOWCASE_COUNT = 3;
 
 export type BackendMode = 'local-fake-tuner' | 'local-real-tuner' | 'external-server';
 
@@ -51,6 +54,8 @@ export interface BackendContext {
     channels: ChannelFixture[];
     tunerRequests: string[];
     fakeTuner: boolean;
+    preferredChannel: string | null;
+    transcodingEnabled: boolean;
     logs: () => string;
     stop: () => Promise<void>;
 }
@@ -100,6 +105,16 @@ export function sanitizeError(error: unknown, secrets: string[]): string {
         }
     }
     return message;
+}
+
+function sanitizeServerLogs(logs: string, secrets: string[]): string {
+    let safe = logs;
+    for (const secret of secrets) {
+        if (secret !== '') {
+            safe = safe.split(secret).join('<real-tuner>');
+        }
+    }
+    return safe.replace(/([?&]token=)[^&\s"]+/gi, '$1<redacted>');
 }
 
 async function reservePort(): Promise<number> {
@@ -418,7 +433,7 @@ async function fetchRealTunerLineup(address: string): Promise<ChannelSeed[]> {
     if (entries.length === 0) {
         throw new Error('Real tuner lineup did not contain any usable channels');
     }
-    return entries.slice(0, 3).map((entry) => ({
+    return entries.map((entry) => ({
         guideNumber: entry.GuideNumber,
         guideName: entry.GuideName,
         videoCodec: entry.VideoCodec,
@@ -428,6 +443,65 @@ async function fetchRealTunerLineup(address: string): Promise<ChannelSeed[]> {
     }));
 }
 
+function probeStream(url: URL, timeoutMs: number): Promise<boolean> {
+    return new Promise((resolve) => {
+        let settled = false;
+        let timer: NodeJS.Timeout | null = null;
+        let request: http.ClientRequest | null = null;
+        const finish = (result: boolean): void => {
+            if (settled) {
+                return;
+            }
+            settled = true;
+            if (timer !== null) {
+                clearTimeout(timer);
+            }
+            request?.destroy();
+            resolve(result);
+        };
+        request = http.get(url, (response) => {
+            if (response.statusCode !== HTTP_OK) {
+                response.resume();
+                finish(false);
+                return;
+            }
+            response.once('data', () => finish(true));
+            response.on('error', () => finish(false));
+        });
+        timer = setTimeout(() => finish(false), timeoutMs);
+        request.on('error', () => finish(false));
+    });
+}
+
+async function findPlayableRealChannel(
+    address: string,
+    channels: ChannelSeed[]
+): Promise<ChannelSeed | null> {
+    let baseUrl: URL;
+    try {
+        baseUrl = new URL(address);
+    } catch {
+        return null;
+    }
+    baseUrl.port = String(TUNER_PORT);
+    for (const channel of channels.slice(0, REAL_TUNER_PROBE_LIMIT)) {
+        const probeUrl = new URL(baseUrl);
+        probeUrl.pathname = `/auto/v${channel.guideNumber}`;
+        if (await probeStream(probeUrl, REAL_TUNER_PROBE_TIMEOUT_MS)) {
+            return channel;
+        }
+    }
+    return null;
+}
+
+function isFFmpegAvailable(): boolean {
+    const result = spawnSync(process.env.FFMPEG_PATH ?? 'ffmpeg', ['-version'], {
+        encoding: 'utf8',
+        timeout: 5_000,
+    });
+    return result.status === 0;
+}
+
 async function seedDatabase({
     dbPath,
     username,
@@ -435,6 +509,7 @@ async function seedDatabase({
     tunerName,
     tunerAddress,
     channels,
+    transcodingEnabled,
 }: {
     dbPath: string;
     username: string;
@@ -442,6 +517,7 @@ async function seedDatabase({
     tunerName: string;
     tunerAddress: string;
     channels: ChannelSeed[];
+    transcodingEnabled: boolean;
 }): Promise<ChannelFixture[]> {
     const passwordHash = await hashPassword(password);
     const userId = randomUUID();
@@ -491,6 +567,23 @@ async function seedDatabase({
                 url: channel.url,
             });
         }
+        if (transcodingEnabled) {
+            const insertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)');
+            const settings: [string, string][] = [
+                ['transcoding.enabled', 'true'],
+                ['transcoding.preset', 'low'],
+                ['transcoding.video_codec', 'libx264'],
+                ['transcoding.video_bitrate', '1000'],
+                ['transcoding.audio_bitrate', '96'],
+                ['transcoding.resolution', '480p'],
+                ['transcoding.framerate', '30'],
+                ['transcoding.segment_duration', '2'],
+                ['transcoding.playlist_size', '20'],
+            ];
+            for (const [key, value] of settings) {
+                insertSetting.run(key, value);
+            }
+        }
         return fixtures;
     } finally {
         db.close();
@@ -532,6 +625,8 @@ export async function connectExternalBackend({
         channels: [],
         tunerRequests: [],
         fakeTuner: false,
+        preferredChannel: null,
+        transcodingEnabled: false,
         logs: () => '',
         stop: async () => undefined,
     };
@@ -559,11 +654,23 @@ export async function startLocalBackend({
         let channels: ChannelSeed[];
         let tunerAddress: string;
         let mode: BackendMode;
-
+        let preferredChannel: string | null = null;
+        let transcodingEnabled = false;
         if (realTunerAddress !== undefined) {
-            channels = await fetchRealTunerLineup(realTunerAddress);
+            const lineup = await fetchRealTunerLineup(realTunerAddress);
+            const showcase = lineup.slice(0, REAL_LINEUP_SHOWCASE_COUNT);
+            const playable = await findPlayableRealChannel(realTunerAddress, lineup);
+            if (playable === null) {
+                channels = showcase;
+            } else {
+                preferredChannel = playable.guideName;
+                channels = showcase.some((entry) => entry.guideNumber === playable.guideNumber)
+                    ? showcase
+                    : [...showcase, playable];
+            }
             tunerAddress = realTunerAddress;
             mode = 'local-real-tuner';
+            transcodingEnabled = isFFmpegAvailable();
         } else {
             channels = fakeChannelSeeds();
             tunerAddress = `http://${FAKE_TUNER_HOST}:${TUNER_PORT}`;
@@ -588,11 +695,15 @@ export async function startLocalBackend({
             tunerName: mode === 'local-real-tuner' ? 'Local Tuner' : 'Harness Tuner',
             tunerAddress,
             channels,
+            transcodingEnabled,
         });
         app = startNext({ env, port });
         await waitForHealth({ baseUrl: hostUrl, timeoutMs: STARTUP_TIMEOUT_MS, app });
 
         const fake = fakeTuner;
+        const logSecrets = realTunerAddress === undefined
+            ? []
+            : [realTunerAddress, new URL(realTunerAddress).host, new URL(realTunerAddress).hostname];
         return {
             mode,
             hostUrl,
@@ -602,7 +713,9 @@ export async function startLocalBackend({
             channels: channelFixtures,
             tunerRequests: fake === null ? [] : fake.requests,
             fakeTuner: fake !== null,
-            logs: () => app?.logs ?? '',
+            preferredChannel,
+            transcodingEnabled,
+            logs: () => sanitizeServerLogs(app?.logs ?? '', logSecrets),
             stop: async () => {
                 await stopNext(app);
                 app = null;

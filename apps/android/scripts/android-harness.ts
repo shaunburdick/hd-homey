@@ -37,6 +37,8 @@ const API_POLL_MS = 500;
 const API_WAIT_MS = 10_000;
 const PLAYBACK_FRAME_GAP_MS = 1_200;
 const PLAYBACK_CONTROLS_HIDE_TIMEOUT_MS = 8_000;
+const PLAYBACK_FAKE_TIMEOUT_MS = 20_000;
+const PLAYBACK_REAL_TIMEOUT_MS = 75_000;
 const MAX_BUILD_TAIL = 800;
 const ADD_SERVER_ERROR_PATTERN = /(cannot reach server|connection timed out|server responded but health check failed|failed to connect|unable to resolve host|network error)/i;
 const PAIRING_ERROR_PATTERN = /(could not generate device code|failed to generate device code|failed to start pairing|cannot reach server|polling error)/i;
@@ -518,6 +520,37 @@ async function waitForControlsToHide(driver: AndroidDriver): Promise<void> {
     }
 }
 
+async function waitForVideoAdvance(driver: AndroidDriver, timeoutMs: number): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    let lastFrame = driver.rawScreencap();
+    while (Date.now() < deadline) {
+        await sleep(PLAYBACK_FRAME_GAP_MS);
+        const nextFrame = driver.rawScreencap();
+        if (!lastFrame.equals(nextFrame)) {
+            return;
+        }
+        lastFrame = nextFrame;
+        if (driver.getPid() === null) {
+            throw new Error('App process exited while playing the channel');
+        }
+        let snapshot: UiSnapshot | null = null;
+        try {
+            snapshot = await driver.dumpUi();
+        } catch {
+            snapshot = null;
+        }
+        if (snapshot !== null) {
+            const errorNode = findPlayerError(snapshot.nodes);
+            if (errorNode !== null) {
+                throw new Error(`Playback failed: ${errorNode.text}`);
+            }
+        }
+    }
+    throw new Error(
+        `Playback did not advance: the player surface was unchanged for ${timeoutMs}ms`
+    );
+}
+
 async function waitForServerPreferences({
     hostUrl,
     cookie,
@@ -745,12 +778,26 @@ async function runSteps({ harness, driver, backend, component, runDir }: RunCont
     });
 
     await harness.step('toggle-favorite', async () => {
+        const preferred = backend.preferredChannel;
         const { node: star } = await driver.waitFor(
-            (nodes) => findNode(
-                nodes,
-                (node) => FAVORITE_DESC_PATTERN.test(node.desc) && node.desc.startsWith('Add ')
-            ) ?? findNode(nodes, (node) => FAVORITE_DESC_PATTERN.test(node.desc)),
-            { description: 'channel favorite star button' }
+            (nodes) => {
+                if (preferred !== null) {
+                    return findNode(
+                        nodes,
+                        (node) => node.desc === `Add ${preferred} to favorites`
+                            || node.desc === `Remove ${preferred} from favorites`
+                    );
+                }
+                return findNode(
+                    nodes,
+                    (node) => FAVORITE_DESC_PATTERN.test(node.desc) && node.desc.startsWith('Add ')
+                ) ?? findNode(nodes, (node) => FAVORITE_DESC_PATTERN.test(node.desc));
+            },
+            {
+                description: preferred === null
+                    ? 'channel favorite star button'
+                    : `favorite star for "${preferred}"`,
+            }
         );
         const match = FAVORITE_DESC_PATTERN.exec(star.desc);
         if (match === null) {
@@ -804,13 +851,11 @@ async function runSteps({ harness, driver, backend, component, runDir }: RunCont
         );
         await ctx.capture('playing');
         await waitForControlsToHide(driver);
-        await sleep(300);
-        const firstFrame = driver.rawScreencap();
-        await sleep(PLAYBACK_FRAME_GAP_MS);
-        const secondFrame = driver.rawScreencap();
-        if (firstFrame.equals(secondFrame)) {
-            throw new Error('Playback did not advance: the player surface was unchanged between frames');
-        }
+        const frameTimeoutMs = backend.mode === 'local-fake-tuner'
+            ? PLAYBACK_FAKE_TIMEOUT_MS
+            : PLAYBACK_REAL_TIMEOUT_MS;
+        await waitForVideoAdvance(driver, frameTimeoutMs);
+        await sleep(2_000);
         const snapshot = await driver.dumpUi();
         const errorAfter = findPlayerError(snapshot.nodes);
         if (errorAfter !== null) {
@@ -818,6 +863,10 @@ async function runSteps({ harness, driver, backend, component, runDir }: RunCont
         }
         if (driver.getPid() === null) {
             throw new Error('App process exited while playing the channel');
+        }
+        const playbackLog = driver.captureLogcat();
+        if (/ExoPlaybackException|Playback error/.test(playbackLog)) {
+            throw new Error('Playback error was reported in logcat during playback');
         }
         if (backend.fakeTuner) {
             const channel = backend.channels.find((item) => item.guideName === favoriteChannelName);
@@ -908,6 +957,16 @@ async function main(): Promise<void> {
             backend = await startLocalBackend({});
         }
         process.stdout.write(`HD Homey server ready at ${backend.appUrl}\n`);
+        if (backend.preferredChannel !== null) {
+            process.stdout.write(`Playable real-tuner channel selected for playback: ${backend.preferredChannel}\n`);
+        }
+        if (backend.mode === 'local-real-tuner') {
+            process.stdout.write(
+                backend.transcodingEnabled
+                    ? 'HLS transcoding fallback enabled (FFmpeg found).\n'
+                    : 'HLS transcoding fallback unavailable (FFmpeg not found).\n'
+            );
+        }
 
         const component = resolveLauncherActivity(tools.adbPath, emulator.serial);
         const driver = new AndroidDriver({
@@ -925,6 +984,9 @@ async function main(): Promise<void> {
             process.stdout.write(`FAIL setup — ${failureMessage}\n`);
         }
     } finally {
+        if (backend !== null) {
+            await writeFile(join(runDir, 'server.log'), `${backend.logs()}\n`).catch(() => undefined);
+        }
         try {
             await backend?.stop();
         } catch (error) {
@@ -943,6 +1005,8 @@ async function main(): Promise<void> {
             result: status,
             mode,
             appUrl: backend?.appUrl ?? options.serverUrl ?? null,
+            preferredChannel: backend?.preferredChannel ?? null,
+            transcodingEnabled: backend?.transcodingEnabled ?? false,
             startedAt: startedAt.toISOString(),
             durationMs: Date.now() - startedAt.getTime(),
             error: failureMessage ?? null,

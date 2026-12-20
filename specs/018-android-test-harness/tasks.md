@@ -1,7 +1,7 @@
 # Android Test Harness — Tasks
 
 **Feature**: `018-android-test-harness`
-**Total tasks**: 7
+**Total tasks**: 8
 
 1. [x] **T001 — Build local backend fixture and server bootstrap** (FR-001, FR-006, FR-007)
    Add `apps/android/scripts/harness/server.ts`: initialize a temporary SQLite DB with the existing migrations, seed an admin user, tuner, and channels, run a fake tuner on port 5004 serving a tiny WebM fixture, start `next dev` on loopback, expose `http://10.0.2.2:<port>` to the emulator, and clean everything up. Support `--server-url` external mode with credential-based signing/authorization calls. Read optional real-tuner configuration only from ignored `local.properties` and never print/log the address.
@@ -24,6 +24,9 @@
 7. [x] **T007 — Run the harness end to end and verify artifacts** (AC-001, AC-002, AC-003, AC-004)
    Run the harness against the real debug app on the emulator (including a cold emulator boot with the emulator stopped afterward), inspect the per-step screenshots/UI dumps/logs to confirm the real screens and decoded video, confirm the PASS report and artifact layout, and verify no private tuner address or generated run artifacts are tracked.
 
+8. [x] **T008 — Exercise the real tuner locally and fix exposed issues** (FR-002, FR-007, AC-003)
+   Configure `harness.tuner.address` in ignored `local.properties`, run `--real-tuner` against the HDHomeRun lineup, and make the harness pick a receivable channel, enable HLS transcoding when FFmpeg exists, wait for real video frames, and fail on player errors. Fix the player bugs the run exposed: fallback to HLS when raw playback ends without supported tracks, do not cache live HLS manifests, and use 30-second HLS HTTP timeouts. Redact tuner addresses and stream tokens from server logs, replace unrelated tracked test-fixture occurrences of the LAN address, verify fake-tuner mode still passes, and leave the emulator stopped.
+
 ## Order and Dependencies
 
 ```text
@@ -31,4 +34,5 @@ T001 ──► T003 ──► T007
 T002 ──► T003
 T004 ──► T003
 T005, T006 ──► T007
+T007 ──► T008
 ```

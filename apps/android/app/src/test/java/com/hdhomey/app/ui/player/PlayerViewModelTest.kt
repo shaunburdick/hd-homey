@@ -1,5 +1,6 @@
 package com.hdhomey.app.ui.player
 
+import androidx.media3.common.Player
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import app.cash.turbine.test
@@ -16,6 +17,7 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.Runs
+import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -275,6 +277,23 @@ class PlayerViewModelTest {
         val rawUrl = otherUseCase.buildRawStreamUrl("http://192.168.1.100:3000/", tunerId, channelId, fakeToken)
 
         assertEquals(expectedRawUrl, rawUrl)
+    }
+
+    // ========== HLS fallback ==========
+
+    @Test
+    fun `raw playback ending falls back to HLS media source`() = runTest {
+        mockTokenGeneration()
+        val listenerSlot = slot<Player.Listener>()
+        every { mockExoPlayer.addListener(capture(listenerSlot)) } just Runs
+
+        val viewModel = createViewModel()
+        viewModel.loadStream(serverUrl, tunerId, channelId)
+
+        listenerSlot.captured.onPlaybackStateChanged(Player.STATE_ENDED)
+
+        verify(exactly = 1) { mockExoPlayer.setMediaSource(any()) }
+        verify(exactly = 1) { mockExoPlayer.stop() }
     }
 
     // ========== playPause ==========

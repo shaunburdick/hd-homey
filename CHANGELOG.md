@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Better-Auth: Removed user column `fieldName` overrides that failed Drizzle schema validation, and signed device-code session tokens so paired apps authenticate correctly
+- Android player: Fall back to HLS when raw MPEG-TS playback ends without supported tracks, avoid caching live HLS manifests, and raise HLS HTTP timeouts so transcoded fallback playback starts and continues
 - Android: Channel list loads on entry, active server selection is wired through server selection and pairing, and the server list refreshes after adding a server
 - AndroidManifest: Added `leanback` uses-feature with `required="false"` for Android TV support (lint fix)
 - AndroidManifest: Changed `screenOrientation` to use Compose-based orientation management

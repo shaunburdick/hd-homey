@@ -75,7 +75,7 @@ function seedTestTunersAndChannels(db: DB) {
 
     const [tuner] = db.insert(tuners).values({
         name: 'Test HDHomeRun',
-        path: 'http://192.168.20.25',
+        path: 'http://192.0.2.10',
         is_active: true
     }).returning().all();
 
@@ -87,7 +87,7 @@ function seedTestTunersAndChannels(db: DB) {
             videoCodec: 'MPEG2',
             audioCodec: 'AC3',
             hd: 1,
-            url: 'http://192.168.20.25:5004/auto/v3.1',
+            url: 'http://192.0.2.10:5004/auto/v3.1',
             is_active: true
         },
         {
@@ -97,7 +97,7 @@ function seedTestTunersAndChannels(db: DB) {
             videoCodec: 'MPEG2',
             audioCodec: 'AC3',
             hd: 1,
-            url: 'http://192.168.20.25:5004/auto/v5.1',
+            url: 'http://192.0.2.10:5004/auto/v5.1',
             is_active: true
         }
     ]).returning().all();

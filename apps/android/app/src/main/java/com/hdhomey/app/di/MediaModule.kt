@@ -37,6 +37,9 @@ object MediaModule {
     /** Maximum on-disk cache size for ExoPlayer buffering: 50 MB. */
     private const val CACHE_MAX_BYTES = 50L * 1024L * 1024L
 
+    /** HTTP timeout for HLS segment downloads in milliseconds. */
+    private const val HLS_HTTP_TIMEOUT_MS = 30_000
+
     /**
      * Provides the application-scoped [ExoPlayer] instance.
      *
@@ -109,7 +112,11 @@ object MediaModule {
     fun provideCacheDataSourceFactory(cache: Cache): CacheDataSource.Factory {
         return CacheDataSource.Factory()
             .setCache(cache)
-            .setUpstreamDataSourceFactory(DefaultHttpDataSource.Factory())
+            .setUpstreamDataSourceFactory(
+                DefaultHttpDataSource.Factory()
+                    .setConnectTimeoutMs(HLS_HTTP_TIMEOUT_MS)
+                    .setReadTimeoutMs(HLS_HTTP_TIMEOUT_MS)
+            )
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
             .setCacheKeyFactory { dataSpec ->
                 // Strip query params from cache key so HMAC token is not persisted
