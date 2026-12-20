@@ -397,7 +397,7 @@ npm run docs:build       # Build docs site
 ## Releases
 
 ### Current Version
-**1.0.0-beta.6** - Dependency upgrades and code quality release! All dependencies updated to latest versions including TypeScript 6.0, ESLint 10, and React 19.2. GitHub Actions pinned by commit SHA for supply chain security. 375+ lint errors resolved across the entire codebase for improved code quality and maintainability.
+**1.0.0** - First stable release. Includes signal monitoring and antenna tuning (SPEC-015), an all-stations M3U playlist for external players, startup config secret redaction, dependency updates within semver ranges, and refreshed GitHub Actions pins. Releases are now created automatically when the version in `package.json` changes on `main`.
 
 ### Release Process
 
@@ -420,23 +420,24 @@ npm run docs:build       # Build docs site
 
 4. **Update CHANGELOG.md**: Add a new release section with notes under the [Unreleased] header.
 
-5. **Commit and tag**:
+5. **Commit and push to main**:
    ```bash
    git add -A
    git commit -m "chore: release v<version>"
-   git tag -a v<version> -m "Release v<version>"
-   git push origin main --tags
+   git push origin main
    ```
 
-6. **GitHub Actions**: The `release.yml` workflow automatically:
-   - Builds Docker image
-   - Publishes to ghcr.io/shaunburdick/hd-homey
-   - Creates GitHub Release
+6. **GitHub Actions**: The `release.yml` workflow runs on pushes to `main`, checks whether the `package.json` version has a published release yet, and when it does not:
+   - Runs the full CI suite (`test.yml`)
+   - Creates and pushes the `v<version>` tag
+   - Creates the GitHub Release with changelog notes and Docker instructions
+   - Dispatches `docker.yml` for the tag to publish images to ghcr.io/shaunburdick/hd-homey
 
 ### Manual Trigger
 ```bash
-gh workflow run release.yml -f version=v1.0.0-alpha.2
+gh workflow run release.yml
 ```
+Releases the current `package.json` version if it has no published release yet.
 
 ### Version Strategy
 - **Alpha**: Early testing, incomplete features

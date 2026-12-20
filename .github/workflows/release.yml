@@ -2,75 +2,102 @@ name: Release
 
 on:
     push:
-        tags:
-            - "v*.*.*"
+        branches: [main]
     workflow_dispatch:
-        inputs:
-            version:
-                description: "Version to release (e.g., v1.0.0)"
-                required: true
-                type: string
 
 permissions:
-    contents: write
-    packages: write
-    attestations: write
-    id-token: write
+    contents: read
 
 jobs:
+    # A release is needed only when package.json holds a version with no published release yet
+    check-version:
+        name: Check Version
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+            should_release: ${{ steps.version.outputs.should_release }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Detect unreleased version
+              id: version
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  VERSION="$(node -p "require('./package.json').version")"
+                  TAG="v${VERSION}"
+                  SHOULD_RELEASE=true
+
+                  if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                    echo "Release $TAG already exists; skipping release."
+                    SHOULD_RELEASE=false
+                  else
+                    echo "Version $VERSION has no published release; releasing $TAG."
+                  fi
+
+                  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+                  echo "should_release=$SHOULD_RELEASE" >> "$GITHUB_OUTPUT"
+
     # First validate the build
     validate:
         name: Validate Release
+        needs: check-version
+        if: needs.check-version.outputs.should_release == 'true'
         uses: ./.github/workflows/test.yml
 
-    # Create GitHub Release
+    # Create tag and GitHub Release
     create-release:
         name: Create GitHub Release
         runs-on: ubuntu-latest
-        needs: validate
+        needs: [check-version, validate]
+        if: needs.check-version.outputs.should_release == 'true'
         timeout-minutes: 10
-        outputs:
-            version: ${{ steps.version.outputs.version }}
+        permissions:
+            contents: write
+            actions: write
         steps:
             - name: Checkout
-              uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
 
-            - name: Extract version
-              id: version
+            - name: Create and push tag
+              env:
+                  VERSION: ${{ needs.check-version.outputs.version }}
               run: |
-                  if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-                    VERSION="${{ github.event.inputs.version }}"
+                  TAG="v${VERSION}"
+                  if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+                    echo "Tag $TAG already exists."
                   else
-                    VERSION="${GITHUB_REF#refs/tags/}"
+                    git config user.name "github-actions[bot]"
+                    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                    git tag -a "$TAG" -m "Release $TAG"
+                    git push origin "$TAG"
                   fi
-                  echo "version=$VERSION" >> $GITHUB_OUTPUT
-                  echo "Version: $VERSION"
 
             - name: Extract changelog for version
               id: changelog
+              env:
+                  VERSION: ${{ needs.check-version.outputs.version }}
               run: |
-                  VERSION="${{ steps.version.outputs.version }}"
-                  # Remove 'v' prefix if present
-                  VERSION_NUM="${VERSION#v}"
-                  
                   # Extract the section for this version from CHANGELOG.md
                   # This finds the section between ## [VERSION] and the next ## [
-                  CHANGELOG=$(awk '/^## \['"$VERSION_NUM"'\]/{flag=1; next} /^## \[/{flag=0} flag' CHANGELOG.md)
-                  
+                  CHANGELOG=$(awk '/^## \['"$VERSION"'\]/{flag=1; next} /^## \[/{flag=0} flag' CHANGELOG.md)
+
                   if [ -z "$CHANGELOG" ]; then
-                    echo "Warning: No changelog found for version $VERSION_NUM in CHANGELOG.md"
-                    CHANGELOG="Release $VERSION_NUM"
+                    echo "Warning: No changelog found for version $VERSION in CHANGELOG.md"
+                    CHANGELOG="Release $VERSION"
                   fi
-                  
+
                   # Save to file for multiline content
                   echo "$CHANGELOG" > /tmp/changelog.txt
 
             - name: Build release body
+              env:
+                  VERSION: ${{ needs.check-version.outputs.version }}
               run: |
-                  VERSION="${{ steps.version.outputs.version }}"
-                  
                   # Create release body with changelog and Docker instructions
                   cat /tmp/changelog.txt > /tmp/release-body.txt
                   echo "" >> /tmp/release-body.txt
@@ -89,11 +116,16 @@ jobs:
                   echo "See the [README](https://github.com/${{ github.repository }}/blob/main/README.md) for installation instructions." >> /tmp/release-body.txt
 
             - name: Publish Release
-              uses: softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda # v3.0.0
+              uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
               with:
-                  tag_name: ${{ steps.version.outputs.version }}
-                  name: Release ${{ steps.version.outputs.version }}
+                  tag_name: v${{ needs.check-version.outputs.version }}
+                  name: Release v${{ needs.check-version.outputs.version }}
                   body_path: /tmp/release-body.txt
-                  prerelease: ${{ contains(steps.version.outputs.version, 'alpha') || contains(steps.version.outputs.version, 'beta') || contains(steps.version.outputs.version, 'rc') }}
+                  prerelease: ${{ contains(needs.check-version.outputs.version, 'alpha') || contains(needs.check-version.outputs.version, 'beta') || contains(needs.check-version.outputs.version, 'rc') }}
 
-    # Build Docker images are handled by docker.yml workflow on tag push
+            # Tags created with GITHUB_TOKEN do not trigger push workflows, so dispatch Docker explicitly
+            - name: Build release Docker images
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  VERSION: ${{ needs.check-version.outputs.version }}
+              run: gh workflow run docker.yml --ref "v${VERSION}" --repo "$GITHUB_REPOSITORY"
