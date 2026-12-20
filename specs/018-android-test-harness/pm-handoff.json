@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 2: Spec amendment approval",
+  "phase": "Phase 4-5: Plan and task amendment",
   "feature": "Agent-runnable Android app testing",
   "branch": "018-android-test-harness",
   "wave": 0,
@@ -15,10 +15,11 @@
     "Architect produced paired plan and tasks in commit 11269de; the task list has 8 tasks and no implementation has begun.",
     "Gate 2 review returned HOLD at hop 4: the planned host mock backend has no current instrumentation consumer; the reviewer also recommends cutting T006 because CI invocation is not required by the approved spec.",
     "User checkpoint decision: remove the mock-backend requirement and keep CI on its direct Gradle test invocations.",
-    "Planner amended Feature 018 in commit 49c0cb5: removed all backend/mock requirements and specified that the existing CI direct Gradle invocations remain unchanged."
+    "Planner amended Feature 018 in commit 49c0cb5: removed all backend/mock requirements and specified that the existing CI direct Gradle invocations remain unchanged.",
+    "User approved the amended spec directly; Gate 1 remains closed to further challenge passes."
   ],
   "in_progress": [
-    "Present the amended Feature 018 draft to the user for direct approval; after approval, the existing architect and Gate 2 reviewer roles will revise/re-review the same plan/tasks artifacts."
+    "Existing architect to revise the same plan/tasks artifacts to match the amended spec; then the existing Gate 2 reviewer will re-review them."
   ],
   "blocked": [
     "No implementation until the amended spec is approved and revised plan/tasks pass Gate 2 with user approval."
@@ -35,6 +36,7 @@
     "User decision: remove the mock-backend requirement; keep the existing CI workflow running Gradle directly, without invoking the new harness.",
     "Preserve the previously approved scope of deterministic repeatable emulator testing and optional local-only tuner configuration; keep the private tuner address out of tracked files.",
     "Gate 1 review cap was reached; user approval will close this amendment gate without another challenge pass.",
+    "User approved amended spec: no mock-backend requirement; preserve two-run repeatability, optional local-only tuner testing, no hardware CI requirement, and unchanged direct Gradle CI.",
     "Hop count: 4 (spec to planner, spec to challenger, approved spec to architect, plan/tasks to Gate 2 reviewer); continue only by reusing the same artifact owners/reviewer for revisions, with no new specialist handoffs."
   ],
   "evidence": [
@@ -54,9 +56,10 @@
     "User approval of .specify/features/018-android-test-harness.md",
     "Architect plan/tasks commit 11269de; `harness verify -- git diff --cached --check` passed",
     "Gate 2 review report: HOLD, no edits; no implementation checks run",
-    "Planner spec amendment commit 49c0cb5; git diff --check passed"
+    "Planner spec amendment commit 49c0cb5; git diff --check passed",
+    "User approval of amended .specify/features/018-android-test-harness.md"
   ],
-  "verification": "No implementation verification applies; amended spec is ready for direct user approval. Gate 2 remains HOLD until the same plan/tasks artifacts are revised and user-approved.",
+  "verification": "No implementation verification applies; amended spec is user-approved. Gate 2 remains HOLD until plan/tasks are revised, reviewed, and approved by the user.",
   "budget": "unknown",
-  "next_action": "Ask the user to approve or request changes to .specify/features/018-android-test-harness.md; after approval, reuse the existing architect and Gate 2 reviewer sessions to revise and review the plan/tasks."
+  "next_action": "Reuse the existing architect session to revise specs/018-android-test-harness/plan.md and tasks.md to remove mock-backend infrastructure and CI harness hookup; then re-review with the existing Gate 2 reviewer session."
 }
