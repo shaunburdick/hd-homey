@@ -12,13 +12,14 @@
     "Gate 1 re-review returned HOLD: FR-001 promises repeatable outcomes, but AC-001 verifies only one run. The review cap is reached; no further challenge pass will be dispatched without the user's direction.",
     "Following the user's decision, the planner added a two-run outcome comparison to AC-001 in commit 3927447 and removed the redundant test inventory and ownership sentence.",
     "User approved the revised spec at Gate 1 after choosing directly testable repeatability; no further challenge pass will run.",
-    "Architect produced paired plan and tasks in commit 11269de; the task list has 8 tasks and no implementation has begun."
+    "Architect produced paired plan and tasks in commit 11269de; the task list has 8 tasks and no implementation has begun.",
+    "Gate 2 review returned HOLD at hop 4: the planned host mock backend has no current instrumentation consumer or identified API request; the reviewer also recommends cutting T006 because CI invocation is not required by the approved spec."
   ],
   "in_progress": [
-    "Gate 2 review of plan.md and tasks.md; if accepted, ask the user to approve both before implementation."
+    "User checkpoint: decide whether the mock-backend scope should add an owner-spec test consumer or be removed, and whether CI must invoke the harness."
   ],
   "blocked": [
-    "No implementation until plan and tasks pass Gate 2 and receive user approval."
+    "Gate 2 HOLD: plan/tasks do not identify a current test that consumes the mock backend; T006's CI hookup is not required by the approved spec. No implementation until the user resolves scope and approves a plan."
   ],
   "decisions": [
     "User-approved scope: deterministic Android emulator testing with a mock backend; optional real-tuner testing via local-only untracked configuration; real hardware is not required in CI.",
@@ -27,7 +28,9 @@
     "Gate 1 stop notice: AC-001 does not verify FR-001's repeatability promise by comparing outcomes across repeated runs with unchanged mock inputs.",
     "User decision: retain repeatability in scope and make it directly testable; approve the revised draft without another challenge pass.",
     "Architect selected a Python standard-library host fixture and repeatability driver, with no new Android runtime dependency; alternatives and rationale are in plan.md.",
-    "Hop count: 3 completed artifact handoffs (spec to planner, spec to challenger, approved spec to architect for plan/tasks); Gate 2 review is the fourth hop. Revisions/re-reviews of the same artifacts add none."
+    "Reviewer finding: the only current instrumentation test is a launch smoke test that makes no HTTP request; the mock URL plumbing and fixture server therefore have no current consumer.",
+    "Reviewer cut: T006 changes the existing emulator CI job to run the harness once, which is not required by AC-001 and duplicates the current direct emulator test path.",
+    "Hop count: 4 (spec to planner, spec to challenger, approved spec to architect, plan/tasks to Gate 2 reviewer); stop dispatching and take this user checkpoint before any further role."
   ],
   "evidence": [
     ".specify/features/018-android-test-harness.md",
@@ -44,9 +47,10 @@
     "Gate 1 second re-review report: HOLD, no edits",
     "Planner revision commit 3927447; git diff --check passed",
     "User approval of .specify/features/018-android-test-harness.md",
-    "Architect plan/tasks commit 11269de; `harness verify -- git diff --cached --check` passed"
+    "Architect plan/tasks commit 11269de; `harness verify -- git diff --cached --check` passed",
+    "Gate 2 review report: HOLD, no edits; no implementation checks run"
   ],
-  "verification": "No implementation verification applies; spec is approved. Plan/tasks are committed and await Gate 2 review and user approval.",
+  "verification": "No implementation verification applies; Gate 2 is HOLD pending the user's scope decisions. No challenge ledger was produced.",
   "budget": "unknown",
-  "next_action": "Dispatch Gate 2 review of specs/018-android-test-harness/plan.md and tasks.md; if HOLD, stop for a user checkpoint because the four-hop budget is reached."
+  "next_action": "Ask the user whether to add an owner-spec test that consumes the mock backend or remove the mock requirement, and whether CI should invoke the harness; do not dispatch further agents before direction."
 }
