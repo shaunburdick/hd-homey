@@ -1,7 +1,7 @@
 {
-  "phase": "Phase 6: Implemented",
+  "phase": "PR review",
   "feature": "Agent-runnable Android app testing",
-  "branch": "018-android-test-harness",
+  "branch": "android-app-phase-2",
   "wave": 0,
   "completed": [
     "Spec rewritten to the corrected goal after user feedback; user directed immediate implementation without further planning/review gates.",
@@ -11,18 +11,27 @@
     "Real-tuner opt-in reads harness.tuner.address only from ignored apps/android/local.properties; address redacted from output; default run needs no tuner config.",
     "Fixed issues found during end-to-end verification: favorite toggle now persists via ViewModel; web device-auth plugin/schema mismatch and channel preferences route updated with tests.",
     "Web tests (48 files, 645 tests) and Android unit/lint checks pass; plan/tasks/spec/README/CHANGELOG updated in the same commit.",
-    "Real-tuner run passed all 8 steps in commit 1fdeb7b; harness probes lineup and selects a receivable channel (3.1 WSTMNBC); raw MPEG2/AC3 falls back to HLS transcoding and played decoded video; fixed player fallback timeout; fake-tuner run still passes; tuner address only in ignored local.properties."
+    "Real-tuner run passed all 8 steps in commit 1fdeb7b; harness probes lineup and selects a receivable channel (3.1 WSTMNBC); raw MPEG2/AC3 falls back to HLS transcoding and played decoded video; fixed player fallback timeout; fake-tuner run still passes; tuner address only in ignored local.properties.",
+    "PR review requested by user: security-auditor reported no material findings; code-quality review identified ADB physical-device data-loss risk and main-thread DataStore blocking; KDoc count is unverified.",
+    "Latest origin/main has advanced by two commits; dry merge-tree reports a CHANGELOG.md conflict only."
   ],
   "in_progress": [
-    "Branch 018-android-test-harness is committed locally and not yet pushed; no PR opened."
+    "User decision needed on whether to route the two quality findings for fixes and merge latest main to resolve the changelog conflict."
   ],
-  "blocked": [],
+  "blocked": [
+    "PR is not ready to merge: harness may target a physical ADB device and clear its app data; server switching may block the UI thread on DataStore operations; branch conflicts with origin/main in CHANGELOG.md."
+  ],
   "decisions": [
     "User's goal: agent-runnable harness that launches the real Android app on the emulator, drives its screens, and captures screenshots/UI state/logs so the agent can verify it works.",
     "Run command: apps/android/scripts/run-harness.sh from repo root; optional --real-tuner with untracked apps/android/local.properties harness.tuner.address.",
     "Mock backend as a spec goal and repeat-run Gradle comparison were removed per user correction.",
     "CI workflows unchanged; no real hardware required in CI; private tuner address never committed.",
-    "Hop count: implementation completed in one engineer pass after user override; no further review gates per user directive."
+    "Security review: no material exploitable findings; traced harness config/logging, device auth, and preference authorization.",
+    "Code-quality review: ADB selects the first online device without verifying emulator identity before clearing app data/installing; CurrentServerProvider.switchToServer performs blocking DataStore operations from a UI callback.",
+    "Code-quality KDoc-volume count was not verified; do not treat the reported count as confirmed.",
+    "Checks: root npm test passed (48 files, 645 tests); Android testDebugUnitTest/lintDebug passed; harness fake- and real-tuner runs passed; git diff --check reports trailing whitespace in specs/docs.",
+    "PR #39 is open; GitHub reports mergeable CONFLICTING, with a dry merge-tree conflict in CHANGELOG.md only; no review comment was posted.",
+    "Hop count: implementation plus requested quality/security review exceeds the four-hop budget; stop dispatching and ask the user for a checkpoint before any fix work."
   ],
   "evidence": [
     ".specify/features/018-android-test-harness.md",
@@ -33,9 +42,13 @@
     "apps/android/scripts/android-harness.ts",
     "apps/android/build/android-harness/runs/20261220-163232/report.txt",
     "apps/android/build/android-harness/runs/20261220-163232/summary.json",
-    "Implementation commit 82676ba"
+    "Implementation commit 82676ba",
+    "Security-auditor review report: no material findings",
+    "Code-quality-reviewer report: two material findings; KDoc count unverified",
+    "harness state: npm test verification pass",
+    "PR merge-tree check: CHANGELOG.md conflict only"
   ],
-  "verification": "Harness run PASS in both modes: local-fake-tuner (20261220-172207) and local-real-tuner (20261220-171911, real HDHomeRun lineup and playback via HLS fallback). Android unit/lint and web 645 tests pass.",
+  "verification": "Security review clean. Quality review has two material findings and one unverified comment-volume claim. npm test (48 files/645 tests), Android unit tests/lint, and both harness modes pass; branch has a CHANGELOG.md conflict with latest main.",
   "budget": "unknown",
-  "next_action": "Report real-tuner results to user; push branch and open PR if requested."
+  "next_action": "Report review findings and ask the user whether to authorize remediation and main synchronization; no further agent dispatch before user direction."
 }
