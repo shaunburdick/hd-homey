@@ -13,7 +13,7 @@ The following versions of HD Homey receive security updates:
 | Version | Supported          | Status |
 | ------- | ------------------ | ------ |
 | 1.0.x (beta) | :white_check_mark: | Current beta release |
-| < 1.0.1-beta.1 | :x: | Alpha versions - upgrade required |
+| < 1.0.0-beta.1 | :x: | Alpha versions - upgrade required |
 
 **Support Policy**:
 - **Beta releases**: Security patches provided for the latest beta version

@@ -397,7 +397,7 @@ npm run docs:build       # Build docs site
 ## Releases
 
 ### Current Version
-**1.0.1** - First stable release. Includes signal monitoring and antenna tuning (SPEC-015), an all-stations M3U playlist for external players, startup config secret redaction, dependency updates within semver ranges, and refreshed GitHub Actions pins. Releases are now created automatically when the version in `package.json` changes on `main`.
+**1.0.1** - Patch release fixing the Better-Auth schema mismatch that caused auth and API 500 errors. Releases are now created automatically when the version in `package.json` changes on `main`.
 
 ### Release Process
 
