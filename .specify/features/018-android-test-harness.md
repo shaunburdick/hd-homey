@@ -1,8 +1,8 @@
 # Feature 018: Agent-Runnable Android App Testing
 
-> Version: 1.0  
-> Last Updated: 2026-12-20  
-> Status: Draft  
+> Version: 1.0
+> Last Updated: 2026-12-20
+> Status: Draft
 > Dependencies: Feature 013 (Android App), Feature 017 (Compose Migration)
 
 ## Problem Statement
