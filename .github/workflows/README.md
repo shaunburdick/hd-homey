@@ -76,23 +76,24 @@ Reviews dependencies for vulnerabilities and license compliance:
 
 ### 🚀 Release (release.yml)
 
-**Triggers:** Tags (v\*.\*.\*), Manual with version input
+**Triggers:** Push to main, Manual
 
-Creates GitHub releases with changelogs:
+Creates tags and GitHub releases when `package.json` changes to a version with no published release:
 
 -   **Validation**: Runs full CI suite first
 -   **Changelog**: Extracted from CHANGELOG.md (Keep a Changelog format)
--   **Docker**: Links to published images
+-   **Docker**: Dispatches `docker.yml` for the new tag
 -   **Prerelease**: Auto-detects alpha/beta/rc versions
 
 **Features:**
 
+-   Skips pushes that do not change the `package.json` version
+-   Creates and pushes the `v<version>` tag
 -   Extracts release notes from CHANGELOG.md (not git log)
 -   Properly formatted markdown release notes
 -   Docker pull instructions in release body
 -   Installation guide links
 -   Prerelease detection and marking
--   Uses modern GitHub CLI (`gh`) for reliability
 
 ## Dependabot Configuration
 
@@ -186,8 +187,8 @@ gh workflow run test.yml
 # Trigger Docker build manually
 gh workflow run docker.yml
 
-# Create a release
-gh workflow run release.yml -f version=v1.0.0
+# Create a release for the current package.json version
+gh workflow run release.yml
 ```
 
 ### Viewing Workflow Runs

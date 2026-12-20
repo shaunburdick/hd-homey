@@ -170,7 +170,7 @@ export function toggleFavorite({
 }: TogglePreferenceOptions): UserChannelPreference {
     const existing = getPreference({ db, userId, channelId });
 
-    if (existing !== null && existing.isFavorite === true) {
+    if (existing?.isFavorite === true) {
         // Currently favorite → unfavorite (keep hidden state)
         return upsertPreference({ db, userId, channelId, preference: {
             isFavorite: false,
@@ -201,7 +201,7 @@ export function toggleHidden({
 }: TogglePreferenceOptions): UserChannelPreference {
     const existing = getPreference({ db, userId, channelId });
 
-    if (existing !== null && existing.isHidden === true) {
+    if (existing?.isHidden === true) {
         // Currently hidden → unhide (keep favorite state)
         return upsertPreference({ db, userId, channelId, preference: {
             isFavorite: existing.isFavorite,

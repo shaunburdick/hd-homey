@@ -35,7 +35,7 @@ Each user can view and rotate their playlist key from **Playlist Key** in the si
 {
   "status": "ok",
   "timestamp": "2026-06-20T13:00:00.000Z",
-  "version": "1.0.0-beta.6",
+  "version": "1.0.0",
   "commit": "b8590cf",
   "branch": "main",
   "buildDate": "2026-06-20T12:55:53.650Z",
