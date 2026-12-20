@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-20
+
+### Fixed
+
+- **Navigation Layout on Narrow Screens**: Fixed top navigation menu labels breaking mid-word on narrower screens. The desktop navigation breakpoint now starts at 1024px and menu labels stay on one line.
+
 ## [1.0.1] - 2026-12-20
 
 ### Fixed
