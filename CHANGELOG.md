@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Android Compose Migration** (SPEC-016): Full migration from XML/Fragments/ViewBinding to Jetpack Compose + Material 3
+- **Android Compose Migration** (SPEC-017): Full migration from XML/Fragments/ViewBinding to Jetpack Compose + Material 3
   - Compose theme system: `HdHomeyTheme` with `darkColorScheme`, `ExtendedColors`, M3 typography and shapes aligned to DESIGN.md
   - Reusable components: `AsyncStateContent`, `ShimmerEffect`, `ChannelCard`, adaptive layout via `WindowSizeClass`
   - Navigation Compose with type-safe `@Serializable` routes

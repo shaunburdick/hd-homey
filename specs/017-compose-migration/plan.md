@@ -1,6 +1,6 @@
 # Compose Migration — Implementation Plan
 
-**Feature**: `016-compose-migration`  
+**Feature**: `017-compose-migration`  
 **Branch**: `android-app-phase-2`  
 **Created**: 2026-06-29  
 **Status**: Planning  

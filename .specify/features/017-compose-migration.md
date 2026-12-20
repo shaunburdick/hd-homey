@@ -1,6 +1,6 @@
 # Feature Specification: Jetpack Compose + Material 3 Migration
 
-**Feature ID**: `016-compose-migration`  
+**Feature ID**: `017-compose-migration`  
 **Created**: 2026-06-29  
 **Status**: Implemented (2026-06-30)  
 **Owner**: HD Homey Core Team  
@@ -26,9 +26,9 @@ The HD Homey Android app (`apps/android/`) is currently built with the legacy Vi
 
 ### Is This a New Feature or an Extension of 013?
 
-This is a **genuinely new feature** — it has a distinct problem statement (migrate UI framework), a distinct user base (developers/maintainers), and a distinct domain (UI architecture). It does **not** add new business capabilities; it replaces the UI rendering layer underneath existing capabilities. Numbered as 016 rather than extending 013 because:
+This is a **genuinely new feature** — it has a distinct problem statement (migrate UI framework), a distinct user base (developers/maintainers), and a distinct domain (UI architecture). It does **not** add new business capabilities; it replaces the UI rendering layer underneath existing capabilities. Numbered as 017 rather than extending 013 because:
 - 013's scope is the Android app's functional capabilities (server management, channel browsing, streaming)
-- 016's scope is the UI framework replacement that supports those capabilities
+- 017's scope is the UI framework replacement that supports those capabilities
 - They can be planned and implemented independently
 
 ### Migration Principles

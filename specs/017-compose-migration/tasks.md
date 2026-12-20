@@ -1,6 +1,6 @@
 # Compose Migration — Task List
 
-**Feature**: `016-compose-migration`  
+**Feature**: `017-compose-migration`  
 **Total Tasks**: 29  
 **Waves**: 6 (W0–W5)  
 **Parallel-safe tasks**: Marked `[P]`  

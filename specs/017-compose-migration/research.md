@@ -1,6 +1,6 @@
 # Compose Migration — Research & Technology Verification
 
-**Feature**: `016-compose-migration`  
+**Feature**: `017-compose-migration`  
 **Date**: 2026-06-29  
 
 ---
