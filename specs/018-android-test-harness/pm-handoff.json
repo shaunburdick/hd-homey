@@ -1,5 +1,5 @@
 {
-  "phase": "PR review remediation",
+  "phase": "Gate 3b: Quality review",
   "feature": "Agent-runnable Android app testing",
   "branch": "android-app-phase-2",
   "wave": 0,
@@ -14,13 +14,14 @@
     "Real-tuner run passed all 8 steps in commit 1fdeb7b; harness probes lineup and selects a receivable channel (3.1 WSTMNBC); raw MPEG2/AC3 falls back to HLS transcoding and played decoded video; fixed player fallback timeout; fake-tuner run still passes; tuner address only in ignored local.properties.",
     "PR review requested by user: security-auditor reported no material findings; code-quality review identified ADB physical-device data-loss risk and main-thread DataStore blocking; KDoc count is unverified.",
     "Latest origin/main has advanced by two commits; dry merge-tree reports a CHANGELOG.md conflict only.",
-    "User authorized remediation of the two quality findings and synchronization of latest main into the feature branch."
+    "User authorized remediation of the two quality findings and synchronization of latest main into the feature branch.",
+    "Engineer completed fixes and merged origin/main in commits dbd49bf and 8819bcf; the CHANGELOG conflict was resolved and requested checks passed."
   ],
   "in_progress": [
-    "Engineer to fix the two quality findings, merge latest origin/main into android-app-phase-2 with the CHANGELOG conflict resolved, run checks, commit own work, then re-review the changed diff."
+    "Required Gate 3b quality review of the changed branch diff; this review replaces the conformance pass."
   ],
   "blocked": [
-    "PR remains unmergeable until the fixes are verified, the latest main conflict is resolved, and the changed diff is re-reviewed."
+    "PR #39 remote head is still 4b1a65e and does not include local remediation commits; do not push or merge until the quality review passes and the user authorizes publication."
   ],
   "decisions": [
     "User's goal: agent-runnable harness that launches the real Android app on the emulator, drives its screens, and captures screenshots/UI state/logs so the agent can verify it works.",
@@ -31,9 +32,11 @@
     "Code-quality review: ADB selects the first online device without verifying emulator identity before clearing app data/installing; CurrentServerProvider.switchToServer performs blocking DataStore operations from a UI callback.",
     "Code-quality KDoc-volume count was not verified; do not treat the reported count as confirmed.",
     "Checks: root npm test passed (48 files, 645 tests); Android testDebugUnitTest/lintDebug passed; harness fake- and real-tuner runs passed; git diff --check reports trailing whitespace in specs/docs.",
-    "PR #39 is open; GitHub reports mergeable CONFLICTING, with a dry merge-tree conflict in CHANGELOG.md only; no review comment was posted.",
+    "PR #39 is open; latest local merge of origin/main resolves its reported CHANGELOG.md conflict. GitHub has not been refreshed because changes are not pushed.",
     "User authorized fixing the two code-quality findings and syncing latest main; do not address the unverified KDoc count or unrelated whitespace during this remediation.",
-    "Hop count exceeded four; this work proceeds only after the user checkpoint and uses the original implementation owner plus re-review of the same PR artifact."
+    "No contract change: behavior is preserved while device targeting becomes safer and server switching no longer blocks the UI.",
+    "No implementation decision remains open; user approved the fixes and main synchronization.",
+    "Hop count exceeded four; user checkpoint obtained before remediation. The triggered review is still mandatory; do not add another implementation pass without a new checkpoint."
   ],
   "evidence": [
     ".specify/features/018-android-test-harness.md",
@@ -49,9 +52,12 @@
     "Code-quality-reviewer report: two material findings; KDoc count unverified",
     "harness state: npm test verification pass",
     "PR merge-tree check: CHANGELOG.md conflict only",
-    "User approval: fix review findings and sync latest main"
+    "User approval: fix review findings and sync latest main",
+    "Engineer report: dbd49bf fixes both findings with focused regression tests; 8819bcf merges origin/main",
+    "Engineer verification: npm test (48 files, 645 tests), npm run lint, Android unit/lint/build, instrumentation (1 test), and fake harness (8 steps) passed",
+    "Engineer report: working tree clean; no push or PR merge; Android emulator stopped"
   ],
-  "verification": "Security review clean. Quality review has two material findings and one unverified comment-volume claim. Existing npm test (48 files/645 tests), Android unit tests/lint, and both harness modes pass; remediation and re-review pending.",
+  "verification": "Original security review found no material vulnerabilities. Remediation checks reported passing: npm test (48 files/645 tests), npm run lint, Android unit/lint/build, instrumentation (1 test), and fake harness (8 steps). Gate 3b re-review pending. Existing trailing whitespace in older spec/docs content is not being cleaned.",
   "budget": "unknown",
-  "next_action": "Reuse the implementation engineer to fix the ADB target safety and main-thread DataStore issues, merge origin/main, resolve CHANGELOG, and verify; then re-review the changed diff."
+  "next_action": "Dispatch code-quality-reviewer on the branch diff, with the feature acceptance criteria and verification evidence; if it passes, run harness state --end and ask the user before pushing the updated PR branch."
 }
