@@ -163,6 +163,7 @@ header > nav > ul {
     transition: background-color var(--transition-fast);
     display: flex;
     align-items: center;
+    white-space: nowrap;
 }
 
 .mobile-menu a:hover,
@@ -176,8 +177,8 @@ header > nav > ul {
     font-weight: var(--font-weight-semibold);
 }
 
-/* Desktop styles (768px and up) */
-@media (min-width: 768px) {
+/* Desktop styles (1024px and up) */
+@media (min-width: 1024px) {
     .desktop-menu-item {
         display: block;
     }
@@ -192,9 +193,10 @@ header > nav > ul {
     }
 
     .desktop-menu-item a {
-        padding: var(--space-2) var(--space-3);
+        padding: var(--space-2) var(--space-1);
         text-decoration: none;
         transition: color var(--transition-fast);
+        white-space: nowrap;
     }
 
     .desktop-menu-item a:hover {

@@ -461,7 +461,7 @@ The environment has a pre-configured Android SDK at `/opt/android-sdk` and an AV
 ## Releases
 
 ### Current Version
-**1.0.0** - First stable release. Includes signal monitoring and antenna tuning (SPEC-015), an all-stations M3U playlist for external players, startup config secret redaction, dependency updates within semver ranges, and refreshed GitHub Actions pins. Releases are now created automatically when the version in `package.json` changes on `main`.
+**1.0.2** - Patch release fixing top navigation menu labels breaking mid-word on narrower screens; the desktop navigation breakpoint now starts at 1024px and labels stay on one line. Releases are now created automatically when the version in `package.json` changes on `main`.
 
 ### Release Process
 

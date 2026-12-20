@@ -35,6 +35,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AndroidManifest: Added `leanback` uses-feature with `required="false"` for Android TV support (lint fix)
 - AndroidManifest: Changed `screenOrientation` to use Compose-based orientation management
 
+## [1.0.2] - 2026-12-20
+
+### Fixed
+
+- **Navigation Layout on Narrow Screens**: Fixed top navigation menu labels breaking mid-word on narrower screens. The desktop navigation breakpoint now starts at 1024px and menu labels stay on one line.
+
+## [1.0.1] - 2026-12-20
+
+### Fixed
+
+- **Better-Auth Schema Mismatch**: Fixed Better-Auth 1.7 Drizzle schema validation rejecting the custom user column mappings and causing auth and API 500 errors with `SCHEMA_MISMATCH`. Removed the redundant `fieldName` overrides so the existing `is_active` and `deleted_at` columns resolve correctly.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added
