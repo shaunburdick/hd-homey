@@ -1,5 +1,5 @@
 {
-  "phase": "Gate 3b: Quality review",
+  "phase": "User scope decision",
   "feature": "Agent-runnable Android app testing",
   "branch": "android-app-phase-2",
   "wave": 0,
@@ -15,28 +15,30 @@
     "PR review requested by user: security-auditor reported no material findings; code-quality review identified ADB physical-device data-loss risk and main-thread DataStore blocking; KDoc count is unverified.",
     "Latest origin/main has advanced by two commits; dry merge-tree reports a CHANGELOG.md conflict only.",
     "User authorized remediation of the two quality findings and synchronization of latest main into the feature branch.",
-    "Engineer completed fixes and merged origin/main in commits dbd49bf and 8819bcf; the CHANGELOG conflict was resolved and requested checks passed."
+    "Engineer completed fixes and merged origin/main in commits dbd49bf and 8819bcf; the CHANGELOG conflict was resolved and requested checks passed.",
+    "Gate 3b reviewer returned HOLD: .github/workflows/test.yml changes the CI workflow despite Feature 018 Not doing; specifically removes SKIP_INSTRUMENTATION and adds an Android instrumentation job."
   ],
   "in_progress": [
-    "Required Gate 3b quality review of the changed branch diff; this review replaces the conformance pass."
+    "User to decide whether the CI workflow change should be removed from PR #39 or split into separately accepted follow-up scope."
   ],
   "blocked": [
-    "PR #39 remote head is still 4b1a65e and does not include local remediation commits; do not push or merge until the quality review passes and the user authorizes publication."
+    "Gate 3b is blocked by .github/workflows/test.yml conflicting with Feature 018's Not doing item. Do not push or merge until scope is resolved and the changed diff passes review."
   ],
   "decisions": [
     "User's goal: agent-runnable harness that launches the real Android app on the emulator, drives its screens, and captures screenshots/UI state/logs so the agent can verify it works.",
     "Run command: apps/android/scripts/run-harness.sh from repo root; optional --real-tuner with untracked apps/android/local.properties harness.tuner.address.",
     "Mock backend as a spec goal and repeat-run Gradle comparison were removed per user correction.",
-    "CI workflows unchanged; no real hardware required in CI; private tuner address never committed.",
+    "The earlier handoff said CI workflows were unchanged, but Gate 3b confirmed this branch modifies .github/workflows/test.yml against Feature 018's Not doing item.",
     "Security review: no material exploitable findings; traced harness config/logging, device auth, and preference authorization.",
     "Code-quality review: ADB selects the first online device without verifying emulator identity before clearing app data/installing; CurrentServerProvider.switchToServer performs blocking DataStore operations from a UI callback.",
     "Code-quality KDoc-volume count was not verified; do not treat the reported count as confirmed.",
     "Checks: root npm test passed (48 files, 645 tests); Android testDebugUnitTest/lintDebug passed; harness fake- and real-tuner runs passed; git diff --check reports trailing whitespace in specs/docs.",
     "PR #39 is open; latest local merge of origin/main resolves its reported CHANGELOG.md conflict. GitHub has not been refreshed because changes are not pushed.",
     "User authorized fixing the two code-quality findings and syncing latest main; do not address the unverified KDoc count or unrelated whitespace during this remediation.",
-    "No contract change: behavior is preserved while device targeting becomes safer and server switching no longer blocks the UI.",
-    "No implementation decision remains open; user approved the fixes and main synchronization.",
-    "Hop count exceeded four; user checkpoint obtained before remediation. The triggered review is still mandatory; do not add another implementation pass without a new checkpoint."
+    "The two approved fixes preserve the app/harness contract; the separate CI workflow scope question is open.",
+    "Open decision: remove the CI workflow change from PR #39 or split it into independently accepted follow-up scope.",
+    "Hop count exceeded four; user checkpoint was obtained before remediation. The reviewer has now found a separate scope conflict; stop implementation until the user decides.",
+    "Gate 3b finding: `.github/workflows/test.yml` changes CI, which Feature 018 explicitly excludes. Reviewer suggests removing the workflow change from this PR or separating it under independently accepted scope."
   ],
   "evidence": [
     ".specify/features/018-android-test-harness.md",
@@ -55,9 +57,10 @@
     "User approval: fix review findings and sync latest main",
     "Engineer report: dbd49bf fixes both findings with focused regression tests; 8819bcf merges origin/main",
     "Engineer verification: npm test (48 files, 645 tests), npm run lint, Android unit/lint/build, instrumentation (1 test), and fake harness (8 steps) passed",
-    "Engineer report: working tree clean; no push or PR merge; Android emulator stopped"
+    "Engineer report: working tree clean; no push or PR merge; Android emulator stopped",
+    "Gate 3b code-quality-reviewer report: blocked on CI workflow scope conflict at .github/workflows/test.yml:178; reviewed saved AC evidence and reported key checks passed."
   ],
-  "verification": "Original security review found no material vulnerabilities. Remediation checks reported passing: npm test (48 files/645 tests), npm run lint, Android unit/lint/build, instrumentation (1 test), and fake harness (8 steps). Gate 3b re-review pending. Existing trailing whitespace in older spec/docs content is not being cleaned.",
+  "verification": "Original security review found no material vulnerabilities. Remediation checks reported passing: npm test (48 files/645 tests), npm run lint, Android unit/lint/build, instrumentation (1 test), and fake harness (8 steps). Gate 3b returned HOLD because .github/workflows/test.yml violates Feature 018 Not doing. Existing trailing whitespace in older spec/docs content is not being cleaned.",
   "budget": "unknown",
-  "next_action": "Dispatch code-quality-reviewer on the branch diff, with the feature acceptance criteria and verification evidence; if it passes, run harness state --end and ask the user before pushing the updated PR branch."
+  "next_action": "Ask user whether to remove the CI workflow changes from PR #39 or split them into separately accepted follow-up scope; then route only the chosen scope and re-present at Gate 3b."
 }
