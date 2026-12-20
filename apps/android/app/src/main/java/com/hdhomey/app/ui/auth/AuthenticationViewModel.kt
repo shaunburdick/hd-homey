@@ -275,6 +275,7 @@ class AuthenticationViewModel @Inject constructor(
                                     username = user.username,
                                     userRole = user.role
                                 )
+                                currentServerProvider.switchToServer(serverId)
                             }
 
                             _uiState.value = _uiState.value.copy(

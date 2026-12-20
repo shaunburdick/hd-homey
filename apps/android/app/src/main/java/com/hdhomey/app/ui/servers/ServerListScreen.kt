@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,6 +98,10 @@ fun ServerListScreen(
     // Re-evaluated each recomposition — non-blocking in-memory lookup via CurrentServerProvider
     val activeServer = viewModel.getActiveServer()
     var loadingServerId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        viewModel.loadServers()
+    }
 
     Scaffold(
         topBar = {
@@ -164,6 +169,7 @@ fun ServerListScreen(
                                 adaptive = adaptive,
                                 onClick = {
                                     loadingServerId = server.id
+                                    viewModel.selectServer(server.id)
                                     when {
                                         server.isAuthenticated() -> {
                                             navController.navigate(ChannelList(serverId = server.id))

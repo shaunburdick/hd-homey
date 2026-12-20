@@ -36,4 +36,15 @@ class GetChannelsUseCase @Inject constructor(
         val preferences = preferencesRepository.getPreferences(server, tunerId)
         return channelRepository.getChannelsWithMetadata(server, tunerId, preferences)
     }
+
+    /**
+     * Persist a channel's favorite state for the authenticated user.
+     *
+     * @param server The server to update (provides URL and JWT).
+     * @param channelId ID of the channel to update.
+     * @param isFavorite Desired favorite state.
+     */
+    suspend fun setFavorite(server: Server, channelId: Int, isFavorite: Boolean) {
+        preferencesRepository.setFavorite(server, channelId, isFavorite)
+    }
 }

@@ -119,6 +119,15 @@ class ServerListViewModel @Inject constructor(
     }
 
     /**
+     * Marks the given server as the active server so downstream screens use it.
+     *
+     * @param id ID of the server the user selected.
+     */
+    fun selectServer(id: String) {
+        currentServerProvider.switchToServer(id)
+    }
+
+    /**
      * Returns the currently active server, or `null` if none is set.
      *
      * Delegates to [CurrentServerProvider.getActiveServer] for the in-memory

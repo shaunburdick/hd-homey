@@ -2,6 +2,7 @@ package com.hdhomey.app.data.repository
 
 import android.util.Log
 import com.hdhomey.app.api.HdHomeyApiServiceProvider
+import com.hdhomey.app.api.models.ChannelPreferenceUpdateRequest
 import com.hdhomey.app.data.mapper.toDomainPreferences
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.domain.model.ChannelPreferences
@@ -82,6 +83,22 @@ class PreferencesRepository @Inject constructor(
             // Return empty preferences on error — the channel list still works, just without favorites
             ChannelPreferences.EMPTY
         }
+    }
+
+    /**
+     * Persist a channel's favorite state on the server and clear cached
+     * preferences for that server so the next read reflects the change.
+     *
+     * @param server The server to update (provides URL and JWT).
+     * @param channelId ID of the channel to update.
+     * @param isFavorite Desired favorite state.
+     */
+    suspend fun setFavorite(server: Server, channelId: Int, isFavorite: Boolean) {
+        val apiService = apiServiceProvider.getService(server.url, server.jwt)
+        apiService.setChannelFavorite(
+            ChannelPreferenceUpdateRequest(channelId = channelId, isFavorite = isFavorite)
+        )
+        invalidateCacheForServer(server)
     }
 
     /**

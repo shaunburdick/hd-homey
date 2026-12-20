@@ -30,3 +30,19 @@ data class ChannelPreferenceDto(
     val isHidden: Boolean,
     val updatedAt: String
 )
+
+/** Request body for POST /api/preferences/channels. */
+@Serializable
+data class ChannelPreferenceUpdateRequest(
+    val channelId: Int,
+    val isFavorite: Boolean
+)
+
+/** Response from POST /api/preferences/channels after persisting a favorite change. */
+@Serializable
+data class ChannelPreferenceUpdateResponse(
+    val success: Boolean,
+    val channelId: Int,
+    val isFavorite: Boolean,
+    val isHidden: Boolean
+)

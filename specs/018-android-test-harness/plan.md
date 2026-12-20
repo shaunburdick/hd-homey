@@ -7,143 +7,92 @@
 
 ## Summary
 
-Provide one local command that runs the Android owner-defined unit and
-instrumentation suites twice with unchanged test inputs. Keep the same
-deterministic emulator for both instrumentation runs and compare normalized
-JUnit results by test identity and outcome, ignoring timing metadata. The
-driver uses the suites' existing test inputs; it adds no backend, app URL
-plumbing, test scenario, or CI integration. CI keeps its existing direct
-Gradle invocations.
+Provide one agent-runnable command that boots or reuses an Android emulator, builds and installs the real debug app, starts a reachable HD Homey server (or uses `--server-url`), launches the app, and drives it through the product flows: adding a server, pairing via the device-code screen, viewing the channel list, toggling a favorite, and playing a channel. Each driven step saves a screenshot, UI hierarchy dump, and app logcat in a per-run artifact directory, and the run ends with a clear PASS/FAIL report and non-zero exit on failure.
 
-The approved spec also retains optional local-only real-tuner testing. The
-current owner-defined suites have no applicable real-tuner test: unit tests use
-test doubles, and `NavigationTest` only launches the initial screen without
-making an HTTP request. Do not add tuner configuration or claim AC-002 is
-implemented until the product owner resolves how that criterion applies
-without changing Feature 013/017 coverage.
+A local fake tuner fixture serves a tiny VP8 WebM over the HD Homey raw stream proxy so playback works without physical tuner hardware. A real tuner can be selected via untracked `apps/android/local.properties` plus `--real-tuner`; the address is never printed or committed. CI workflows are not changed and do not require the harness or a tuner.
 
 ## Technical Context
 
-- **Language/runtime**: Existing Android Kotlin/JDK project; Python 3 standard
-  library for the repeatability driver and its comparator tests.
-- **Android build**: Existing Gradle wrapper and Android Gradle Plugin.
-- **Tests**: Existing `./gradlew testDebug` and
-  `./gradlew connectedDebugAndroidTest`; instrumentation runs on the existing
-  API 35 `google_apis` x86_64 emulator profile.
-- **Inputs**: No host backend or external service. Use only inputs already
-  defined by the owner suites.
-- **Storage**: Keep per-run report snapshots in temporary storage; Gradle
-  reports remain under the ignored `app/build/` tree.
-- **Scope**: Local repeatability driver, comparator regression tests, and
-  operator instructions. No app URL/configuration plumbing, owner-spec,
-  test-scenario, or CI changes.
+- **Entry point**: `apps/android/scripts/run-harness.sh` invokes `apps/android/scripts/android-harness.ts` with the repository's `tsx` binary. Helpers live in `apps/android/scripts/harness/`.
+- **Runtime**: Node.js standard library plus dependencies already present in the repo (`better-sqlite3`, `better-auth/crypto`) and the existing Android Gradle wrapper. No new npm or Gradle dependencies.
+- **Android tooling**: `adb`, `uiautomator`, `screencap`, and `emulator` from `ANDROID_HOME`/`ANDROID_SDK_ROOT` or `/opt/android-sdk`. Uses an online adb device when present; otherwise boots the requested AVD (default `test_avd`) headless with a cold boot.
+- **Backend**: For the default local mode, runs the web app's existing SQLite migrations into a temporary database, seeds one admin user, one tuner, and three channels, starts `next dev` on loopback, and exposes it to the emulator at `http://10.0.2.2:<port>`. A tiny tracked base64 WebM fixture is served by a fake tuner on `127.0.0.1:5004` for `/auto/v<guide>` requests. The temporary directory is removed on cleanup.
+- **External server mode**: `--server-url` skips local server/fake-tuner setup and requires credentials via flags or `HD_HOMEY_HARNESS_USERNAME` / `HD_HOMEY_HARNESS_PASSWORD`. Requests to `10.0.2.2` are mapped to `127.0.0.1` for host-side sign-in and device authorization calls.
+- **Driving interface**: `adb shell input` for taps/text/keys; `uiautomator dump` parsed into text/content-desc/bounds nodes; `adb exec-out screencap -p` for PNG screenshots; `adb logcat -d --pid=<app>` for per-step app logs. The product device-code flow completes against the real web server: the harness reads the code shown on screen, signs in, calls the device authorize endpoint with the session cookie, and waits for the app's polling to reach the success screen.
+- **Artifact storage**: Default `apps/android/build/android-harness/runs/<timestamp>/` (ignored by `apps/android/.gitignore`); `--run-dir` overrides. Each step directory contains `screenshot.png`, `ui.xml`, and `logcat.txt`; extras such as `screenshot-playing.png` and failure captures are added as needed. Top-level `report.txt` and `summary.json` record step results.
 
 ## Constitution Check
 
-- **Simplicity First**: Use one small Python standard-library driver and the
-  existing Gradle test tasks; add no Android runtime or test dependency.
-- **Code Quality**: Keep Feature 013/017's existing suites as the source of app
-  coverage. Test the comparison logic because a broken comparator would
-  invalidate the feature's repeatability evidence.
-- **Security by Default**: Do not add or log tuner configuration. CI has no
-  physical-tuner requirement and remains on its current direct Gradle path.
-- **Development Workflow**: Make the repeatability command and expected output
-  directly checkable; keep Android builds independent of npm workspaces.
-
-No constitutional exception is required. AC-002's real-tuner portion is an
-unresolved product question, not a basis for adding test coverage or
-configuration in this feature.
+- **Simplicity First**: One shell entry point plus small TypeScript helpers using existing repo tooling; no new dependencies, no mock backend framework, and the real web/app code paths stay in place.
+- **User Experience Excellence**: The harness drives the actual Compose screens and reports what the agent would see; screenshots and UI dumps remain inspectable for every step.
+- **Code Quality**: Type-safe TypeScript harness code with explicit error handling and timeouts; new backend favorite endpoint and Android favorite persistence are covered by focused unit tests; auth fixes keep existing tests passing.
+- **Security by Default**: Real-tuner configuration is read only from ignored `local.properties`, is opt-in, and is never printed, logged, or committed. Temporary server credentials are generated/used only for the local harness database. Session cookie signing matches Better-Auth's expected format.
+- **Data Integrity**: Uses the repo's migration pipeline on a temporary database and deletes it after the run.
+- **Development Workflow**: The command, options, artifacts, and expected output are documented in the Android README; CI workflows remain on direct Gradle and web checks without requiring this harness or tuner hardware.
 
 ## Decisions
 
-### Automation interface: Python driver over a new Gradle aggregate task
+### Harness driver: TypeScript over `tsx` with existing web dependencies
 
-The public entry point will be `python3 scripts/test_harness.py` from
-`apps/android/`. It will run `./gradlew testDebug` twice and
-`./gradlew connectedDebugAndroidTest` twice. It will keep the same selected
-emulator serial for both instrumentation runs, snapshot each invocation's XML
-results before the next run, and compare the complete per-test identity and
-outcome sets.
+The web workspace already provides `tsx`, `better-sqlite3`, and `better-auth`, and the smoke-m3u tests already boot a temporary DB and Next dev server in TypeScript. Reusing that shape avoids adding Python packaging or a second server bootstrap implementation. The wrapper script resolves the repository root and calls the local `tsx`, so the agent command is `apps/android/scripts/run-harness.sh`.
 
-This is preferred over a custom Gradle lifecycle task because the driver must
-manage repeated Gradle invocations, hold one ADB serial constant across
-instrumentation runs, and compare report files after each invocation. A Gradle
-task alias would still need an external process or a more involved plugin,
-adding coupling without replacing those responsibilities. The driver is local
-only; CI continues running its existing direct Gradle commands.
+### Fake tuner fixture for hardware-free playback
 
-The driver must not set app URL arguments or start a backend. The currently
-tracked instrumentation test, `NavigationTest`, launches the initial screen
-and asserts its title; it makes no HTTP request. Existing unit tests exercise
-their owner-defined behavior with test doubles. These facts make a mock
-backend unnecessary and leave no applicable existing real-tuner test for
-AC-002.
+The app requests raw MPEG-TS first and falls back to HLS on decoder-init failure. FFmpeg is unavailable in the default environment and transcoding is disabled, so the fake tuner serves a small VP8 WebM fixture instead. ExoPlayer sniffs the progressive WebM stream, decodes it with the emulator's VP8 decoder, and renders video through the existing player screen without changing app behavior. The fixture is generated test media stored as base64 under `apps/android/scripts/fixtures/`; it contains no tuning data.
 
-### Real-tuner option: pending product clarification
+### Playback success is verified by UI, request, and frame progression
 
-The spec's local-only tuner option cannot be connected to an applicable
-existing owner-defined test based on the current test inventory. Do not invent
-a test scenario, change Features 013/017, or add unused local URL plumbing.
-Before claiming AC-002, ask whether the criterion should be deferred/removed
-until an owner-defined tuner test exists, or whether the owner intends to
-define applicable coverage separately. Until answered, implementation can
-deliver AC-001 and the no-tuner-required behavior only; it cannot claim full
-spec completion.
+The play step waits for the player controls and channel label, fails on player error/Retry UI or app exit, confirms the fake tuner received the channel's `/auto/v<guide>` request, waits for controls to hide, and compares two raw screencaps separated by 1.2 seconds. Identical frames fail the step, so a frozen or failed decode is not reported as a pass.
+
+### Product wiring required for the flows
+
+While inspecting the real app/web code, several broken links prevented the required flows from completing end-to-end and were fixed minimally:
+
+- Server selection now updates `CurrentServerProvider` when a server card is tapped and after pairing authorization; the server list refreshes when returning from Add Server; the channel list triggers its load when the screen appears.
+- Favorite toggling now persists through `POST /api/preferences/channels` (session-authenticated, reuses preference upsert rules, preserves hidden state when unfavoriting) and the Android channel list optimistically updates, re-sorts, and reverts on failure.
+- Device-code pairing now returns a Better-Auth signed session token (`<token>.<signature>`), so the app's existing `better-auth.session_token` cookie interceptor authenticates API requests. The Drizzle user field-name overrides flagged by Better-Auth's schema validation were removed, with a regression test covering an auth request.
+
+### Optional local real tuner
+
+`--real-tuner` reads `harness.tuner.address` from the ignored `apps/android/local.properties`, fetches its `/lineup.json`, seeds the temporary database with the tuner and up to three channels, and skips the fake tuner. The address and any related error text are redacted from output and are absent from artifacts and tracked files. The harness must work without this flag, and the default test run and verification do not use it.
+
+### Failure behavior and cleanup
+
+Every wait has a timeout; missing emulator/AVD, unreachable server, add-server error text, pairing error, empty/error channel list, favorite persistence failure, player error, crash, or stalled playback produces a FAIL step, captures failure artifacts where possible, writes the report, stops the local server/fake tuner, and exits non-zero. An emulator started by the harness is stopped with `adb emu kill` unless `--keep-emulator` is passed; a pre-existing emulator is left running. The generated `apps/web/AGENTS.md` from `next dev` is removed afterward if it did not exist before the run.
 
 ## Verification Criteria
 
-Run from `apps/android/`:
-
-1. `python3 -m unittest discover -s scripts/tests`
-   **Pass**: comparator regression tests pass, including rejection of changed,
-   missing, or failed per-test outcomes; unittest exits 0 and prints `OK`.
-2. With one API 35 `google_apis` x86_64 emulator booted,
-   `python3 scripts/test_harness.py`
-   **Pass**: the driver runs each spec-named Gradle task twice, keeps the same
-   emulator serial for both instrumentation runs, confirms all tests execute
-   and pass, and prints
-   `REPEATABILITY PASS: <N> test results match across 2 runs (testDebug, connectedDebugAndroidTest).`
-   A missing emulator, Gradle failure, missing/empty report, failed/skipped
-   test, or differing per-test identity/outcome exits non-zero.
-3. Each driver invocation runs `./gradlew testDebug` and
-   `./gradlew connectedDebugAndroidTest`; each must exit 0 and report
-   `BUILD SUCCESSFUL`. The unit results are under
-   `app/build/test-results/testDebugUnitTest/`; connected instrumentation
-   results are under `app/build/outputs/androidTest-results/connected/debug/`.
-   The driver snapshots these reports after each run before comparing.
-4. The GitHub Actions workflow remains unchanged and continues its existing
-   direct Gradle invocations: `./gradlew testDebugUnitTest` and
-   `./gradlew connectedDebugAndroidTest`. CI must not invoke this local driver
-   or require physical tuner hardware.
-5. AC-002's local real-tuner opt-in is not verifiable from the current suites:
-   no owner-defined test consumes a tuner endpoint. Treat it as unresolved;
-   do not add configuration, claim this criterion passes, or add coverage
-   without the product decision described above.
-
-Test counts are not pinned. The driver compares the full owner-defined result
-sets present at implementation time and requires each result to be successful.
+1. `cd apps/web && npm test` — lint, TypeScript typecheck, and all Vitest unit tests pass, including the new preference POST route tests and the auth schema regression test.
+2. `cd apps/android && ANDROID_HOME=/opt/android-sdk ./gradlew :app:testDebugUnitTest --no-daemon` — all Android unit tests pass, including favorite toggle and repository tests.
+3. With no emulator running: `apps/android/scripts/run-harness.sh` — boots the AVD, installs the debug APK, starts the temporary HD Homey server/fake tuner, and prints PASS for the eight steps: `launch-app`, `open-add-server`, `submit-server`, `open-pairing`, `authorize-pairing`, `open-channels`, `toggle-favorite`, `play-channel`, followed by `Result: PASS`. Inspect the saved screenshots to confirm the real screens (welcome, add-server form, pairing code/QR, success, channel list, filled favorite star, player overlay, and decoded video frame). Verify the emulator is stopped afterward.
+4. Failure checks: an unreachable `--server-url` or missing pairing credentials fails setup clearly without hanging; missing AVD fails clearly; the report is still written and exit code is non-zero.
+5. No private tuner address appears in tracked files or run artifacts; `local.properties` remains ignored and unchanged for the default run.
 
 ## Project Structure
 
 ```text
 apps/android/
 ├── scripts/
-│   ├── test_harness.py              # Runs Gradle suites twice and compares results
-│   └── tests/                       # Harness comparator regression tests
-└── README.md                        # Local repeatability command and expected output
+│   ├── android-harness.ts            # CLI flow, steps, reporting
+│   ├── run-harness.sh                # One-command entry point
+│   ├── fixtures/tiny-video.webm.b64  # Small VP8 WebM served by fake tuner
+│   └── harness/
+│       ├── adb.ts                    # adb/emulator, UI dump, input, capture driver
+│       └── server.ts                 # Temp DB, migrations, fake tuner, Next server, web auth calls
+├── README.md                         # Harness command, options, artifacts, real-tuner config
+└── build/android-harness/            # Ignored per-run artifacts (generated)
 
-apps/android/app/src/                # Owner-defined suites, unchanged
-.github/workflows/test.yml           # Existing direct Gradle invocations, unchanged
+apps/android/app/src/main/...         # Minimal wiring fixes for active server, channel load, favorites
+apps/android/app/src/test/...         # Favorite toggle/repository/use-case tests
+apps/web/src/app/api/preferences/channels/route.ts       # GET + POST favorite persistence
+apps/web/src/app/api/preferences/channels/route.test.ts  # Route tests
+apps/web/src/lib/auth/device-auth-plugin.ts              # Signed session token for device flow
+apps/web/src/lib/auth/auth.ts                            # Better-Auth Drizzle schema compatibility fix
+apps/web/src/lib/auth/auth-schema.test.ts                # Regression test
+specs/018-android-test-harness/plan.md                   # This plan
+specs/018-android-test-harness/tasks.md                  # Task list
 ```
-
-**Structure decision**: Keep the driver beside the independent Android Gradle
-project. Do not add fixtures, change Android test configuration, or route CI
-through the local repeatability command.
 
 ## Supporting Artifacts
 
-No data model or external contract changes. The operator command and expected
-output belong in the existing Android README. No additional backend or
-configuration documentation is needed. AC-002 remains pending product
-clarification because current owner-defined tests do not include a
-real-tuner-applicable scenario.
+No data-model or external-contract changes beyond the additive `POST /api/preferences/channels` request/response shape documented in the route. The harness command, options, artifact layout, external-server credentials, and local real-tuner configuration belong in `apps/android/README.md`.

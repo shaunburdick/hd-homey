@@ -162,4 +162,15 @@ class GetChannelsUseCaseTest {
 
         coVerify(exactly = 0) { channelRepository.getChannelsWithMetadata(any(), any(), any()) }
     }
+
+    // ========== setFavorite delegation ==========
+
+    @Test
+    fun `setFavorite delegates to preferencesRepository`() = runTest {
+        coEvery { preferencesRepository.setFavorite(testServer, 7, true) } returns Unit
+
+        useCase.setFavorite(testServer, 7, true)
+
+        coVerify(exactly = 1) { preferencesRepository.setFavorite(testServer, 7, true) }
+    }
 }

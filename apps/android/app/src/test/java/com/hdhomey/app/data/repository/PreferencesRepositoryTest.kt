@@ -3,6 +3,8 @@ package com.hdhomey.app.data.repository
 import com.hdhomey.app.api.HdHomeyApiService
 import com.hdhomey.app.api.HdHomeyApiServiceProvider
 import com.hdhomey.app.api.models.ChannelPreferenceDto
+import com.hdhomey.app.api.models.ChannelPreferenceUpdateRequest
+import com.hdhomey.app.api.models.ChannelPreferenceUpdateResponse
 import com.hdhomey.app.api.models.DataResponse
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.domain.model.ChannelPreferences
@@ -207,6 +209,31 @@ class PreferencesRepositoryTest {
 
         // Should have channel 42 as favorite (re-fetched, not from cache)
         assertEquals(setOf(42), prefs.favorites)
+        coVerify(exactly = 2) { service.getChannelPreferences(any()) }
+    }
+
+    // ========== setFavorite ==========
+
+    @Test
+    fun `setFavorite calls the API and invalidates the cached preferences`() = runTest {
+        val service = mockApiService(favoriteDto)
+        stubProvider(serverA, service)
+        repository.getPreferences(serverA)
+        coEvery {
+            service.setChannelFavorite(ChannelPreferenceUpdateRequest(channelId = 42, isFavorite = false))
+        } returns ChannelPreferenceUpdateResponse(
+            success = true,
+            channelId = 42,
+            isFavorite = false,
+            isHidden = false
+        )
+
+        repository.setFavorite(serverA, channelId = 42, isFavorite = false)
+        repository.getPreferences(serverA)
+
+        coVerify(exactly = 1) {
+            service.setChannelFavorite(ChannelPreferenceUpdateRequest(channelId = 42, isFavorite = false))
+        }
         coVerify(exactly = 2) { service.getChannelPreferences(any()) }
     }
 }

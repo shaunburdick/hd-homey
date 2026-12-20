@@ -8,11 +8,13 @@ import com.hdhomey.app.domain.model.ChannelWithMetadata
 import com.hdhomey.app.data.repository.ChannelRepository
 import com.hdhomey.app.domain.usecase.GetChannelsUseCase
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -369,5 +371,64 @@ class ChannelListViewModelTest {
             // No additional emission expected (state stays Loading)
             expectNoEvents()
         }
+    }
+
+    // ========== toggleFavorite ==========
+
+    private fun favoriteTestChannels() = listOf(
+        ChannelWithMetadata(
+            channel = Channel(id = 1, tunerId = 1, number = "2.1", name = "CBS", isHd = true),
+            isFavorite = false,
+            isHidden = false
+        ),
+        ChannelWithMetadata(
+            channel = Channel(id = 2, tunerId = 1, number = "4.1", name = "NBC", isHd = true),
+            isFavorite = false,
+            isHidden = false
+        )
+    )
+
+    @Test
+    fun `toggleFavorite persists the new state and sorts favorites first`() = runTest {
+        coEvery { getChannelsUseCase(testServer, 1) } returns favoriteTestChannels()
+        coEvery { channelRepository.getTuners(testServer) } returns listOf(1 to "Living Room")
+        coEvery { getChannelsUseCase.setFavorite(testServer, 2, true) } returns Unit
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        viewModel.toggleFavorite(2)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state is ChannelListUiState.Success)
+        if (state is ChannelListUiState.Success) {
+            assertEquals(2, state.channels.first().channel.id)
+            assertTrue(state.channels.first().isFavorite)
+        }
+        coVerify(exactly = 1) { getChannelsUseCase.setFavorite(testServer, 2, true) }
+    }
+
+    @Test
+    fun `toggleFavorite reverts the optimistic state when persistence fails`() = runTest {
+        coEvery { getChannelsUseCase(testServer, 1) } returns favoriteTestChannels()
+        coEvery { channelRepository.getTuners(testServer) } returns listOf(1 to "Living Room")
+        coEvery { getChannelsUseCase.setFavorite(testServer, 2, true) } throws RuntimeException("Network error")
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        viewModel.toggleFavorite(2)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state is ChannelListUiState.Success)
+        if (state is ChannelListUiState.Success) {
+            assertEquals(1, state.channels.first().channel.id)
+            assertTrue(state.channels.none { it.isFavorite })
+        }
+        coVerify(exactly = 1) { getChannelsUseCase.setFavorite(testServer, 2, true) }
     }
 }

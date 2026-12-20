@@ -2,6 +2,8 @@ package com.hdhomey.app.api
 
 import com.hdhomey.app.api.models.ChannelDto
 import com.hdhomey.app.api.models.ChannelPreferenceDto
+import com.hdhomey.app.api.models.ChannelPreferenceUpdateRequest
+import com.hdhomey.app.api.models.ChannelPreferenceUpdateResponse
 import com.hdhomey.app.api.models.DataResponse
 import com.hdhomey.app.api.models.StreamTokenRequest
 import com.hdhomey.app.api.models.StreamTokenResponse
@@ -109,4 +111,19 @@ interface HdHomeyApiService {
     suspend fun getChannelPreferences(
         @Query("tunerId") tunerId: Int? = null
     ): DataResponse<List<ChannelPreferenceDto>>
+
+    /**
+     * Persist the favorite state for a channel.
+     *
+     * Endpoint: `POST /api/preferences/channels`
+     * Request shape: `{ "channelId": Int, "isFavorite": Boolean }`
+     * Response shape: `{ "success": Boolean, "channelId": Int, "isFavorite": Boolean, "isHidden": Boolean }`
+     *
+     * @param request Channel and desired favorite state.
+     * @return [ChannelPreferenceUpdateResponse] echoing the stored favorite/hidden state.
+     */
+    @POST("api/preferences/channels")
+    suspend fun setChannelFavorite(
+        @Body request: ChannelPreferenceUpdateRequest
+    ): ChannelPreferenceUpdateResponse
 }

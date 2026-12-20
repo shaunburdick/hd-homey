@@ -2,7 +2,7 @@
 
 > Version: 2.0
 > Last Updated: 2026-12-20
-> Status: Draft
+> Status: Implemented
 > Dependencies: Feature 013 (Android App), Feature 017 (Compose Migration)
 
 ## Problem Statement
@@ -26,10 +26,10 @@ An agent can launch the real Android app on an Android emulator against a runnin
 
 ## Acceptance Criteria
 
-- [ ] **AC-001**: With a running HD Homey server reachable from an Android emulator, an agent can invoke the harness and it boots or uses the emulator, launches the real Android app, and drives it through adding or pairing a server, viewing the channel list, toggling a favorite, and opening and playing a channel.
-- [ ] **AC-002**: After a run, the agent can inspect a screenshot, UI state, and logs captured at each driven step and see what the app displayed and did at that step.
-- [ ] **AC-003**: The run ends with a clear pass/fail result; when the app cannot reach the server, crashes, fails to play the selected channel, or does not reach the expected screen/state for a step, the result is a failure rather than a pass.
-- [ ] **AC-004**: The harness runs against the locally running HD Homey server without any real-tuner configuration; when real-tuner channels are enabled through untracked local configuration, tracked files remain unchanged and do not contain the user's private tuner address.
+- [x] **AC-001**: With a running HD Homey server reachable from an Android emulator, an agent can invoke the harness and it boots or uses the emulator, launches the real Android app, and drives it through adding or pairing a server, viewing the channel list, toggling a favorite, and opening and playing a channel.
+- [x] **AC-002**: After a run, the agent can inspect a screenshot, UI state, and logs captured at each driven step and see what the app displayed and did at that step.
+- [x] **AC-003**: The run ends with a clear pass/fail result; when the app cannot reach the server, crashes, fails to play the selected channel, or does not reach the expected screen/state for a step, the result is a failure rather than a pass.
+- [x] **AC-004**: The harness runs against the locally running HD Homey server without any real-tuner configuration; when real-tuner channels are enabled through untracked local configuration, tracked files remain unchanged and do not contain the user's private tuner address.
 
 ## Not doing
 

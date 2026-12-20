@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,25 +73,24 @@ import com.hdhomey.app.ui.theme.ShimmerPlaceholder
  * Adapts layout to TV vs phone form factors using [AdaptiveValues].
  *
  * The ViewModel is injected via [hiltViewModel], leveraging Hilt's Compose
- * navigation integration for scoped lifecycle management. A caller-provided
- * [onToggleFavorite] callback allows the parent to handle favourite toggling
- * when the appropriate API endpoint is wired in a future phase.
+ * navigation integration for scoped lifecycle management.
  *
  * @param viewModel The [ChannelListViewModel] providing channel list state.
  * @param navController [NavController] for navigating to the player screen.
- * @param onToggleFavorite Callback invoked when a channel's favourite star is
- *   tapped; receives the channel ID as a string. Defaults to no-op.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChannelListScreen(
     viewModel: ChannelListViewModel = hiltViewModel(),
-    navController: NavController,
-    onToggleFavorite: (channelId: String) -> Unit = {}
+    navController: NavController
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val adaptive = adaptiveValues()
     val isRefreshing = uiState is ChannelListUiState.Loading
+
+    LaunchedEffect(Unit) {
+        viewModel.loadChannels()
+    }
 
     Scaffold(
         topBar = {
@@ -169,7 +169,7 @@ fun ChannelListScreen(
                                     isFavorite = channel.isFavorite,
                                     logoUrl = null,
                                     onFavoriteToggle = {
-                                        onToggleFavorite(channel.channel.id.toString())
+                                        viewModel.toggleFavorite(channel.channel.id)
                                     },
                                     onClick = {
                                         navController.navigate(

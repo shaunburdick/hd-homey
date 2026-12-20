@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hdhomey.app.data.provider.CurrentServerProvider
 import com.hdhomey.app.data.repository.ChannelRepository
+import com.hdhomey.app.domain.model.ChannelWithMetadata
 import com.hdhomey.app.domain.usecase.GetChannelsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -103,11 +104,7 @@ class ChannelListViewModel @Inject constructor(
                 tunerName = tuners.firstOrNull { it.first == tunerId }?.second
                     ?: "Tuner $tunerId"
 
-                // Sort: favorites first, then by channel number
-                val sortedChannels = channels.sortedWith(
-                    compareByDescending<com.hdhomey.app.domain.model.ChannelWithMetadata> { it.isFavorite }
-                        .thenBy { it.channel.number.toDoubleOrNull() ?: 999.0 }
-                )
+                val sortedChannels = sortChannels(channels)
 
                 _uiState.value = if (sortedChannels.isEmpty()) {
                     ChannelListUiState.Empty
@@ -176,6 +173,47 @@ class ChannelListViewModel @Inject constructor(
             loadChannels(activeTunerId)
         }
     }
+
+    /**
+     * Optimistically toggle a channel's favorite state and persist it to the server.
+     *
+     * The list is re-sorted immediately (favorites first) and reverted if the
+     * server update fails.
+     *
+     * @param channelId ID of the channel whose favorite state to toggle.
+     */
+    fun toggleFavorite(channelId: Int) {
+        val current = _uiState.value as? ChannelListUiState.Success ?: return
+        val target = current.channels.firstOrNull { it.channel.id == channelId } ?: return
+        val newValue = !target.isFavorite
+
+        _uiState.value = current.copy(
+            channels = sortChannels(current.channels.map {
+                if (it.channel.id == channelId) it.copy(isFavorite = newValue) else it
+            })
+        )
+
+        viewModelScope.launch {
+            try {
+                val server = currentServerProvider.getActiveServer()
+                    ?: throw IllegalStateException("No server selected. Please select a server first.")
+                getChannelsUseCase.setFavorite(server, channelId, newValue)
+            } catch (_: Exception) {
+                val state = _uiState.value as? ChannelListUiState.Success ?: return@launch
+                _uiState.value = state.copy(
+                    channels = sortChannels(state.channels.map {
+                        if (it.channel.id == channelId) it.copy(isFavorite = !newValue) else it
+                    })
+                )
+            }
+        }
+    }
+
+    private fun sortChannels(channels: List<ChannelWithMetadata>): List<ChannelWithMetadata> =
+        channels.sortedWith(
+            compareByDescending<ChannelWithMetadata> { it.isFavorite }
+                .thenBy { it.channel.number.toDoubleOrNull() ?: 999.0 }
+        )
 
     /**
      * Get the URL of the currently active server.
