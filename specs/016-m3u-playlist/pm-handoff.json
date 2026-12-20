@@ -10,14 +10,13 @@
     "Gate 3b pass: every acceptance criterion in 002 Story 6 and 003 Story 8 verified with file:line and tests; no material finding; migration rehearsal passed.",
     "Filed issue #42 for the pre-existing startup log that prints AUTH_SECRET.",
     "Pushed m3u-playlist and opened pull request #43 with the review evidence and attribution.",
-    "Added and ran the repeatable end-to-end smoke command (npm run smoke:m3u): 24 checks passed in 13s against the real app with a fake tuner; owner/Admin rotation buttons stay covered by unit tests only; commit 4516735."
+    "Added and ran the repeatable end-to-end smoke command (npm run smoke:m3u): 24 checks passed in 13s against the real app with a fake tuner; owner/Admin rotation buttons stay covered by unit tests only; commit 4516735.",
+    "Test-only Gate 3b re-check passed (no material findings; smoke ran twice clean); pushed the smoke command commit to PR #43."
   ],
   "in_progress": [
-    "PR #43 is open; commit 4516735 (smoke script) is local only, awaiting the user decision to push."
+    "PR #43 is open with the smoke-test commit pushed; CI is running."
   ],
-  "blocked": [
-    "Commit 4516735 is not pushed; pushing changes the PR diff and warrants a quick review re-check."
-  ],
+  "blocked": [],
   "decisions": [
     "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
     "Per-user long-lived key authorizes the playlist and streams; the existing 12-hour token remains accepted through the same `token` input; missing or invalid credentials are rejected.",
@@ -41,7 +40,7 @@
     "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40",
     "Issue #42: https://github.com/shaunburdick/hd-homey/issues/42"
   ],
-  "verification": "harness verify passed: npm run smoke:m3u (24 checks, 13s) and npm test (45 files, 635 tests) at 4516735.",
+  "verification": "harness verify passed: npm run smoke:m3u (24 checks, 13s) and npm test (45 files, 635 tests). Gate 3b re-check on the test-only diff passed.",
   "budget": "unknown",
-  "next_action": "Ask whether to push the smoke commit to PR #43; if yes, run a Gate 3b re-check on the test-only diff and push."
+  "next_action": "Watch PR #43 CI; merge after checks pass."
 }
