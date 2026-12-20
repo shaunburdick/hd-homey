@@ -25,6 +25,7 @@ function buildMenuItems(isAdmin: boolean): MenuItem[] {
     return [
         { name: 'Home', href: '/' },
         { name: 'Tuners', href: '/tuners' },
+        { name: 'Playlist Key', href: '/settings/playlist-key' },
         ...(isAdmin ? [{ name: 'Settings', href: '/settings' }] : []),
         { name: 'Profile', href: '/profile' },
         { name: 'About', href: '/about' },

@@ -15,6 +15,14 @@ Add, configure, and manage multiple HDHomeRun devices with automatic channel dis
 - Multiple tuner support
 - Manual tuner configuration
 
+### 📃 M3U Playlist
+Import all eligible channels into a compatible external player with one per-user playlist key.
+
+**Key capabilities:**
+- One M3U playlist for active channels across active tuners
+- Proxy stream URLs with the same long-lived key
+- Owner key view and rotation; Admin-forced rotation without key disclosure
+
 ### 🎬 Channel Streaming
 Browse and stream live TV channels through your web browser or external media players.
 
@@ -83,7 +91,7 @@ Real-time RF signal diagnostics with live gauges and rolling graphs for all conf
 - Program and PID listing for the currently tuned channel
 
 ### 🔐 Stream Security
-Token-based authentication ensures only authorized users can access your streams.
+HMAC stream tokens and per-user playlist keys keep external-player access authorized.
 
 [Learn More →](/features/stream-security)
 
@@ -91,6 +99,7 @@ Token-based authentication ensures only authorized users can access your streams
 - HMAC-SHA256 stream tokens
 - Time-limited access tokens
 - Device fingerprinting
+- Long-lived per-user playlist keys
 - Secure token validation
 
 ## Feature Highlights
@@ -125,7 +134,7 @@ First-class Docker support for easy deployment:
 
 ### Build Identification
 Comprehensive version tracking and build metadata for debugging and monitoring:
-- **Version Display**: Shows semantic version with commit SHA (e.g., `1.0.0-beta.6 (a1b2c3d)`)
+- **Version Display**: Shows semantic version with commit SHA (e.g., `1.0.0 (a1b2c3d)`)
 - **Context-Aware Formatting**: 
   - Production: `VERSION (COMMIT)`
   - Development feature branch: `VERSION (BRANCH@COMMIT)`
@@ -136,21 +145,26 @@ Comprehensive version tracking and build metadata for debugging and monitoring:
 
 ## Feature Status
 
-All core features are complete and tested:
+What is implemented today:
 
-| Feature | Status | Test Coverage |
-|---------|--------|---------------|
-| Tuner Management | ✅ Complete | ✅ 100% |
-| Channel Streaming | ✅ Complete | ✅ 100% |
-| Channel Favorites | ✅ Complete | ✅ 100% |
-| Video Transcoding | ✅ Complete | ✅ 100% |
-| User Management | ✅ Complete | ✅ 100% |
-| User Invitations | ✅ Complete | ✅ 100% |
-| Stream Security | ✅ Complete | ✅ 100% |
-| Authentication | ✅ Complete | ✅ 100% |
-| Signal Monitoring | ✅ Complete | ✅ 97%+ |
+| Feature | Status |
+|---------|--------|
+| Tuner Management | ✅ Complete |
+| Channel Streaming | ✅ Complete |
+| Channel Favorites | ✅ Complete |
+| Video Transcoding | ✅ Complete |
+| User Management | ✅ Complete |
+| User Invitations | ✅ Complete |
+| Stream Security | ✅ Complete |
+| Authentication | ✅ Complete |
+| Signal Monitoring | ✅ Complete |
+| Device Pairing | ⚠️ Partial — approval works, token exchange does not |
+| HDHomeRun Emulation | ❌ Not started — [issue #40](https://github.com/shaunburdick/hd-homey/issues/40) |
+| M3U Playlist | ✅ Complete |
 
-**Current Version**: v1.0.0-beta.6
+Coverage is measured per run, not per feature: `npm run test:coverage` writes a report to `apps/web/coverage/`.
+
+**Current Version**: v1.0.0
 
 [View Changelog](https://github.com/shaunburdick/hd-homey/blob/main/CHANGELOG.md)
 
@@ -160,7 +174,7 @@ Future features under consideration:
 - EPG (Electronic Program Guide) integration
 - Recording/DVR functionality
 - Multi-language support
-- Mobile apps (iOS/Android)
+- iOS app
 
 ## Performance Characteristics
 

@@ -1,6 +1,6 @@
 {
   "name": "hd-homey-monorepo",
-  "version": "1.0.0-beta.6",
+  "version": "1.0.0",
   "description": "HD Homey monorepo - Next.js web app, Android app, and documentation",
   "private": true,
   "workspaces": [
@@ -29,6 +29,7 @@
     "docs:build": "npm run docs:build --workspace=apps/docs",
     "docs:preview": "npm run docs:preview --workspace=apps/docs",
     "docs:lint": "npm run lint --workspace=apps/docs",
+    "smoke:m3u": "npm run smoke:m3u --workspace=apps/web",
     "db:push": "npm run db:push --workspace=apps/web",
     "db:generate": "npm run db:generate --workspace=apps/web",
     "db:studio": "npm run db:studio --workspace=apps/web",

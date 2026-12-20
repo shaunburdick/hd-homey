@@ -38,7 +38,7 @@ const FILES = [
     'apps/docs/api/index.md',
     'apps/android/SETUP.md',
     'apps/android/MANUAL-TEST-GUIDE.md',
-    '.specs/FEATURE-STATUS.md',
+    '.specify/FEATURE-STATUS.md',
 ];
 
 // ---------------------------------------------------------------------------

@@ -30,6 +30,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AndroidManifest: Added `leanback` uses-feature with `required="false"` for Android TV support (lint fix)
 - AndroidManifest: Changed `screenOrientation` to use Compose-based orientation management
 
+## [1.0.0] - 2026-12-20
+
+### Added
+
+- **Signal Monitoring & Antenna Tuning (SPEC-015)**: Real-time signal gauges, antenna tuning mode, program/PID listing, and ATSC 3.0 details
+- **All-Stations M3U Playlist**: A combined playlist endpoint for external players, including channels from all tuners
+
+### Changed
+
+- **Dependency Updates**: Updated npm dependencies within their semver ranges and refreshed GitHub Actions pins to the latest stable releases
+- **Automated Releases**: The release workflow now runs on pushes to `main`, detects an unreleased `package.json` version, and creates the tag, GitHub Release, and Docker image build
+- **Contributor Onboarding**: Improved the contributor on-ramp and documentation
+
+### Security
+
+- **Log Redaction**: Redacted secrets from the startup configuration log output
+
 ## [1.0.0-beta.6] - 2026-06-20
 
 ### Changed

@@ -53,6 +53,16 @@ describe('Proxy Route Protection', () => {
     });
 
     describe('Token-Authenticated Routes', () => {
+        it('should allow the M3U route through for handler-level key validation', async () => {
+            const request = new NextRequest(
+                new URL('http://localhost:3000/api/channels/playlist.m3u?token=abc123')
+            );
+            const response = await proxy(request);
+
+            expect(response.status).toBe(200);
+            expect(auth.api.getSession).not.toHaveBeenCalled();
+        });
+
         it('should allow transcode routes through (validated in handler)', async () => {
             const request = new NextRequest(
                 new URL('http://localhost:3000/api/transcode/1/2/playlist.m3u8?token=abc123')

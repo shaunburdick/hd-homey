@@ -329,6 +329,7 @@ HD_HOMEY_TRANSCODE_DIR=./data/transcoding            # Transcoding temp dir (def
 FFMPEG_PATH=ffmpeg                                   # FFmpeg binary (auto-detected from PATH)
 BETTER_AUTH_URL=http://localhost:3000                # Auth base URL (auto-detected from request)
 ```
+- **Startup config logging**: `logStartupConfig()` in `apps/web/src/instrumentation-node.ts` logs an explicit allowlist of non-secret config fields so `AUTH_SECRET` and other secrets never reach the logger — never log the raw `Config` object, and add any new non-secret field in `apps/web/src/lib/config.ts` to that allowlist.
 
 ### Database
 - SQLite database at path specified by `HD_HOMEY_DB_PATH` (full file path, not directory)
@@ -342,7 +343,7 @@ BETTER_AUTH_URL=http://localhost:3000                # Auth base URL (auto-detec
 ### Running Locally
 ```bash
 npm install              # Install all workspace dependencies
-cp apps/web/.env-example apps/web/.env  # Configure environment
+cp .env-example .env     # Configure environment
 npm run dev              # Start web app dev server on 0.0.0.0:3000
 npm run docs:dev         # Start docs site (optional)
 ```
@@ -460,7 +461,7 @@ The environment has a pre-configured Android SDK at `/opt/android-sdk` and an AV
 ## Releases
 
 ### Current Version
-**1.0.0-beta.6** - Dependency upgrades and code quality release! All dependencies updated to latest versions including TypeScript 6.0, ESLint 10, and React 19.2. GitHub Actions pinned by commit SHA for supply chain security. 375+ lint errors resolved across the entire codebase for improved code quality and maintainability.
+**1.0.0** - First stable release. Includes signal monitoring and antenna tuning (SPEC-015), an all-stations M3U playlist for external players, startup config secret redaction, dependency updates within semver ranges, and refreshed GitHub Actions pins. Releases are now created automatically when the version in `package.json` changes on `main`.
 
 ### Release Process
 
@@ -483,23 +484,24 @@ The environment has a pre-configured Android SDK at `/opt/android-sdk` and an AV
 
 4. **Update CHANGELOG.md**: Add a new release section with notes under the [Unreleased] header.
 
-5. **Commit and tag**:
+5. **Commit and push to main**:
    ```bash
    git add -A
    git commit -m "chore: release v<version>"
-   git tag -a v<version> -m "Release v<version>"
-   git push origin main --tags
+   git push origin main
    ```
 
-6. **GitHub Actions**: The `release.yml` workflow automatically:
-   - Builds Docker image
-   - Publishes to ghcr.io/shaunburdick/hd-homey
-   - Creates GitHub Release
+6. **GitHub Actions**: The `release.yml` workflow runs on pushes to `main`, checks whether the `package.json` version has a published release yet, and when it does not:
+   - Runs the full CI suite (`test.yml`)
+   - Creates and pushes the `v<version>` tag
+   - Creates the GitHub Release with changelog notes and Docker instructions
+   - Dispatches `docker.yml` for the tag to publish images to ghcr.io/shaunburdick/hd-homey
 
 ### Manual Trigger
 ```bash
-gh workflow run release.yml -f version=v1.0.0-alpha.2
+gh workflow run release.yml
 ```
+Releases the current `package.json` version if it has no published release yet.
 
 ### Version Strategy
 - **Alpha**: Early testing, incomplete features

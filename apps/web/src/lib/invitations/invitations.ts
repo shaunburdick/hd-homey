@@ -281,7 +281,7 @@ export async function getAllInvitationsWithCreators(db: DB) {
             username: row.creatorUsername,
             name: row.creatorName ?? '[Deleted Admin]',
         },
-        status: getInvitationStatus(row as Invitation),
+        status: getInvitationStatus(row),
     }));
 
     return invitationsWithStatus.sort(compareInvitationsByUsage);
