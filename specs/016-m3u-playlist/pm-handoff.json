@@ -11,10 +11,11 @@
     "Filed issue #42 for the pre-existing startup log that prints AUTH_SECRET.",
     "Pushed m3u-playlist and opened pull request #43 with the review evidence and attribution.",
     "Added and ran the repeatable end-to-end smoke command (npm run smoke:m3u): 24 checks passed in 13s against the real app with a fake tuner; owner/Admin rotation buttons stay covered by unit tests only; commit 4516735.",
-    "Test-only Gate 3b re-check passed (no material findings; smoke ran twice clean); pushed the smoke command commit to PR #43."
+    "Test-only Gate 3b re-check passed (no material findings; smoke ran twice clean); pushed the smoke command commit to PR #43.",
+    "Merged origin/main (93ec788, PR #44 redacting AUTH_SECRET from the startup config log) into m3u-playlist; npm test (46 files, 639 tests) and smoke (24 checks) pass after the merge."
   ],
   "in_progress": [
-    "PR #43 is open with the smoke-test commit pushed; CI is running."
+    "PR #43 is updated with main merged and the smoke command; CI is running."
   ],
   "blocked": [],
   "decisions": [
@@ -25,7 +26,8 @@
     "Gate 3b replaced the conformance pass (auth, secrets, external API boundary) and passed.",
     "The pre-existing AUTH_SECRET startup log is out of scope and tracked as issue #42.",
     "Hop count: 5 (planner, Gate 1, architect, Gate 2, Gate 3b), approved by the user beyond the four-hop budget.",
-    "Smoke script location: apps/web/scripts/smoke-m3u*.ts plus root script smoke:m3u; temp DB and fake tuner on port 5004; ~13s run."
+    "Smoke script location: apps/web/scripts/smoke-m3u*.ts plus root script smoke:m3u; temp DB and fake tuner on port 5004; ~13s run.",
+    "Issue #42 is fixed on main by #44 and merged into this branch; the PR #43 limitation note about it was removed."
   ],
   "evidence": [
     "AGENTS.md",
@@ -40,7 +42,7 @@
     "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40",
     "Issue #42: https://github.com/shaunburdick/hd-homey/issues/42"
   ],
-  "verification": "harness verify passed: npm run smoke:m3u (24 checks, 13s) and npm test (45 files, 635 tests). Gate 3b re-check on the test-only diff passed.",
+  "verification": "harness verify passed after merging main: npm test (46 files, 639 tests) and npm run smoke:m3u (24 checks, 13s).",
   "budget": "unknown",
-  "next_action": "Watch PR #43 CI; merge after checks pass."
+  "next_action": "Watch PR #43 CI after the merge push; merge once green."
 }
