@@ -121,10 +121,16 @@ class ServerListViewModel @Inject constructor(
     /**
      * Marks the given server as the active server so downstream screens use it.
      *
+     * Persists on an IO dispatcher and invokes [onSelected] after the switch completes.
+     *
      * @param id ID of the server the user selected.
+     * @param onSelected Callback invoked after persistence and cache update complete.
      */
-    fun selectServer(id: String) {
-        currentServerProvider.switchToServer(id)
+    fun selectServer(id: String, onSelected: () -> Unit = {}) {
+        viewModelScope.launch {
+            currentServerProvider.switchToServer(id)
+            onSelected()
+        }
     }
 
     /**

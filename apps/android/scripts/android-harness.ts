@@ -21,6 +21,7 @@ import {
     startLocalBackend,
 } from './harness/server';
 import type { BackendContext, ChannelPreference } from './harness/server';
+import { selectEmulatorSerial } from './harness/emulator';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ANDROID_DIR = resolvePath(SCRIPT_DIR, '..');
@@ -305,6 +306,20 @@ function listOnlineDevices(adbPath: string): string[] {
     return devices;
 }
 
+function isEmulatorDevice(adbPath: string, serial: string): boolean {
+    for (const property of ['ro.kernel.qemu', 'ro.boot.qemu']) {
+        const result = spawnSync(
+            adbPath,
+            ['-s', serial, 'shell', 'getprop', property],
+            { encoding: 'utf8', timeout: 10_000 }
+        );
+        if (result.status === 0 && (result.stdout ?? '').trim() === '1') {
+            return true;
+        }
+    }
+    return false;
+}
+
 async function ensureEmulator({
     tools,
     avd,
@@ -316,7 +331,17 @@ async function ensureEmulator({
 }): Promise<EmulatorState> {
     const existing = listOnlineDevices(tools.adbPath);
     if (existing.length > 0) {
-        return { serial: existing[0], started: false };
+        const serial = selectEmulatorSerial(
+            existing,
+            (deviceSerial) => isEmulatorDevice(tools.adbPath, deviceSerial)
+        );
+        if (serial === null) {
+            throw new Error(
+                `Connected ADB device(s) (${existing.join(', ')}) are not Android emulators; `
+                + 'refusing to target a physical device. Start an emulator or disconnect it and retry.'
+            );
+        }
+        return { serial, started: false };
     }
 
     const avdListResult = spawnSync(tools.emulatorPath, ['-list-avds'], {
@@ -349,8 +374,12 @@ async function ensureEmulator({
     const deviceDeadline = Date.now() + EMULATOR_DEVICE_TIMEOUT_MS;
     while (Date.now() < deviceDeadline) {
         const devices = listOnlineDevices(tools.adbPath);
-        if (devices.length > 0) {
-            serial = devices[0];
+        const emulatorSerial = selectEmulatorSerial(
+            devices,
+            (deviceSerial) => isEmulatorDevice(tools.adbPath, deviceSerial)
+        );
+        if (emulatorSerial !== null) {
+            serial = emulatorSerial;
             break;
         }
         await sleep(1000);

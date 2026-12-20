@@ -15,6 +15,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -118,7 +119,7 @@ class CurrentServerProviderTest {
     }
 
     @Test
-    fun `switchToServer updates getActiveServer return value`() {
+    fun `switchToServer updates getActiveServer return value`() = runTest {
         every { mockServerRepository.getActiveServer() } returns serverA
         every { mockServerRepository.setActiveServer(serverB.id) } returns true
         every { mockServerRepository.getServerById(serverB.id) } returns serverB
@@ -128,6 +129,45 @@ class CurrentServerProviderTest {
         provider.switchToServer(serverB.id)
 
         assertEquals(serverB, provider.getActiveServer())
+    }
+
+    @Test
+    fun `switchToServer persists off main thread before updating cache and flow`() = runTest {
+        every { mockServerRepository.getActiveServer() } returns serverA
+        val events = mutableListOf<String>()
+        var persistThread: Thread? = null
+        var observedDuringPersistence: Server? = null
+        var observedDuringRead: Server? = null
+        lateinit var provider: CurrentServerProvider
+        every { mockServerRepository.setActiveServer(serverB.id) } answers {
+            persistThread = Thread.currentThread()
+            events += "persist"
+            observedDuringPersistence = provider.getActiveServer()
+            true
+        }
+        every { mockServerRepository.getServerById(serverB.id) } answers {
+            events += "read"
+            observedDuringRead = provider.getActiveServer()
+            serverB
+        }
+
+        provider = CurrentServerProvider(mockServerRepository)
+        val callerThread = Thread.currentThread()
+
+        provider.activeServerFlow.test {
+            assertEquals(serverA, awaitItem())
+
+            val result = provider.switchToServer(serverB.id)
+
+            assertTrue(result)
+            assertEquals(serverB, awaitItem())
+            assertNotNull(persistThread)
+            assertTrue(persistThread != callerThread)
+            assertEquals(listOf("persist", "read"), events)
+            assertEquals(serverA, observedDuringPersistence)
+            assertEquals(serverA, observedDuringRead)
+            assertEquals(serverB, provider.getActiveServer())
+        }
     }
 
     @Test

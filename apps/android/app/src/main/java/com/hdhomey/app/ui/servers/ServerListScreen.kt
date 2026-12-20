@@ -169,13 +169,14 @@ fun ServerListScreen(
                                 adaptive = adaptive,
                                 onClick = {
                                     loadingServerId = server.id
-                                    viewModel.selectServer(server.id)
-                                    when {
-                                        server.isAuthenticated() -> {
-                                            navController.navigate(ChannelList(serverId = server.id))
-                                        }
-                                        else -> {
-                                            navController.navigate(Authentication(serverId = server.id))
+                                    viewModel.selectServer(server.id) {
+                                        when {
+                                            server.isAuthenticated() -> {
+                                                navController.navigate(ChannelList(serverId = server.id))
+                                            }
+                                            else -> {
+                                                navController.navigate(Authentication(serverId = server.id))
+                                            }
                                         }
                                     }
                                 }

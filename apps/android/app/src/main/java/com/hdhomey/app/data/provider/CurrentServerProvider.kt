@@ -2,9 +2,11 @@ package com.hdhomey.app.data.provider
 
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.data.repository.ServerRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,9 +32,10 @@ import javax.inject.Singleton
  *
  * ## Thread safety
  *
- * All mutations go through an `@Volatile` field and are atomic. The [switchToServer]
- * method first persists to the repository, then updates the in-memory field — if the
- * persistence fails, the field and flow are NOT updated and the caller receives `false`.
+ * All mutations go through an `@Volatile` field and are atomic. [switchToServer]
+ * persists on an IO dispatcher, then updates the in-memory field once persistence
+ * succeeds — if persistence fails, the field and flow are NOT updated and the caller
+ * receives `false`.
  *
  * @property serverRepository Repository that persists server configuration.
  */
@@ -85,7 +88,7 @@ class CurrentServerProvider @Inject constructor(
     /**
      * Switches the active server to the one identified by [serverId].
      *
-     * 1. Persists the change via [ServerRepository.setActiveServer].
+     * 1. Persists the change via [ServerRepository.setActiveServer] on an IO dispatcher.
      * 2. If persistence succeeds, updates the in-memory cache and
      *    emits the new server on [activeServerFlow].
      * 3. Returns `true` if the server was found and updated.
@@ -93,15 +96,21 @@ class CurrentServerProvider @Inject constructor(
      * @param serverId The ID of the server to make active.
      * @return `true` if the switch succeeded.
      */
-    fun switchToServer(serverId: String): Boolean {
-        val success = serverRepository.setActiveServer(serverId)
-        if (success) {
-            serverRepository.getServerById(serverId)?.let { server ->
+    suspend fun switchToServer(serverId: String): Boolean {
+        val persisted = withContext(Dispatchers.IO) {
+            if (serverRepository.setActiveServer(serverId)) {
+                true to serverRepository.getServerById(serverId)
+            } else {
+                false to null
+            }
+        }
+        if (persisted.first) {
+            persisted.second?.let { server ->
                 activeServer = server
                 _activeServerFlow.value = server
             }
         }
-        return success
+        return persisted.first
     }
 
     /**
