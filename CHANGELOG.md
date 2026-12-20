@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-20
+
+### Fixed
+
+- **Better-Auth Schema Mismatch**: Fixed Better-Auth 1.7 Drizzle schema validation rejecting the custom user column mappings and causing auth and API 500 errors with `SCHEMA_MISMATCH`. Removed the redundant `fieldName` overrides so the existing `is_active` and `deleted_at` columns resolve correctly.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added
