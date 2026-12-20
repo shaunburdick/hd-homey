@@ -312,6 +312,7 @@ HD_HOMEY_TRANSCODE_DIR=./data/transcoding            # Transcoding temp dir (def
 FFMPEG_PATH=ffmpeg                                   # FFmpeg binary (auto-detected from PATH)
 BETTER_AUTH_URL=http://localhost:3000                # Auth base URL (auto-detected from request)
 ```
+- **Startup config logging**: `logStartupConfig()` in `apps/web/src/instrumentation-node.ts` logs an explicit allowlist of non-secret config fields so `AUTH_SECRET` and other secrets never reach the logger — never log the raw `Config` object, and add any new non-secret field in `apps/web/src/lib/config.ts` to that allowlist.
 
 ### Database
 - SQLite database at path specified by `HD_HOMEY_DB_PATH` (full file path, not directory)
