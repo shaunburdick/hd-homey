@@ -1,5 +1,5 @@
 {
-  "phase": "PR review",
+  "phase": "PR review remediation",
   "feature": "Agent-runnable Android app testing",
   "branch": "android-app-phase-2",
   "wave": 0,
@@ -13,13 +13,14 @@
     "Web tests (48 files, 645 tests) and Android unit/lint checks pass; plan/tasks/spec/README/CHANGELOG updated in the same commit.",
     "Real-tuner run passed all 8 steps in commit 1fdeb7b; harness probes lineup and selects a receivable channel (3.1 WSTMNBC); raw MPEG2/AC3 falls back to HLS transcoding and played decoded video; fixed player fallback timeout; fake-tuner run still passes; tuner address only in ignored local.properties.",
     "PR review requested by user: security-auditor reported no material findings; code-quality review identified ADB physical-device data-loss risk and main-thread DataStore blocking; KDoc count is unverified.",
-    "Latest origin/main has advanced by two commits; dry merge-tree reports a CHANGELOG.md conflict only."
+    "Latest origin/main has advanced by two commits; dry merge-tree reports a CHANGELOG.md conflict only.",
+    "User authorized remediation of the two quality findings and synchronization of latest main into the feature branch."
   ],
   "in_progress": [
-    "User decision needed on whether to route the two quality findings for fixes and merge latest main to resolve the changelog conflict."
+    "Engineer to fix the two quality findings, merge latest origin/main into android-app-phase-2 with the CHANGELOG conflict resolved, run checks, commit own work, then re-review the changed diff."
   ],
   "blocked": [
-    "PR is not ready to merge: harness may target a physical ADB device and clear its app data; server switching may block the UI thread on DataStore operations; branch conflicts with origin/main in CHANGELOG.md."
+    "PR remains unmergeable until the fixes are verified, the latest main conflict is resolved, and the changed diff is re-reviewed."
   ],
   "decisions": [
     "User's goal: agent-runnable harness that launches the real Android app on the emulator, drives its screens, and captures screenshots/UI state/logs so the agent can verify it works.",
@@ -31,7 +32,8 @@
     "Code-quality KDoc-volume count was not verified; do not treat the reported count as confirmed.",
     "Checks: root npm test passed (48 files, 645 tests); Android testDebugUnitTest/lintDebug passed; harness fake- and real-tuner runs passed; git diff --check reports trailing whitespace in specs/docs.",
     "PR #39 is open; GitHub reports mergeable CONFLICTING, with a dry merge-tree conflict in CHANGELOG.md only; no review comment was posted.",
-    "Hop count: implementation plus requested quality/security review exceeds the four-hop budget; stop dispatching and ask the user for a checkpoint before any fix work."
+    "User authorized fixing the two code-quality findings and syncing latest main; do not address the unverified KDoc count or unrelated whitespace during this remediation.",
+    "Hop count exceeded four; this work proceeds only after the user checkpoint and uses the original implementation owner plus re-review of the same PR artifact."
   ],
   "evidence": [
     ".specify/features/018-android-test-harness.md",
@@ -46,9 +48,10 @@
     "Security-auditor review report: no material findings",
     "Code-quality-reviewer report: two material findings; KDoc count unverified",
     "harness state: npm test verification pass",
-    "PR merge-tree check: CHANGELOG.md conflict only"
+    "PR merge-tree check: CHANGELOG.md conflict only",
+    "User approval: fix review findings and sync latest main"
   ],
-  "verification": "Security review clean. Quality review has two material findings and one unverified comment-volume claim. npm test (48 files/645 tests), Android unit tests/lint, and both harness modes pass; branch has a CHANGELOG.md conflict with latest main.",
+  "verification": "Security review clean. Quality review has two material findings and one unverified comment-volume claim. Existing npm test (48 files/645 tests), Android unit tests/lint, and both harness modes pass; remediation and re-review pending.",
   "budget": "unknown",
-  "next_action": "Report review findings and ask the user whether to authorize remediation and main synchronization; no further agent dispatch before user direction."
+  "next_action": "Reuse the implementation engineer to fix the ADB target safety and main-thread DataStore issues, merge origin/main, resolve CHANGELOG, and verify; then re-review the changed diff."
 }
