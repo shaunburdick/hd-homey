@@ -129,12 +129,10 @@ export const auth = betterAuth({
                 type: 'boolean',
                 required: true,
                 defaultValue: true,
-                fieldName: 'is_active',
             },
             deletedAt: {
                 type: 'date',
                 required: false,
-                fieldName: 'deleted_at',
             },
         },
     },
