@@ -5,7 +5,7 @@
 **Date**: 2026-12-20  
 **Spec**: [`.specify/features/013-android-app.md`](../../.specify/features/013-android-app.md) v1.6  
 **Related spec**: [`.specify/features/012-channel-favorites.md`](../../.specify/features/012-channel-favorites.md) v1.2 (FR-015 channel-preferences API)  
-**Status**: Draft plan + task list for Gate 2 and user approval. No implementation started.
+**Status**: Approved for implementation. Wave 1 is complete; remaining execution state is in `orchestration.md`.
 
 ## Summary
 

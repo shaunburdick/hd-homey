@@ -1,7 +1,7 @@
 # Orchestration Log: Android Phase 3 Deferred Features
 
 ## Status
-- **Current Wave**: 1 — confirmed; dispatch pending
+- **Current Wave**: 1 — complete; awaiting user checkpoint
 - **Branch**: android-phase-3
 - **Last Updated**: 2026-12-20
 
@@ -10,11 +10,11 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 
 ## Task Wave Progress
 
-### Wave 1 — Preferences API and offline cache storage — 🔄 In Progress
-- T001 — Extend channel-preferences POST route for hidden-state updates — 🔄 in progress
-- T003 — Add scoped offline channel cache storage — 🔄 in progress
+### Wave 1 — Preferences API and offline cache storage — ✅ Complete
+- T001 — Extend channel-preferences POST route for hidden-state updates — ✅ done (43f45bd; comment cleanup b48e712)
+- T003 — Add scoped offline channel cache storage — ✅ done (efb7024)
 
-### Wave 2 — Android hidden-state request and repository write — ⏳ Pending
+### Wave 2 — Android hidden-state request and repository write — ⏳ Pending user confirmation
 - T002 — Add Android hidden-state request and repository write
 
 ### Wave 3 — Offline loading and account/sign-out foundations — ⏳ Pending
@@ -38,12 +38,14 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 
 ## Decisions & Rationale
 - 2026-12-20: User approved the four-feature plan and tasks. Logos remain excluded.
-- 2026-12-20: User confirmed Wave 1. T001 and T003 run in parallel because they have no dependency on each other and touch separate web/API and Android-storage files.
+- 2026-12-20: User confirmed Wave 1. T001 and T003 ran in parallel because they had no dependency on each other and touched separate web/API and Android-storage files.
+- 2026-12-20: T001 extended the authenticated channel-preferences POST route for hidden-state writes; T003 added a per-server/per-user cache. Existing favorite requests and GET behavior remain intact.
+- 2026-12-20: Security audit found no material findings. Code-quality review found one overlong POST JSDoc; it was trimmed in b48e712 and passed re-review.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint is required before each subsequent wave; no task starts before confirmation for its wave.
 
 ## Blockers & Escalations
-- None.
+- Wave 2 is waiting for user confirmation.
 
 ## New Tasks Discovered
 - None.
@@ -54,9 +56,9 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - Non-blocking notes left out of scope: stale SPEC-012 technical-constraint wording and optional parsing of disabled semantics in the harness ADB helper.
 
 ## Verification
-- **Last gate result**: PASS — Gate 2 review of plan, tasks, and data model.
+- **Last gate result**: PASS — Wave 1 focused/integration checks and security/quality review.
 - **Failure classification**: none.
-- **Linked reports**: `.specify/features/challenge-ledger.md`; planning-only check `harness verify -- echo "planning artifacts only"` (not implementation verification).
+- **Linked reports**: `.specify/features/challenge-ledger.md`; T001 10 route tests and full web suite (48 files, 650 tests); T003 12 cache tests and full Android unit/build/lint run; security audit (no material findings); code-quality re-review (comment cap satisfied).
 
 ## Budget
 - **Token limit**: 250,000 input tokens per wave
@@ -66,4 +68,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-Dispatch one engineer per task in Wave 1 with disjoint file scopes; after both commit, inspect reports, integrate, and run the wave verification before the user checkpoint.
+Ask the user whether to start Wave 2 (T002). After confirmation, implement the Android hidden-state request/repository write, run focused checks, and checkpoint before Wave 3.

@@ -3,13 +3,13 @@
 **Feature**: `013-android-app` Phase 3  
 **Spec**: [`.specify/features/013-android-app.md`](../../.specify/features/013-android-app.md) v1.6  
 **Plan**: [`plan.md`](plan.md) | **Data model**: [`data-model.md`](data-model.md)  
-**Status**: Draft for Gate 2 and user approval — do not start implementation yet.
+**Status**: Approved for implementation; T001 and T003 are complete. Task checkboxes are the live record.
 
 Every task below names the requirement/acceptance criterion it serves and the check that proves it.
 `[P]` marks tasks that are independent of other ready tasks, but all tasks in a dependency wave
 should be verified before moving on.
 
-- [ ] **T001 — Extend the channel-preferences POST route for hidden-state updates** (FR-026; SPEC-012 FR-015, FR-002a/FR-002b/FR-003; AC-002)  
+- [x] **T001 — Extend the channel-preferences POST route for hidden-state updates** (FR-026; SPEC-012 FR-015, FR-002a/FR-002b/FR-003; AC-002)  
   **Files**: `apps/web/src/app/api/preferences/channels/route.ts`, `route.test.ts`  
   **Description**: Accept optional `isFavorite` and/or `isHidden` with required `channelId`; reject
   a request with neither flag and reject `isFavorite: true` + `isHidden: true` with `400`; apply
@@ -37,7 +37,7 @@ should be verified before moving on.
   entries do not cross server/user keys. The hidden-write test fails without the new method.  
   **Dependencies**: T001
 
-- [ ] **T003 — Add scoped offline channel cache storage** (FR-047; AC-004; `[P]` with T002)  
+- [x] **T003 — Add scoped offline channel cache storage** (FR-047; AC-004; `[P]` with T002)  
   **Files**: `storage/ChannelCacheDataStore.kt`, `data/repository/ChannelCacheRepository.kt`,
   `storage`/`data` model for `ChannelCacheScope`/`CachedChannelList`/`CachedChannel`,
   `data/repository/ChannelCacheRepositoryTest.kt`  
