@@ -1,18 +1,19 @@
 {
-  "phase": "Phase 4 — planning",
+  "phase": "Gate 2 passed — awaiting user approval",
   "feature": "Android deferred features",
   "branch": "android-phase-3",
   "wave": 0,
   "completed": [
     "User approved the revised Phase 3 spec amendment in chat on 2026-12-20.",
     "Gate 1 passed on the second and final review pass. The reviewer confirmed the four approved capabilities and the SPEC-012 API amendment are represented; channel logos are excluded per the user's decision.",
-    "The four-hop artifact limit was reached during spec drafting and challenge; the user checkpoint was obtained through spec approval."
+    "Architect committed plan.md, tasks.md, and data-model.md in 6055eeb; Gate 2 passed on the second and final review pass after revising the offline harness checks, folding load/fallback into GetChannelsUseCase, and addressing the recorded findings.",
+    "Hop count: six artifact handoffs (spec draft, Gate 1 review, spec revision, Gate 1 final review, plan/task handoff, Gate 2 review). Revisions and re-reviews of the same artifact do not add hops. The user checkpoint was obtained through approval of the revised spec."
   ],
   "in_progress": [
-    "Prepare specs/013-android-app-phase3/plan.md and tasks.md from the approved spec requirements, then Gate 2 review and user approval before implementation."
+    "Present specs/013-android-app-phase3/plan.md and tasks.md for explicit user approval; do not begin implementation until approval."
   ],
   "blocked": [
-    "No implementation before Gate 2 and explicit user approval of the plan and tasks."
+    "Implementation is blocked pending explicit user approval of the Gate 2-passed plan and tasks."
   ],
   "decisions": [
     "Spec contract changes: add account/sign-out, hide/unhide, current-tuner search, and read-only offline cache; extend the channel-preferences contract via SPEC-012. Plan is required because storage and integration decisions remain.",
@@ -20,7 +21,7 @@
     "Offline cache and preference snapshot are per server and signed-in user and cleared on sign out; server switching only uses that server's cache.",
     "User dropped channel logos from this cut.",
     "Model approved for specialist sessions: opencode-go/deepseek-v4.1-flash.",
-    "Hop count: 4 of 4 used at the spec artifact gate; user checkpoint obtained through approval. Keep the remaining review and delivery work within the approved checkpoint; do not broaden scope."
+    "Hop count: six artifact handoffs; no more planning revisions or reviews remain for this artifact. The user checkpoint was the approval of the spec; the plan and tasks still require their separate explicit approval before implementation."
   ],
   "evidence": [
     ".specify/features/013-android-app.md",
@@ -28,9 +29,10 @@
     ".specify/features/changelog.md",
     ".specify/features/challenge-ledger.md",
     "specs/013-android-app-phase3/plan.md",
-    "specs/013-android-app-phase3/tasks.md"
+    "specs/013-android-app-phase3/tasks.md",
+    "specs/013-android-app-phase3/data-model.md"
   ],
-  "verification": "The user approved the spec amendment after the Gate 1 second-pass review returned done with no blockers. The previous harness state reports stale verification from the unrelated Android test-harness feature; no implementation verification has run for this delivery.",
+  "verification": "Gate 2 reviewer passed plan.md, tasks.md, and data-model.md on the final review pass with no findings. Harness verification only printed `planning artifacts only`; this is not implementation verification.",
   "budget": "unknown",
-  "next_action": "After this handoff is committed and harness state --end prints end: ok, dispatch modern-architect-engineer in a fresh Phase 4 session to draft plan.md and tasks.md from the approved spec paths; do not implement."
+  "next_action": "After this handoff is committed and harness state --end prints end: ok, present the revised plan/tasks summary and request explicit user approval. On approval, create the Phase 6 handoff before implementation."
 }
