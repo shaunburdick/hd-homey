@@ -21,14 +21,16 @@
     "Modern-architect-engineer updated plan.md and tasks.md in d902dc0 to make the split explicit: T004/debug-app-tv-validation covers every state including fixture-only ServerList loading/error; T007/tv-candidate-validation covers production-reachable flows/states only; T009 publication requires both passes plus T008 assistant review; cut-list results and TV Remote terminology preserved.",
     "Product owner approved plan.md and tasks.md at the four-handoff checkpoint and chose 'Approve and start' via the chat card. Implementation approach: one modern-architect-engineer for the 12 tasks, then the required final PR review and PR opening.",
     "Implementation committed as be98386 on android-testing-publishing: T001–T006, T011 checked; T007–T010, T012 remain open for candidate workflow/publish/assistant review blockers. Local evidence reported: debug TV Remote-only harness 60/60 PASS (full + skip-build), signed candidate --apk harness 58 steps PASS, TvScreenshotCaptureTest 23 PNGs, signed release assembleRelease + apksigner/aapt2 checks, GitHub secrets/environment configured, no workflow publish performed.",
-    "PM screenshot review inspected all 139 unique PNGs across 263 captured files (23 deterministic TV screenshots + full debug/skip-build/signed harness artifacts) and found four issues: (1) stray pull-to-refresh ProgressBar overlay on channel list during TV Remote actions; (2) hide-channel focus jump focuses Search channels and opens the IME; (3) ServerList empty copy says 'Tap the + button below to begin' on TV; (4) deterministic Add Server screenshot reverses the URL as '10.0.2.2:1http://' from test input insertion. Findings were sent to modern-architect-engineer for fixes, recapture, and rerun."
+    "PM screenshot review inspected all 139 unique PNGs across 263 captured files (23 deterministic TV screenshots + full debug/skip-build/signed harness artifacts) and found four issues: (1) stray pull-to-refresh ProgressBar overlay on channel list during TV Remote actions; (2) hide-channel focus jump focuses Search channels and opens the IME; (3) ServerList empty copy says 'Tap the + button below to begin' on TV; (4) deterministic Add Server screenshot reverses the URL as '10.0.2.2:1http://' from test input insertion. Findings were sent to modern-architect-engineer for fixes, recapture, and rerun.",
+    "Modern-architect-engineer committed fixes as 83a69bc: TV channel list skips PullToRefreshBox on TV; hide/unhide moves TV focus to a stable card/Show hidden toggle with harness assertions that focus is not in the EditText and the IME is not shown; empty-state copy reads 'Select the + button below to begin.'; deterministic test uses performTextReplacement('http://10.0.2.2:1'). Rerun evidence: TvScreenshotCaptureTest 23 PNGs, debug TV Remote harness 60/60 PASS (/tmp/opencode/harness-full-debug3), signed-candidate --apk harness 58 steps PASS (/tmp/opencode/harness-signed2), Gradle testDebugUnitTest/assembleDebug/lintDebug pass, signed APK fixture marker count 0.",
+    "PM re-review inspected all 129 unique refreshed images (263 files across deterministic TV screenshots, debug3, signed2) via contact sheets and spot-checked full-resolution fixed screens. All four findings are resolved; no remaining visual defects found across ServerList, AddServer, Authentication, Success, ChannelList, Account, Player, applicable loading/empty/error/offline states, TV IME, pairing/QR, playback controls/dialog/error, and signed-candidate flows."
   ],
   "in_progress": [
-    "Modern-architect-engineer is fixing the four screenshot-review findings, recapturing deterministic and harness screenshots, and rerunning the TV Remote-only passes for PM re-review."
+    "Preparing Gate 3a conformance review: update spec/plan/task status, run final local verification, and hand off branch diff, AC-005–AC-007 evidence, verify result, and Not doing."
   ],
   "blocked": [
     "T007 GitHub candidate workflow run cannot occur until the feature branch is merged to main; no agent may push/merge the default branch.",
-    "T008 remains open until the PM re-reviews the recaptured screenshots.",
+    "T008 candidate-workflow artifacts remain pending T007's workflow run even though the PM visual review of local debug/signed artifacts is clean.",
     "T009 gated prerelease publication requires merge to main plus recorded TV passes and assistant review, then protected android-preview-release approval.",
     "T010 and T012 depend on the published android-v0.1.0-alpha prerelease and post-publish APK verification."
   ],
@@ -41,7 +43,8 @@
     "Hop count: 4 specialist artifact handoffs completed before implementation (spec draft to planner, Gate 1 spec-challenger, plan/tasks to modern-architect-engineer, Gate 2 spec-challenger); revisions and re-reads add none. User checkpoint was taken at plan approval; implementation proceeds with one engineer.",
     "Gate 2 two-pass cap exhausted; open finding and stop notice go to the user as the approval request, and the user's approval closes the gate.",
     "ServerList debug-fixture coverage decision: split the checks — T004 debug-app TV Remote pass covers the two fixture-only states; T007 signed-candidate TV Remote pass covers all production-reachable flows/states; both results plus T008 screenshot review are prerequisites before publication.",
-    "Screenshot reviewer is the assistant, per the user's explicit request; T008 review happens before publication and is reported to the PM."
+    "Screenshot reviewer is the assistant, per the user's explicit request; T008 review happens before publication and is reported to the PM.",
+    "PM screenshot re-review of 129 unique refreshed images on 83a69bc confirmed all four findings fixed with no remaining visual defects; recorded in pm-handoff and final PR evidence."
   ],
   "evidence": [
     ".specify/features/013-android-app.md",
@@ -60,10 +63,11 @@
     "plan/tasks commit: 6c9377f",
     "plan/tasks revisions: 789a76d, d902dc0",
     "implementation commit: be98386",
-    "screenshot artifacts reviewed (untracked): apps/android/app/build/outputs/screenshots/tv/ (23 PNGs + index.txt); /tmp/opencode/harness-full-debug2/, /tmp/opencode/harness-skipbuild1/, /tmp/opencode/harness-signed1/ (263 PNGs, 139 unique)",
-    "screenshot review contact sheets: /tmp/opencode/screenshot-review/"
+    "screenshot-remediation commit: 83a69bc",
+    "screenshot artifacts reviewed (untracked): apps/android/app/build/outputs/screenshots/tv/ (23 PNGs + index.txt); /tmp/opencode/harness-full-debug3/, /tmp/opencode/harness-signed2/ (263 PNGs, 129 unique; older full-debug2/skipbuild1/signed1 sets superseded)",
+    "screenshot review contact sheets: /tmp/opencode/screenshot-review/ (initial), /tmp/opencode/screenshot-review2/ (post-rework)"
   ],
-  "verification": "Gate 1: PASS on b1e21f7; user approved amendment. Plan/tasks: Gate 2 pass 1 HOLD, revision 789a76d, pass 2 HOLD on ServerList split, revision d902dc0, user approved plan/tasks at checkpoint. Implementation be98386 reports: debug TV Remote-only harness 60/60 PASS (full + --skip-build), signed-candidate --apk harness PASS (58 steps, fixture-only states skipped), TvScreenshotCaptureTest 23 PNGs, Gradle testDebugUnitTest/assembleDebug/lintDebug pass, signed release apk verified. PM screenshot review of 139 unique images found four defects; remediation and recapture in progress. No Gate 3 or PR yet; no branch push/merge.",
+  "verification": "Gate 1: PASS on b1e21f7; user approved amendment. Plan/tasks: Gate 2 pass 1 HOLD, revision 789a76d, pass 2 HOLD on ServerList split, revision d902dc0, user approved plan/tasks at checkpoint. Implementation be98386 and remediation 83a69bc report: debug TV Remote-only harness 60/60 PASS (/tmp/opencode/harness-full-debug3), signed-candidate --apk harness 58 steps PASS (/tmp/opencode/harness-signed2), TvScreenshotCaptureTest 23 PNGs, Gradle testDebugUnitTest/assembleDebug/lintDebug pass, signed release APK verified and fixture marker count 0. PM reviewed 139 unique images, reported four defects, and re-reviewed 129 unique refreshed images on 83a69bc: all four resolved, zero remaining visual defects. No Gate 3 or PR yet; no branch push/merge; candidate workflow/publish steps blocked on merge.",
   "budget": "unknown",
-  "next_action": "Receive the rework report from modern-architect-engineer; re-review all changed/captured screenshots; update T008 and task status; then run the required Gate 3a conformance review (diff, AC-005–AC-007, verify result) before opening a PR, with Gate 3b if triggered."
+  "next_action": "Run final local verification on HEAD with `harness verify`, confirm `harness state` records it, then dispatch spec-challenger for Gate 3a conformance review with branch diff, AC-005–AC-007 evidence, verify result, and Not doing; Gate 3b if triggered."
 }

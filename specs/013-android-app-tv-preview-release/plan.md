@@ -4,7 +4,7 @@
 **Branch**: `android-testing-publishing`
 **Date**: 2026-12-21
 **Spec**: [`.specify/features/013-android-app.md`](../../.specify/features/013-android-app.md) v1.7 (FR-048–FR-050, AC-005–AC-007)
-**Status**: Draft for Gate 2 — revised after Pass 1 HOLD; no implementation started
+**Status**: Gate 2 passed and user approved at the four-handoff checkpoint; implementation and PM screenshot review complete locally; T007/T009/T010/T012 pending PR merge and gated publication
 
 ## Summary
 
