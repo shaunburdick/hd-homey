@@ -392,7 +392,7 @@ class ChannelListViewModelTest {
     fun `toggleFavorite persists the new state and sorts favorites first`() = runTest {
         coEvery { getChannelsUseCase(testServer, 1) } returns favoriteTestChannels()
         coEvery { channelRepository.getTuners(testServer) } returns listOf(1 to "Living Room")
-        coEvery { getChannelsUseCase.setFavorite(testServer, 2, true) } returns Unit
+        coEvery { getChannelsUseCase.setFavorite(testServer, 2, true) } returns mockk(relaxed = true)
 
         val viewModel = createViewModel()
         viewModel.loadChannels(1)

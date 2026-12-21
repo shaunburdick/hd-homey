@@ -1,12 +1,15 @@
 package com.hdhomey.app.data.repository
 
 import com.hdhomey.app.api.HdHomeyApiServiceProvider
+import com.hdhomey.app.data.exception.ServerUnreachableException
 import com.hdhomey.app.data.mapper.toDomainChannels
 import com.hdhomey.app.data.mapper.withMetadata
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.domain.model.Channel
 import com.hdhomey.app.domain.model.ChannelPreferences
 import com.hdhomey.app.domain.model.ChannelWithMetadata
+import retrofit2.HttpException
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,11 +37,12 @@ class ChannelRepository @Inject constructor(
      * @param tunerId ID of the tuner.
      * @return List of [Channel] domain entities.
      */
-    suspend fun getChannels(server: Server, tunerId: Int): List<Channel> {
-        val apiService = apiServiceProvider.getService(server.url, server.jwt)
-        val response = apiService.getChannels(tunerId)
-        return response.data.toDomainChannels()
-    }
+    suspend fun getChannels(server: Server, tunerId: Int): List<Channel> =
+        classifyUnreachable {
+            val apiService = apiServiceProvider.getService(server.url, server.jwt)
+            val response = apiService.getChannels(tunerId)
+            response.data.toDomainChannels()
+        }
 
     /**
      * Fetch channels merged with user preferences for display.
@@ -70,9 +74,23 @@ class ChannelRepository @Inject constructor(
      * @param server The server to query (provides URL and JWT).
      * @return List of (id, name) pairs for each active tuner.
      */
-    suspend fun getTuners(server: Server): List<Pair<Int, String>> {
-        val apiService = apiServiceProvider.getService(server.url, server.jwt)
-        val response = apiService.getTuners()
-        return response.data.map { it.id to it.name }
+    suspend fun getTuners(server: Server): List<Pair<Int, String>> =
+        classifyUnreachable {
+            val apiService = apiServiceProvider.getService(server.url, server.jwt)
+            val response = apiService.getTuners()
+            response.data.map { it.id to it.name }
+        }
+
+    private suspend fun <T> classifyUnreachable(block: suspend () -> T): T {
+        return try {
+            block()
+        } catch (e: IOException) {
+            throw ServerUnreachableException(e.message ?: "Server unreachable", e)
+        } catch (e: HttpException) {
+            if (e.code() in 500..599) {
+                throw ServerUnreachableException("Server error (${e.code()})", e)
+            }
+            throw e
+        }
     }
 }

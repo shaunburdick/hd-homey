@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -220,6 +221,29 @@ class PreferencesRepositoryTest {
     }
 
     // ========== Error handling ==========
+
+    @Test
+    fun `getPreferencesResult returns Success for a legitimate empty preference set`() = runTest {
+        val service = mockApiService()
+        stubProvider(serverA, service)
+
+        val result = repository.getPreferencesResult(serverA)
+
+        assertEquals(PreferencesResult.Success(ChannelPreferences.EMPTY), result)
+    }
+
+    @Test
+    fun `getPreferencesResult returns Failure on API error`() = runTest {
+        val failure = RuntimeException("Network error")
+        val service: HdHomeyApiService = mockk()
+        coEvery { service.getChannelPreferences(any()) } throws failure
+        stubProvider(serverA, service)
+
+        val result = repository.getPreferencesResult(serverA)
+
+        assertTrue(result is PreferencesResult.Failure)
+        assertSame(failure, (result as PreferencesResult.Failure).cause)
+    }
 
     @Test
     fun `getPreferences returns EMPTY on API error`() = runTest {

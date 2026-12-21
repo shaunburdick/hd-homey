@@ -5,6 +5,7 @@ import com.hdhomey.app.api.HdHomeyApiServiceProvider
 import com.hdhomey.app.api.models.ChannelDto
 import com.hdhomey.app.api.models.DataResponse
 import com.hdhomey.app.api.models.TunerDto
+import com.hdhomey.app.data.exception.ServerUnreachableException
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.domain.model.ChannelPreferences
 import io.mockk.coEvery
@@ -14,9 +15,11 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.HttpException
+import java.io.IOException
 
 /**
  * Unit tests for [ChannelRepository].
@@ -139,6 +142,63 @@ class ChannelRepositoryTest {
         every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
 
         repository.getChannels(testServer, tunerId)
+    }
+
+    @Test
+    fun `getChannels classifies IOException as ServerUnreachableException`() = runTest {
+        val ioException = IOException("Connection refused")
+        val apiService: HdHomeyApiService = mockk()
+        coEvery { apiService.getChannels(1) } throws ioException
+        every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
+
+        var thrown: Throwable? = null
+        try {
+            repository.getChannels(testServer, 1)
+        } catch (e: Throwable) {
+            thrown = e
+        }
+
+        assertTrue(thrown is ServerUnreachableException)
+        assertSame(ioException, thrown?.cause)
+    }
+
+    @Test
+    fun `getChannels classifies HTTP 5xx as ServerUnreachableException`() = runTest {
+        val httpException = mockk<HttpException>(relaxed = true)
+        every { httpException.code() } returns 503
+        val apiService: HdHomeyApiService = mockk()
+        coEvery { apiService.getChannels(1) } throws httpException
+        every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
+
+        var thrown: Throwable? = null
+        try {
+            repository.getChannels(testServer, 1)
+        } catch (e: Throwable) {
+            thrown = e
+        }
+
+        assertTrue(thrown is ServerUnreachableException)
+        assertSame(httpException, thrown?.cause)
+    }
+
+    @Test
+    fun `getChannels leaves 401, 403, and 404 as ordinary HttpExceptions`() = runTest {
+        for (code in listOf(401, 403, 404)) {
+            val httpException = mockk<HttpException>(relaxed = true)
+            every { httpException.code() } returns code
+            val apiService: HdHomeyApiService = mockk()
+            coEvery { apiService.getChannels(7) } throws httpException
+            every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
+
+            var thrown: Throwable? = null
+            try {
+                repository.getChannels(testServer, 7)
+            } catch (e: Throwable) {
+                thrown = e
+            }
+
+            assertSame("HTTP $code should stay an ordinary error", httpException, thrown)
+        }
     }
 
     // ========== getChannelsWithMetadata ==========
@@ -340,6 +400,43 @@ class ChannelRepositoryTest {
         every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
 
         repository.getTuners(testServer)
+    }
+
+    @Test
+    fun `getTuners classifies IOException as ServerUnreachableException`() = runTest {
+        val ioException = IOException("Connection refused")
+        val apiService: HdHomeyApiService = mockk()
+        coEvery { apiService.getTuners() } throws ioException
+        every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
+
+        var thrown: Throwable? = null
+        try {
+            repository.getTuners(testServer)
+        } catch (e: Throwable) {
+            thrown = e
+        }
+
+        assertTrue(thrown is ServerUnreachableException)
+        assertSame(ioException, thrown?.cause)
+    }
+
+    @Test
+    fun `getTuners classifies HTTP 5xx as ServerUnreachableException`() = runTest {
+        val httpException = mockk<HttpException>(relaxed = true)
+        every { httpException.code() } returns 500
+        val apiService: HdHomeyApiService = mockk()
+        coEvery { apiService.getTuners() } throws httpException
+        every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
+
+        var thrown: Throwable? = null
+        try {
+            repository.getTuners(testServer)
+        } catch (e: Throwable) {
+            thrown = e
+        }
+
+        assertTrue(thrown is ServerUnreachableException)
+        assertSame(httpException, thrown?.cause)
     }
 
     // ─── helpers ────────────────────────────────────────────────────────────────
