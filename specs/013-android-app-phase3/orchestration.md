@@ -1,7 +1,7 @@
 # Orchestration Log: Android Phase 3 Deferred Features
 
 ## Status
-- **Current Wave**: 1 — complete; awaiting user checkpoint
+- **Current Wave**: 2 — confirmed; dispatch pending
 - **Branch**: android-phase-3
 - **Last Updated**: 2026-12-20
 
@@ -14,8 +14,8 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - T001 — Extend channel-preferences POST route for hidden-state updates — ✅ done (43f45bd; comment cleanup b48e712)
 - T003 — Add scoped offline channel cache storage — ✅ done (efb7024)
 
-### Wave 2 — Android hidden-state request and repository write — ⏳ Pending user confirmation
-- T002 — Add Android hidden-state request and repository write
+### Wave 2 — Android hidden-state request and repository write — 🔄 In Progress
+- T002 — Add Android hidden-state request and repository write — 🔄 in progress
 
 ### Wave 3 — Offline loading and account/sign-out foundations — ⏳ Pending
 - T004 — Fold unreachable classification and snapshot fallback into GetChannelsUseCase
@@ -41,11 +41,12 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - 2026-12-20: User confirmed Wave 1. T001 and T003 ran in parallel because they had no dependency on each other and touched separate web/API and Android-storage files.
 - 2026-12-20: T001 extended the authenticated channel-preferences POST route for hidden-state writes; T003 added a per-server/per-user cache. Existing favorite requests and GET behavior remain intact.
 - 2026-12-20: Security audit found no material findings. Code-quality review found one overlong POST JSDoc; it was trimmed in b48e712 and passed re-review.
+- 2026-12-20: User confirmed Wave 2 T002.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint is required before each subsequent wave; no task starts before confirmation for its wave.
 
 ## Blockers & Escalations
-- Wave 2 is waiting for user confirmation.
+- None.
 
 ## New Tasks Discovered
 - None.
@@ -68,4 +69,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-Ask the user whether to start Wave 2 (T002). After confirmation, implement the Android hidden-state request/repository write, run focused checks, and checkpoint before Wave 3.
+Dispatch T002 to one engineer; after commit, verify focused Android repository tests and checkpoint before Wave 3.

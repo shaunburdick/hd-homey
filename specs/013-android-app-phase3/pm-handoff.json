@@ -1,8 +1,8 @@
 {
-  "phase": "Phase 6 — Wave 1 complete; checkpoint pending",
+  "phase": "Phase 6 — Wave 2 in progress",
   "feature": "Android deferred features",
   "branch": "android-phase-3",
-  "wave": 1,
+  "wave": 2,
   "completed": [
     "User approved the revised Phase 3 spec amendment in chat on 2026-12-20.",
     "Gate 1 passed on the second and final review pass. The reviewer confirmed the four approved capabilities and the SPEC-012 API amendment are represented; channel logos are excluded per the user's decision.",
@@ -12,18 +12,16 @@
     "Wave 1 completed: T001 committed as 43f45bd, with its review-comment fix in b48e712; T003 committed as efb7024. Web/API and Android cache changes verified and reviewed."
   ],
   "in_progress": [
-    "Wave 1 is complete; request user confirmation before starting Wave 2 T002."
+    "Wave 2: T002 adds the Android hidden-state request and repository write. User confirmed the task; dispatch is the next action."
   ],
-  "blocked": [
-    "Do not dispatch Wave 2 before user confirmation."
-  ],
+  "blocked": [],
   "decisions": [
     "Spec contract changes: add account/sign-out, hide/unhide, current-tuner search, and read-only offline cache; extend the channel-preferences contract via SPEC-012. Plan is required because storage and integration decisions remain.",
     "User chose account screen from channel list; offline cached list is read-only for favorite/hide; search is limited to the currently shown tuner.",
     "Offline cache and preference snapshot are per server and signed-in user and cleared on sign out; server switching only uses that server's cache.",
     "User dropped channel logos from this cut.",
     "Model approved for specialist sessions: opencode-go/deepseek-v4.1-flash.",
-    "Hop count: six planning artifact handoffs; the user approved the plan and confirmed Wave 1. Orchestration requires confirmation before each later wave."
+    "Hop count: six planning artifact handoffs; the user approved the plan and confirmed Waves 1 and 2. Orchestration requires confirmation before each later wave."
   ],
   "evidence": [
     ".specify/features/013-android-app.md",
@@ -40,5 +38,5 @@
   ],
   "verification": "Wave 1 focused route tests passed (10/10); full web suite passed (48 files/650 tests); Android full unit tests, assembleDebug, and lintDebug passed; cache repository tests passed (12/12). Security audit found no material findings. Code-quality review finding on an overlong JSDoc was fixed in b48e712 and rechecked successfully.",
   "budget": "unknown",
-  "next_action": "Commit the Wave 1 state and task checkboxes, run harness state --end, then present the user checkpoint and ask whether to start Wave 2 T002."
+  "next_action": "Commit the Wave 2 state, run harness state --end, then dispatch T002 to one engineer; do not start dependent tasks until T002 passes its focused checks."
 }
