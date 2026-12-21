@@ -1,7 +1,7 @@
 # Orchestration Log: Android Phase 3 Deferred Features
 
 ## Status
-- **Current Wave**: 2 — complete; awaiting user checkpoint
+- **Current Wave**: 3 — confirmed; dispatch pending
 - **Branch**: android-phase-3
 - **Last Updated**: 2026-12-20
 
@@ -17,9 +17,9 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 ### Wave 2 — Android hidden-state request and repository write — ✅ Complete
 - T002 — Add Android hidden-state request and repository write — ✅ done (b7ead39)
 
-### Wave 3 — Offline loading and account/sign-out foundations — ⏳ Pending user confirmation
-- T004 — Fold unreachable classification and snapshot fallback into GetChannelsUseCase
-- T006 — Add account screen, sign-out clearing, and navigation
+### Wave 3 — Offline loading and account/sign-out foundations — 🔄 In Progress
+- T004 — Fold unreachable classification and snapshot fallback into GetChannelsUseCase — 🔄 in progress
+- T006 — Add account screen, sign-out clearing, and navigation — 🔄 in progress
 
 ### Wave 4 — Channel list state and ViewModel — ⏳ Pending
 - T005 — Extend ChannelListUiState and ChannelListViewModel
@@ -45,11 +45,12 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - 2026-12-20: T002 committed as b7ead39. It adds the Android hidden-state request/repository write, makes favorite/hidden writes return the server-confirmed response, and scopes the in-memory preference cache by server ID, username, and tuner ID.
 - 2026-12-20: Authorized one compatibility-only update to the `GetChannelsUseCaseTest` setFavorite stub because the return type changed; no T004 behavior was added.
 - 2026-12-20: T002 acceptance command passed. Security review found no material findings; code-quality review found no blockers or unnecessary complexity.
+- 2026-12-20: User confirmed Wave 3. T004 and T006 are assigned in parallel because their approved file scopes are separate and their dependencies are complete.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint is required before each subsequent wave; no task starts before confirmation for its wave.
 
 ## Blockers & Escalations
-- Wave 3 dispatch is waiting for user confirmation.
+- None.
 
 ## New Tasks Discovered
 - None.
@@ -72,4 +73,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-Ask the user to confirm Wave 3 T004 and T006 in parallel; after confirmation dispatch with separate file ownership, then run focused integration verification before the next checkpoint.
+Dispatch one engineer each for T004 and T006 with the approved disjoint scopes; integrate after both report and run the wave verification before the next checkpoint.
