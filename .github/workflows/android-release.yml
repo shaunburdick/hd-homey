@@ -168,12 +168,25 @@ jobs:
             - name: Install root dependencies
               run: npm ci --prefer-offline
 
+            - name: Install FFmpeg
+              run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
             - name: Install Android TV image and create AVD
               run: |
+                  # The runner user is not in the kvm group, and the x86_64
+                  # TV image refuses to boot without /dev/kvm access.
+                  sudo chmod a+rw /dev/kvm
                   SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
                   AVDMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
                   "$SDKMANAGER" --licenses >/dev/null < <(yes)
                   "$SDKMANAGER" "emulator" "system-images;android-36;android-tv;x86_64" >/dev/null
+                  # Pin ANDROID_AVD_HOME so avdmanager and the emulator agree
+                  # on the AVD directory (avdmanager follows XDG_CONFIG_HOME
+                  # on CI runners; the emulator does not). GITHUB_ENV carries
+                  # it to the validation run step in this job.
+                  export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
+                  mkdir -p "$ANDROID_AVD_HOME"
+                  echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
                   echo no | "$AVDMANAGER" create avd -n hd_homey_tv_avd \
                     -k "system-images;android-36;android-tv;x86_64" -d tv_1080p --force
 
@@ -229,12 +242,25 @@ jobs:
                   name: android-candidate
                   path: candidate
 
+            - name: Install FFmpeg
+              run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
             - name: Install Android TV image and create AVD
               run: |
+                  # The runner user is not in the kvm group, and the x86_64
+                  # TV image refuses to boot without /dev/kvm access.
+                  sudo chmod a+rw /dev/kvm
                   SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
                   AVDMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
                   "$SDKMANAGER" --licenses >/dev/null < <(yes)
                   "$SDKMANAGER" "emulator" "system-images;android-36;android-tv;x86_64" >/dev/null
+                  # Pin ANDROID_AVD_HOME so avdmanager and the emulator agree
+                  # on the AVD directory (avdmanager follows XDG_CONFIG_HOME
+                  # on CI runners; the emulator does not). GITHUB_ENV carries
+                  # it to the validation run step in this job.
+                  export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
+                  mkdir -p "$ANDROID_AVD_HOME"
+                  echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
                   echo no | "$AVDMANAGER" create avd -n hd_homey_tv_avd \
                     -k "system-images;android-36;android-tv;x86_64" -d tv_1080p --force
 

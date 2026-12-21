@@ -32,6 +32,12 @@ export interface WaitResult {
 const DEFAULT_WAIT_MS = 15_000;
 const DEFAULT_POLL_MS = 500;
 const ADB_TIMEOUT_MS = 30_000;
+const ADB_TRANSPORT_ATTEMPTS = 3;
+const ADB_WAIT_DEVICE_MS = 20_000;
+// adb reports transient transport loss with these messages while the
+// emulator process itself stays alive (seen on CI runners: the device
+// shows as offline for a few seconds, then reconnects on its own).
+const ADB_TRANSPORT_ERROR = /device offline|device .* not found|no devices\/emulators found/;
 const MAX_LOGCAT_CHARS = 400_000;
 const MAX_ERROR_TAIL = 600;
 const MAX_VISIBLE_NODES = 30;
@@ -222,11 +228,32 @@ export class AndroidDriver {
     }
 
     shell(args: string[]): string {
-        return this.adbOk(['shell', ...args]);
+        return this.withTransportRetry(() => this.adbOk(['shell', ...args]));
     }
 
     execOut(args: string[]): Buffer {
-        return this.adbBuffer(['exec-out', ...args]);
+        return this.withTransportRetry(() => this.adbBuffer(['exec-out', ...args]));
+    }
+
+    private withTransportRetry<T>(run: () => T): T {
+        let lastError = new Error('adb command failed');
+        for (let attempt = 1; attempt <= ADB_TRANSPORT_ATTEMPTS; attempt += 1) {
+            try {
+                return run();
+            } catch (error) {
+                lastError = error instanceof Error ? error : new Error(errorMessage(error));
+                if (attempt >= ADB_TRANSPORT_ATTEMPTS || !ADB_TRANSPORT_ERROR.test(lastError.message)) {
+                    throw lastError;
+                }
+                try {
+                    this.adb(['wait-for-device'], ADB_WAIT_DEVICE_MS);
+                } catch {
+                    // Still unreachable; the next attempt surfaces the
+                    // transport error if the device stays offline.
+                }
+            }
+        }
+        throw lastError;
     }
 
     getPid(): string | null {
