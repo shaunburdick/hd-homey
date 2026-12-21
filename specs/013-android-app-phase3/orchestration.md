@@ -1,7 +1,7 @@
 # Orchestration Log: Android Phase 3 Deferred Features
 
 ## Status
-- **Current Wave**: 4 — confirmed; dispatch pending
+- **Current Wave**: 5 — in progress
 - **Branch**: android-phase-3
 - **Last Updated**: 2026-12-20
 
@@ -21,11 +21,11 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - T004 — Fold unreachable classification and snapshot fallback into GetChannelsUseCase — ✅ done (6a2f743; KDoc fix 56df23f)
 - T006 — Add account screen, sign-out clearing, and navigation — ✅ done (43322d8; review fixes af768dc)
 
-### Wave 4 — Channel list state and ViewModel — 🔄 In Progress
-- T005 — Extend ChannelListUiState and ChannelListViewModel — 🔄 in progress
+### Wave 4 — Channel list state and ViewModel — ✅ Complete
+- T005 — Extend ChannelListUiState and ChannelListViewModel — ✅ done (7a7bdb1)
 
-### Wave 5 — Channel list UI — ⏳ Pending
-- T007 — Update channel list UI for search, hidden controls, offline mode, and account entry
+### Wave 5 — Channel list UI — 🔄 In Progress
+- T007 — Update channel list UI for search, hidden controls, offline mode, and account entry — 🔄 in progress
 
 ### Wave 6 — Harness for hidden channels, search, and account — ⏳ Pending
 - T008 — Extend the test harness for hidden channels, search, and account display
@@ -53,6 +53,8 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - 2026-12-21: User confirmed Wave 4 T005. T005 owns ChannelListUiState/ViewModel and must use the completed `GetChannelsUseCase.loadChannels(server, tunerId): ChannelsResult` path.
 - 2026-12-21: User asked to keep going until a PR exists. Remaining waves run without per-wave user checkpoints; verification, reviews, and the final PR approval for opening the PR still apply.
 - 2026-12-21: Before opening the PR, run the full local test harness (`apps/android/scripts/run-harness.sh`) and leave a screenshot of each app screen in an untracked location under `apps/android/build/android-harness/` for the user to review locally. Do not commit the screenshots; keep them out of the PR diff.
+- 2026-12-21: T005 committed as 7a7bdb1. It removes the ViewModel's manual tuner lookup, loads through `GetChannelsUseCase.loadChannels`, adds search/hidden/offline state, and passes 24 focused tests. The full Android unit suite passed on the clean combined tree.
+- 2026-12-21: Wave 4 was contained and green; no separate security or quality review was dispatched. Gate 3 covers the complete branch diff.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint was required before each wave; on 2026-12-21 the user replaced that with "Keep going until you have a PR" for the remaining waves.
 
@@ -70,9 +72,9 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - Non-blocking notes left out of scope: stale SPEC-012 technical-constraint wording and optional parsing of disabled semantics in the harness ADB helper.
 
 ## Verification
-- **Last gate result**: PASS — Wave 3 Android unit suite (289 tests, 0 failures); security and quality reviews complete.
+- **Last gate result**: PASS — Wave 4 combined Android unit suite (BUILD SUCCESSFUL); T005 focused suite 24/24.
 - **Failure classification**: none.
-- **Linked reports**: `.specify/features/challenge-ledger.md`; T004/T006 focused suites passed; clean full Android unit suite passed (289 tests/0 failures); quality recheck confirmed all three fixes; security recheck found no material findings; debug specialist classified the earlier red run as a leaked sign-out coroutine from the uncommitted T006 state, fixed by af768dc.
+- **Linked reports**: `.specify/features/challenge-ledger.md`; Wave 4 T005 focused `ChannelListViewModelTest` 24/24 and combined full Android unit suite passed; Wave 3 evidence remains linked above.
 
 ## Budget
 - **Token limit**: 250,000 input tokens per wave
@@ -82,4 +84,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-Dispatch T005 to one engineer; after commit, run focused ChannelListViewModel tests and checkpoint before Wave 5.
+Dispatch T007 (channel list UI) to one engineer, then continue T008, T009, T010, the full local harness with untracked screen screenshots, Gate 3, and the PR.

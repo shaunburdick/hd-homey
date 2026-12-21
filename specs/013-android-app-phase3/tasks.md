@@ -81,7 +81,7 @@ should be verified before moving on.
   and preferences-failure-preserves-snapshot tests fail without these changes.  
   **Dependencies**: T002, T003
 
-- [ ] **T005 — Extend ChannelListUiState and ChannelListViewModel** (FR-026, FR-027, FR-047; AC-002, AC-003, AC-004)  
+- [x] **T005 — Extend ChannelListUiState and ChannelListViewModel** (FR-026, FR-027, FR-047; AC-002, AC-003, AC-004)  
   **Files**: `ui/channels/ChannelListUiState.kt`, `ui/channels/ChannelListViewModel.kt`,
   `test/.../ChannelListViewModelTest.kt`  
   **Description**: Add `isOffline`, `searchQuery`, and `showHidden` to `Success`. Use the
