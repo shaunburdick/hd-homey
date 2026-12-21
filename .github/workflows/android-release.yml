@@ -170,6 +170,9 @@ jobs:
 
             - name: Install Android TV image and create AVD
               run: |
+                  # The runner user is not in the kvm group, and the x86_64
+                  # TV image refuses to boot without /dev/kvm access.
+                  sudo chmod a+rw /dev/kvm
                   SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
                   AVDMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
                   "$SDKMANAGER" --licenses >/dev/null < <(yes)
@@ -238,6 +241,9 @@ jobs:
 
             - name: Install Android TV image and create AVD
               run: |
+                  # The runner user is not in the kvm group, and the x86_64
+                  # TV image refuses to boot without /dev/kvm access.
+                  sudo chmod a+rw /dev/kvm
                   SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
                   AVDMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
                   "$SDKMANAGER" --licenses >/dev/null < <(yes)
