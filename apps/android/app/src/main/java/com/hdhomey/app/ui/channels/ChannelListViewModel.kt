@@ -2,9 +2,12 @@ package com.hdhomey.app.ui.channels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hdhomey.app.api.models.ChannelPreferenceUpdateResponse
+import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.data.provider.CurrentServerProvider
-import com.hdhomey.app.data.repository.ChannelRepository
+import com.hdhomey.app.data.repository.ChannelCacheRepository
 import com.hdhomey.app.domain.model.ChannelWithMetadata
+import com.hdhomey.app.domain.usecase.ChannelsResult
 import com.hdhomey.app.domain.usecase.GetChannelsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,13 +29,13 @@ import javax.inject.Inject
  * [AppPreferences] directly, avoiding blocking reads on the API hot path.
  *
  * @property getChannelsUseCase Use case that returns channels with preference metadata.
- * @property channelRepository Repository used to resolve tuner IDs when none is specified.
+ * @property channelCacheRepository Repository used to rewrite the cached snapshot after writes.
  * @property currentServerProvider In-memory holder for the currently active server.
  */
 @HiltViewModel
 class ChannelListViewModel @Inject constructor(
     private val getChannelsUseCase: GetChannelsUseCase,
-    private val channelRepository: ChannelRepository,
+    private val channelCacheRepository: ChannelCacheRepository,
     private val currentServerProvider: CurrentServerProvider
 ) : ViewModel() {
 
@@ -48,17 +51,14 @@ class ChannelListViewModel @Inject constructor(
     val uiState: StateFlow<ChannelListUiState> = _uiState.asStateFlow()
 
     init {
-        // Reactively reload channels when the active server changes.
+        // Reactively reset and reload channels when the active server changes.
         // The first emission is skipped because [loadChannels] handles the
         // initial server selection — we only want to react to *subsequent* swaps.
         viewModelScope.launch {
             currentServerProvider.activeServerFlow
                 .drop(1) // Skip initial emission (handled by loadChannels)
-                .collect { server ->
-                    if (server != null && _uiState.value is ChannelListUiState.Success) {
-                        // Server changed — reload channels, tuner selection resets
-                        loadChannels()
-                    }
+                .collect {
+                    loadChannels()
                 }
         }
     }
@@ -66,15 +66,15 @@ class ChannelListViewModel @Inject constructor(
     /** Tuner ID used by the most recent [loadChannels] call; used to support [retryLoad]. */
     private var activeTunerId: Int = -1
 
-    /** Display name for the active tuner; populated after a successful load. */
-    private var tunerName: String = ""
+    /** Incremented on each load so in-flight mutation results from an old scope are ignored. */
+    private var loadGeneration: Long = 0L
 
     /**
      * Load the channel list for the specified tuner.
      *
      * Transitions the state to [ChannelListUiState.Loading] immediately,
      * then to [ChannelListUiState.Success] or [ChannelListUiState.Empty] on success,
-     * or [ChannelListUiState.Error] if an exception is thrown.
+     * or [ChannelListUiState.Error] if the load fails.
      *
      * Called when the fragment starts or when retrying after an error.
      *
@@ -82,83 +82,66 @@ class ChannelListViewModel @Inject constructor(
      */
     fun loadChannels(tunerId: Int) {
         activeTunerId = tunerId
-        _uiState.value = ChannelListUiState.Loading
-
-        viewModelScope.launch {
-            try {
-                val server = currentServerProvider.getActiveServer()
-                if (server == null) {
-                    _uiState.value = ChannelListUiState.Error(
-                        message = "No server selected. Please select a server first."
-                    )
-                    return@launch
-                }
-
-                val channels = getChannelsUseCase(server, tunerId)
-
-                // Resolve the human-readable tuner name by finding the matching entry
-                // in the tuner list. If the tuner is not found (e.g. deleted between
-                // calls) we fall back to the synthesised "Tuner N" label so the
-                // toolbar always displays something meaningful.
-                val tuners = channelRepository.getTuners(server)
-                tunerName = tuners.firstOrNull { it.first == tunerId }?.second
-                    ?: "Tuner $tunerId"
-
-                val sortedChannels = sortChannels(channels)
-
-                _uiState.value = if (sortedChannels.isEmpty()) {
-                    ChannelListUiState.Empty
-                } else {
-                    ChannelListUiState.Success(
-                        channels = sortedChannels,
-                        tunerName = tunerName
-                    )
-                }
-            } catch (e: Exception) {
-                _uiState.value = ChannelListUiState.Error(
-                    message = e.message ?: "Failed to load channels"
-                )
-            }
-        }
+        requestLoad(tunerId)
     }
 
     /**
      * Load channels by auto-detecting the first available tuner.
      *
-     * Fetches the list of tuners from the repository and uses the first one.
-     * Falls back to [ChannelListUiState.Error] if no tuners are available.
-     * Used when the fragment was opened without a specific tuner ID (e.g., from
-     * the server list rather than a tuner-specific entry point).
+     * Uses the use case's tuner discovery, which falls back to the newest
+     * cached snapshot when the server is unreachable. Used when the fragment
+     * was opened without a specific tuner ID (e.g., from the server list
+     * rather than a tuner-specific entry point).
      */
     fun loadChannels() {
+        activeTunerId = -1
+        requestLoad(null)
+    }
+
+    private fun requestLoad(tunerId: Int?) {
+        val generation = ++loadGeneration
         _uiState.value = ChannelListUiState.Loading
 
         viewModelScope.launch {
-            try {
-                val server = currentServerProvider.getActiveServer()
-                if (server == null) {
-                    _uiState.value = ChannelListUiState.Error(
-                        message = "No server selected. Please select a server first.",
-                        isRetryable = true
-                    )
-                    return@launch
-                }
-
-                val tuners = channelRepository.getTuners(server)
-                val firstTuner = tuners.firstOrNull()
-                if (firstTuner == null) {
-                    _uiState.value = ChannelListUiState.Error(
-                        message = "No tuners available. Add an HDHomeRun device first.",
-                        isRetryable = true
-                    )
-                    return@launch
-                }
-                loadChannels(firstTuner.first)
-            } catch (e: Exception) {
+            val server = currentServerProvider.getActiveServer()
+            if (server == null) {
                 _uiState.value = ChannelListUiState.Error(
-                    message = e.message ?: "Failed to discover tuners"
+                    message = "No server selected. Please select a server first."
+                )
+                return@launch
+            }
+
+            val result = getChannelsUseCase.loadChannels(server, tunerId)
+            if (generation != loadGeneration) return@launch
+
+            when (result) {
+                is ChannelsResult.Success -> applyLoadSuccess(result, tunerId)
+                is ChannelsResult.Error -> _uiState.value = ChannelListUiState.Error(
+                    message = result.message.ifBlank { "Failed to load channels" }
                 )
             }
+        }
+    }
+
+    private fun applyLoadSuccess(result: ChannelsResult.Success, requestedTunerId: Int?) {
+        val scopedChannels = if (requestedTunerId != null) {
+            result.channels.filter { it.channel.tunerId == requestedTunerId }
+        } else {
+            result.channels
+        }
+        activeTunerId = requestedTunerId
+            ?: scopedChannels.firstOrNull()?.channel?.tunerId
+            ?: activeTunerId
+        val sortedChannels = sortChannels(scopedChannels)
+
+        _uiState.value = if (sortedChannels.isEmpty()) {
+            ChannelListUiState.Empty
+        } else {
+            ChannelListUiState.Success(
+                channels = sortedChannels,
+                tunerName = result.tunerName,
+                isOffline = result.isOffline
+            )
         }
     }
 
@@ -175,44 +158,141 @@ class ChannelListViewModel @Inject constructor(
     }
 
     /**
+     * Update the current-tuner search query.
+     *
+     * @param query Search text matched case-insensitively on channel number or name.
+     */
+    fun setSearchQuery(query: String) {
+        val current = _uiState.value as? ChannelListUiState.Success ?: return
+        _uiState.value = current.copy(searchQuery = query)
+    }
+
+    /** Toggle whether hidden channels are revealed at the bottom of the list. */
+    fun toggleShowHidden() {
+        val current = _uiState.value as? ChannelListUiState.Success ?: return
+        _uiState.value = current.copy(showHidden = !current.showHidden)
+    }
+
+    /**
      * Optimistically toggle a channel's favorite state and persist it to the server.
      *
-     * The list is re-sorted immediately (favorites first) and reverted if the
-     * server update fails.
+     * Favoriting clears hidden; unfavoriting preserves hidden. The list is
+     * re-sorted immediately and reverted if the server update fails.
      *
      * @param channelId ID of the channel whose favorite state to toggle.
      */
     fun toggleFavorite(channelId: Int) {
+        mutateChannel(
+            channelId = channelId,
+            optimistic = { channel ->
+                val newFavorite = !channel.isFavorite
+                channel.copy(
+                    isFavorite = newFavorite,
+                    isHidden = if (newFavorite) false else channel.isHidden
+                )
+            },
+            write = { server, channel ->
+                getChannelsUseCase.setFavorite(server, channelId, !channel.isFavorite)
+            }
+        )
+    }
+
+    /**
+     * Optimistically hide a channel and persist it to the server.
+     *
+     * Hiding clears the favorite flag (latest action wins) and is reverted if
+     * the server update fails.
+     *
+     * @param channelId ID of the channel to hide.
+     */
+    fun hideChannel(channelId: Int) {
+        mutateChannel(
+            channelId = channelId,
+            optimistic = { it.copy(isHidden = true, isFavorite = false) },
+            write = { server, _ ->
+                getChannelsUseCase.setHidden(server, channelId, true)
+            }
+        )
+    }
+
+    /**
+     * Optimistically unhide a channel and persist it to the server.
+     *
+     * @param channelId ID of the channel to reveal in the visible list.
+     */
+    fun unhideChannel(channelId: Int) {
+        mutateChannel(
+            channelId = channelId,
+            optimistic = { it.copy(isHidden = false) },
+            write = { server, _ ->
+                getChannelsUseCase.setHidden(server, channelId, false)
+            }
+        )
+    }
+
+    private fun mutateChannel(
+        channelId: Int,
+        optimistic: (ChannelWithMetadata) -> ChannelWithMetadata,
+        write: suspend (Server, ChannelWithMetadata) -> ChannelPreferenceUpdateResponse
+    ) {
         val current = _uiState.value as? ChannelListUiState.Success ?: return
+        if (current.isOffline) return
         val target = current.channels.firstOrNull { it.channel.id == channelId } ?: return
-        val newValue = !target.isFavorite
+        val generation = loadGeneration
 
         _uiState.value = current.copy(
             channels = sortChannels(current.channels.map {
-                if (it.channel.id == channelId) it.copy(isFavorite = newValue) else it
+                if (it.channel.id == channelId) optimistic(target) else it
             })
         )
 
         viewModelScope.launch {
+            val server = currentServerProvider.getActiveServer()
+            if (server == null) {
+                if (generation == loadGeneration) rollback(target)
+                return@launch
+            }
             try {
-                val server = currentServerProvider.getActiveServer()
-                    ?: throw IllegalStateException("No server selected. Please select a server first.")
-                getChannelsUseCase.setFavorite(server, channelId, newValue)
+                val response = write(server, target)
+                if (generation == loadGeneration) {
+                    reconcile(server, response, target.channel.tunerId)
+                }
             } catch (_: Exception) {
-                val state = _uiState.value as? ChannelListUiState.Success ?: return@launch
-                _uiState.value = state.copy(
-                    channels = sortChannels(state.channels.map {
-                        if (it.channel.id == channelId) it.copy(isFavorite = !newValue) else it
-                    })
-                )
+                if (generation == loadGeneration) rollback(target)
             }
         }
+    }
+
+    private suspend fun reconcile(
+        server: Server,
+        response: ChannelPreferenceUpdateResponse,
+        tunerId: Int
+    ) {
+        val state = _uiState.value as? ChannelListUiState.Success ?: return
+        val channels = sortChannels(state.channels.map {
+            if (it.channel.id == response.channelId) {
+                it.copy(isFavorite = response.isFavorite, isHidden = response.isHidden)
+            } else {
+                it
+            }
+        })
+        _uiState.value = state.copy(channels = channels)
+        channelCacheRepository.saveSnapshot(server, tunerId, state.tunerName, channels)
+    }
+
+    private fun rollback(original: ChannelWithMetadata) {
+        val state = _uiState.value as? ChannelListUiState.Success ?: return
+        _uiState.value = state.copy(
+            channels = sortChannels(state.channels.map {
+                if (it.channel.id == original.channel.id) original else it
+            })
+        )
     }
 
     private fun sortChannels(channels: List<ChannelWithMetadata>): List<ChannelWithMetadata> =
         channels.sortedWith(
             compareByDescending<ChannelWithMetadata> { it.isFavorite }
-                .thenBy { it.channel.number.toDoubleOrNull() ?: 999.0 }
+                .thenBy { it.channel.sortKey }
         )
 
     /**
