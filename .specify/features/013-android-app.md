@@ -264,7 +264,7 @@ Phase 0 reorganized the repository into a monorepo (`apps/web/`, `apps/android/`
 - **FR-006**: App MUST support QR code pairing (TV shows QR, user scans with phone)
 - **FR-007**: App MUST support device code pairing (TV shows 6-char code, user enters on web)
 - **FR-008**: App MUST support username/password authentication as fallback
-- **FR-009**: App MUST store JWT session tokens securely using Android Keystore, and MUST provide an account screen opened from the channel list toolbar that shows the current server and signed-in user; its Sign out action MUST clear the stored session and return the app to setup/sign-in
+- **FR-009**: App MUST store JWT session tokens securely using Android Keystore, and MUST provide an account screen opened from the channel list toolbar that shows the current server and signed-in user; its Sign out action MUST clear the active server's stored authentication and return the app to setup/sign-in
 - **FR-010**: App MUST auto-refresh expired sessions when possible
 
 #### Server Discovery
@@ -289,21 +289,19 @@ Phase 0 reorganized the repository into a monorepo (`apps/web/`, `apps/android/`
 
 #### Features (from Web UI)
 - **FR-025**: App SHOULD display channel favorites (starred channels) at top of list
-- **FR-026**: App MUST let a user hide a channel in the channel list, and MUST let a user reveal hidden channels and unhide them; hidden state MUST persist through the existing channel preferences API
+- **FR-026**: App MUST let a user hide a channel in the channel list, and MUST let a user reveal hidden channels and unhide them; hidden state MUST persist per user across app restarts and match the state stored by the web app. The server channel-preferences API owned by SPEC-012 MUST accept hidden-state updates using SPEC-012's favorite/hidden transition rules, and extending that API to do so is in scope
 - **FR-027**: App MUST provide channel search that filters the channel list of the tuner currently shown, matching channel number and name, and MUST NOT include channels from other tuners
 - **FR-028**: App SHOULD organize channels by tuner with expand/collapse sections
 
 #### Phase 3 Deferred Capabilities
-- **FR-046**: App MUST display a channel logo on each channel card when the server supplies one for the channel, and MUST display a placeholder otherwise
-- **FR-047**: When the server is unreachable, App MUST show the last successfully loaded channel list for the tuner with a clear offline notice; while offline, favorites and hide MUST be read-only
+- **FR-047**: When the server is unreachable, App MUST show the last successfully loaded channel list for the tuner with a clear offline notice; while offline, favorites and hide MUST be read-only. The cached channel list and preference snapshot MUST be scoped per server and per signed-in user; Sign out MUST clear them, and switching servers MUST show only the selected server's cache
 
 ### Acceptance Criteria (Phase 3)
 
-- **AC-001 (FR-046 — channel logos)**: A channel whose server payload includes a logo renders that logo on its channel card; a channel whose payload has no logo renders the placeholder. Verify with `cd apps/android && ./gradlew testDebugUnitTest --tests "com.hdhomey.app.ui.channels.ChannelListScreenTest"` — passes.
-- **AC-002 (FR-009 — account and sign out)**: From the channel list toolbar, opening the account screen displays the current server and the signed-in user; tapping Sign out clears the stored session and returns the app to setup/sign-in. Verify with `cd apps/android && ./gradlew testDebugUnitTest --tests "com.hdhomey.app.ui.channels.ChannelListScreenTest" --tests "com.hdhomey.app.data.repository.TokenRepositoryTest"` — passes.
-- **AC-003 (FR-026 — hide and unhide)**: Hiding a channel removes it from the visible channel list; revealing hidden channels shows it; unhiding returns it to the visible list; hidden state persists through the channel preferences API. Verify with `cd apps/android && ./gradlew testDebugUnitTest --tests "com.hdhomey.app.ui.channels.ChannelListViewModelTest" --tests "com.hdhomey.app.data.repository.PreferencesRepositoryTest"` — passes.
-- **AC-004 (FR-027 — channel search)**: Typing a channel number or name filters the list to matching channels from the tuner currently shown only; a matching channel on another tuner does not appear; clearing the query restores the current tuner's list. Verify with `cd apps/android && ./gradlew testDebugUnitTest --tests "com.hdhomey.app.ui.channels.ChannelListViewModelTest" --tests "com.hdhomey.app.ui.channels.ChannelListScreenTest"` — passes.
-- **AC-005 (FR-047 — offline channel cache)**: After a successful load for a tuner, making the server unreachable and reloading shows the last loaded channels for that tuner with an offline notice; favorite and hide/unhide controls are read-only and no preference write is sent. Verify with `cd apps/android && ./gradlew testDebugUnitTest --tests "com.hdhomey.app.ui.channels.ChannelListViewModelTest" --tests "com.hdhomey.app.ui.channels.ChannelListScreenTest"` — passes.
+- **AC-001 (FR-009 — account and sign out)**: From the channel list toolbar, opening the account screen displays the current server and the signed-in user; tapping Sign out clears the active server's stored authentication (JWT, username, and role) and returns the app to setup/sign-in.
+- **AC-002 (FR-026 — hide and unhide)**: Hiding a channel removes it from the visible channel list; revealing hidden channels shows it; unhiding returns it to the visible list; hidden state persists per user across app restarts and matches the hidden state stored by the web app through the channel-preferences API.
+- **AC-003 (FR-027 — channel search)**: Typing a channel number or name filters the list to matching channels from the tuner currently shown only; a matching channel on another tuner does not appear; clearing the query restores the current tuner's list.
+- **AC-004 (FR-047 — offline channel cache)**: After a successful load for a tuner, making the server unreachable and reloading shows the last loaded channels for that tuner with an offline notice; favorite and hide/unhide controls are read-only and no preference write is sent. An offline reload after Sign out, or after switching to another server with no cache, shows neither the previous server's list nor the previous user's favorite/hidden marks; Sign out clears the cached channel list and preference snapshot.
 
 ### Non-Functional Requirements
 
@@ -631,17 +629,9 @@ Explicitly list what this feature does NOT include:
 - ❌ **Android Auto** - Watching TV while driving is unsafe
 
 ### Not Doing (Phase 3 Deferred Capabilities)
-These exclusions apply to the Phase 3 capabilities above; existing requirements elsewhere in this spec are unchanged.
-- ❌ Picture-in-picture (PiP)
-- ❌ Program guide (EPG)
-- ❌ Token refresh
-- ❌ Channel pre-buffering
 - ❌ Offline write queue or sync
 - ❌ Search across tuners
 - ❌ Cross-tuner channel grouping
-- ❌ Channel logo sources beyond HDHomeRun
-- ❌ Recording/DVR
-- ❌ Analytics
 
 ## Architecture Overview
 

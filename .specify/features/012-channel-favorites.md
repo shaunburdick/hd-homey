@@ -3,7 +3,8 @@
 **Feature Branch**: `012-channel-favorites`  
 **Created**: 2025-12-02  
 **Status**: Complete  
-**Version**: 1.0  
+**Last Updated**: 2026-12-20  
+**Version**: 1.2  
 **Completed**: 2025-12-02
 
 ## Overview
@@ -45,6 +46,7 @@ As a user, I want to hide channels I never watch so that I can focus on content 
 3. **Given** a channel is hidden, **When** I click the X icon again (in hidden section), **Then** the channel is un-hidden and returns to the regular channels section
 4. **Given** I hide a channel, **When** I refresh the page, **Then** the channel remains hidden
 5. **Given** a channel is favorited, **When** I click the hide icon, **Then** the channel is automatically un-favorited and moved to the "Hidden Channels" section
+6. **Given** an authenticated client uses the channel-preferences API, **When** it hides a favorited channel, **Then** the channel is automatically un-favorited and hidden; **When** it favorites a hidden channel, **Then** the channel is automatically un-hidden and favorited; **When** it unhides a hidden channel, **Then** the channel is no longer hidden; and the resulting state is returned when preferences are read back through the API
 
 ---
 
@@ -137,6 +139,7 @@ As a user, I want visual feedback when I favorite or hide channels so that I und
 - **FR-012**: System MUST provide X icon for hiding (always enabled - automatically handles un-favoriting if needed)
 - **FR-013**: System MUST update UI optimistically (immediate feedback) with server-side persistence
 - **FR-014**: System MUST provide ARIA labels and keyboard navigation for accessibility
+- **FR-015**: System MUST accept hidden-state updates (hide and unhide) through the channel-preferences API and persist them per user, applying the favorite/hidden transition rules in FR-002a, FR-002b, and FR-003
 
 ### Non-Functional Requirements
 
@@ -213,7 +216,7 @@ Explicitly list what this feature does NOT include:
 - Must use existing design system components (Button, Card, Section)
 - Must work with existing channel data structure (no schema changes to channels table)
 - Must use React Server Components where possible, Client Components only for interactivity
-- Must use Server Actions for mutations (no direct API routes)
+- Must use the existing channel-preferences API for preference mutations
 - Must maintain current performance (<2s page load)
 - Must work on Edge Runtime (localStorage is client-side only)
 - Icon buttons must be <2KB SVG or use existing icon library
@@ -281,4 +284,4 @@ This feature requires:
 
 ---
 
-**Version**: 1.1 | **Created**: 2025-12-02 | **Last Updated**: 2025-12-02 | **Status**: Clarified - Ready for Planning
+**Version**: 1.2 | **Created**: 2025-12-02 | **Last Updated**: 2026-12-20 | **Status**: Clarified - Ready for Planning
