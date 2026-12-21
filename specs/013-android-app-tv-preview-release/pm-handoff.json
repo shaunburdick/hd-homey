@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 4/5 — Gate 2 revision (pass 2)",
+  "phase": "Phase 4/5 — Gate 2 second and final pass",
   "feature": "Android TV validation and preview distribution",
   "branch": "android-testing-publishing",
   "wave": 0,
@@ -14,15 +14,13 @@
     "Spec-driven-planner revised the amendment in 67a4389; Gate 1 second and final pass passed in b1e21f7 with all three criteria supported and the cut list applied.",
     "Product owner approved the amended existing Android app spec in chat via the approval card; Gate 1 pass recorded in pm-handoff commit 2d4985e.",
     "Modern-architect-engineer produced plan.md (343 lines) and tasks.md (T001–T011, 212 lines) in one handoff, committed as 6c9377f; no implementation or supporting artifacts were created.",
-    "Gate 2 pass 1 returned HOLD in specs/013-android-app-tv-preview-release/challenge-ledger.md: TV Remote input and state coverage gaps, publication could precede validation, and two cut-list candidates; findings were routed to modern-architect-engineer."
+    "Gate 2 pass 1 returned HOLD in specs/013-android-app-tv-preview-release/challenge-ledger.md: TV Remote input and state coverage gaps, publication could precede validation, and two cut-list candidates; findings were routed to modern-architect-engineer.",
+    "Modern-architect-engineer revised plan.md (407 lines) and tasks.md (T001–T012, 276 lines) in 789a76d: on-screen keyboard and all applicable states are TV Remote-only, publication gates on validation and assistant review, and both cut-list items were removed."
   ],
   "in_progress": [
-    "Modern-architect-engineer is revising plan.md and tasks.md for Gate 2 pass 2."
+    "Gate 2 pass 2 (final pass) spec-challenger review of plan.md and tasks.md is underway."
   ],
-  "blocked": [
-    "Gate 2 HOLD: plan allows injected text instead of TV Remote operation of the on-screen keyboard and leaves some states screenshot-only.",
-    "Gate 2 HOLD: public publication could precede AC-005/AC-006 checks and must gate on a TV Remote-only run of the signed candidate APK."
-  ],
+  "blocked": [],
   "decisions": [
     "Spec contract change: public installable preview distribution is a new consumer-facing capability and belongs in the existing Android app spec; update in place rather than create a new feature spec.",
     "TV Remote testing covers all user-facing flows: pairing/connection, server list, channel browsing and controls, account/sign-out, and playback, including relevant loading, empty, error, and offline states.",
@@ -46,9 +44,10 @@
     "specs/013-android-app-tv-preview-release/challenge-ledger.md",
     "specs/013-android-app-tv-preview-release/plan.md",
     "specs/013-android-app-tv-preview-release/tasks.md",
-    "plan/tasks commit: 6c9377f"
+    "plan/tasks commit: 6c9377f",
+    "plan/tasks revision commit: 789a76d"
   ],
-  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. User approved the spec amendment via chat card after Gate 1. Plan/tasks draft committed in 6c9377f; `git diff --check` passed. Gate 2 pass 1: HOLD (reviewer did not run implementation, harness, screenshot, or release verification).",
+  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. User approved the spec amendment via chat card after Gate 1. Plan/tasks draft committed in 6c9377f; Gate 2 pass 1 HOLD. Revision committed in 789a76d; Gate 2 pass 2 underway. No implementation, harness, screenshot, or release verification has run for these tasks.",
   "budget": "unknown",
-  "next_action": "When modern-architect-engineer returns the revised plan/tasks, dispatch spec-challenger for Gate 2 pass 2; if refused, present open findings and stop notice to the user for approval. On PASS, ask for user approval of plan/tasks and user checkpoint before further dispatch (hop cap reached after Gate 2)."
+  "next_action": "Receive Gate 2 pass 2 verdict; if HOLD, present the open findings and ledger stop notice to the user for approval because the two-pass cap is exhausted. If PASS, present plan/tasks for user approval; hop cap is reached after Gate 2, so take a user checkpoint before any further dispatch."
 }
