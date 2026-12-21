@@ -29,7 +29,8 @@
     "T005 should consume GetChannelsUseCase.loadChannels(server, tunerId): ChannelsResult.",
     "Quality-review fixes: 56df23f shortened PreferencesRepository KDoc; af768dc dispatches sign-out repository clears on IO and makes the account tests deterministic.",
     "A full suite run during uncommitted T006 remediation initially failed; after af768dc, a clean test run passed all 289 tests. Debug review traced the transient uncaught-exception failure to the unawaited sign-out coroutine.",
-    "User confirmed Wave 4 T005; task depends on completed T004 and must use GetChannelsUseCase.loadChannels(server, tunerId): ChannelsResult."
+    "User confirmed Wave 4 T005; task depends on completed T004 and must use GetChannelsUseCase.loadChannels(server, tunerId): ChannelsResult.",
+    "On 2026-12-21 the user asked to keep going until a PR exists; remaining waves proceed without per-wave user checkpoints while keeping verification, reviews, and the opening of the PR as the final gate."
   ],
   "evidence": [
     ".specify/features/013-android-app.md",
@@ -52,5 +53,5 @@
   ],
   "verification": "Wave 3 focused repository/use-case/account tests passed. A clean full Android unit-test run passed 289 tests with 0 failures. Quality recheck confirmed all three findings fixed; security recheck found no material findings. Debug specialist traced the earlier test failure to the uncommitted T006 sign-out coroutine continuing past test teardown; af768dc now awaits its event.",
   "budget": "unknown",
-  "next_action": "Commit the Wave 4 start state, run harness state --end, then dispatch T005 to one engineer; do not start dependent T007 until T005 passes focused checks and its wave checkpoint."
+  "next_action": "Wait for T005, verify it, then continue T007, T008, T009, and T010 without per-wave user checkpoints; finish with Gate 3 and open the PR."
 }

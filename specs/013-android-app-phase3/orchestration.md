@@ -51,8 +51,9 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - 2026-12-20: Wave 3 quality and security reviews passed after recheck with no blockers or material security findings.
 - 2026-12-20: One full-suite run while T006 remediation was uncommitted failed in AccountViewModelTest and then reported an UncaughtExceptionsBeforeTest failure in ChannelListViewModelTest. The account test now awaits sign-out completion; debug review tied the latter to the leaked in-flight sign-out coroutine. A clean `cleanTestDebugUnitTest :app:testDebugUnitTest` run passed 289 tests with 0 failures.
 - 2026-12-21: User confirmed Wave 4 T005. T005 owns ChannelListUiState/ViewModel and must use the completed `GetChannelsUseCase.loadChannels(server, tunerId): ChannelsResult` path.
+- 2026-12-21: User asked to keep going until a PR exists. Remaining waves run without per-wave user checkpoints; verification, reviews, and the final PR approval for opening the PR still apply.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
-- 2026-12-20: User checkpoint is required before each subsequent wave; no task starts before confirmation for its wave.
+- 2026-12-20: User checkpoint was required before each wave; on 2026-12-21 the user replaced that with "Keep going until you have a PR" for the remaining waves.
 
 ## Blockers & Escalations
 - None.
