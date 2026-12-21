@@ -1,10 +1,10 @@
 # Orchestration Log: Android Phase 3 Deferred Features
 
 ## Status
-- **Current Wave**: Complete — PR #51 merged as commit 24e63f9
-- **Branch**: android-phase-3
+- **Current Wave**: Complete — PR #51 merged to main
+- **Branch**: android-phase-3 (merged; bookkeeping follow-up on chore/record-android-phase3-merged)
 - **Last Updated**: 2026-12-21
-- **PR**: https://github.com/shaunburdick/hd-homey/pull/51 (merged as `24e63f9`)
+- **PR**: https://github.com/shaunburdick/hd-homey/pull/51 (merged as 24e63f9)
 
 ## Plan Summary
 Implement the approved Android account/sign-out, hidden-channel, current-tuner search, and scoped offline-cache capabilities, including the SPEC-012 preferences API extension. Follow the approved `plan.md` and `tasks.md`; make no changes outside their task scopes and do not push or merge.
@@ -67,6 +67,7 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - 2026-12-21: Gate 3 review remediation committed as e315baf (retry after auto-detect error/Empty fixed; four added KDoc blocks trimmed to the comment cap; unused invoke/getChannelsWithMetadata and six tests removed; three tests added). Recheck confirmed all Gate 3 findings resolved. Full verify on e315baf passed: web 48 files/650 tests; Android 300 unit tests 0 failures + assembleDebug + lintDebug; harness 17/17 steps PASS (run `20261221-012529`); screenshots refreshed from that run.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint was required before each wave; on 2026-12-21 the user replaced that with "Keep going until you have a PR" for the remaining waves.
+- 2026-12-21: User merged PR #51; squash merge commit 24e63f9 is on main. Spec 013 status line updated to name the merge commit in the closing pass.
 
 ## Blockers & Escalations
 - None.
@@ -96,4 +97,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-PR #51 merged as commit `24e63f9`. Local review screenshots remain untracked at apps/android/build/android-harness/pr-screens/.
+Delivery closed. PR #51 was merged to main as 24e63f9; spec 013 status now records the merge. Merging is the user's decision and has occurred. Local review screenshots remain untracked at apps/android/build/android-harness/pr-screens/.
