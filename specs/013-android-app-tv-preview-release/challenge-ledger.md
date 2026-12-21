@@ -34,3 +34,22 @@ The FRs, ACs, and changelog entry each have a distinct specification or history 
 ## Verdict
 
 **HOLD.** The selected GitHub prerelease APK outcome is defended and the three requested outcomes are grounded in the user's verbatim request. AC-005 and AC-006 remain materially ambiguous: the remote-validation coverage cannot be reliably judged, and the screenshot obligation has no defined review boundary or duration. Resolve the two findings before Gate 1 approval. No constitution conflict identified.
+
+## Author revision for second and final Gate 1 pass
+
+### Finding 1 — Addressed in the draft
+
+The product owner defined “all user-facing flows” as pairing/connection, server list, channel browsing and controls, account/sign-out, and playback, including the applicable loading, empty, error, and offline states. “Remote-first” means a TV Remote-only pass over that scope before any touch-driven validation. FR-048 and AC-005 now state this scope and order. The physical input is consistently named “TV Remote” to distinguish it from remote network access.
+
+### Finding 2 — Addressed in the draft
+
+The product owner defined screenshot coverage as every screen and its applicable loading, empty, error, and offline states, repeated for the initial preview candidate and every material UI update. The user explicitly requested the assistant as reviewer. FR-049 and AC-006 now record those boundaries.
+
+### Cut list — Applied
+
+- Removed the duplicate overview “Done when” sentence; AC-005–AC-007 remain the acceptance source.
+- Removed the three redundant User Validation checklist bullets for TV Remote validation, screenshot review, and GitHub prerelease installation; the corresponding acceptance criteria retain each requested outcome.
+
+### Verdict
+
+Draft revised for the second and final Gate 1 pass. The original HOLD remains the prior-pass result; this entry records the author response and does not pre-empt the re-review verdict.

@@ -14,8 +14,6 @@
 
 The HD Homey Android app brings live TV streaming to Android TV devices, phones, and tablets through a universal native application. The app is built with a fully native MVVM architecture: Phase 1 delivered native fragments for server management and device pairing, and Phase 2 adds native channel browsing (RecyclerView), ViewModels for state management, and AndroidX Media3 ExoPlayer for video playback. The app supports multiple authentication methods (QR code, device code, username/password), automatic server discovery, and graceful fallback from MPEG-2 to HLS transcoding based on device capabilities.
 
-**Done when**: TV-mode harness validation uses remote input before touch-based validation, screenshots of every app screen are reviewed, and testers can install the first preview from a versioned GitHub prerelease APK.
-
 **NOTE**: Phase 0 (Repository Reorganization) is ✅ COMPLETE. The monorepo structure (`apps/web/`, `apps/android/`, `apps/docs/`) is live on `main`.
 
 ## Current Status (December 14, 2025)
@@ -302,8 +300,8 @@ Phase 0 reorganized the repository into a monorepo (`apps/web/`, `apps/android/`
 - **FR-047**: When the server is unreachable, App MUST show the last successfully loaded channel list for the tuner with a clear offline notice; while offline, favorites and hide MUST be read-only. The cached channel list and preference snapshot MUST be scoped per server and per signed-in user; Sign out MUST clear them, and switching servers MUST show only the selected server's cache
 
 #### TV Validation, Visual Review, and Preview Distribution
-- **FR-048**: The local Android testing harness MUST support viewing the app in Android TV mode and validating its supported interactions with remote input before touch-based validation.
-- **FR-049**: Screenshots MUST be captured and reviewed for visual correctness for every Android app screen.
+- **FR-048**: The local Android testing harness MUST support viewing the app in Android TV mode and completing a TV Remote-only pass over all user-facing flows before any touch-driven validation.
+- **FR-049**: For the initial preview candidate and every material UI update, screenshots MUST cover every app screen and its applicable loading, empty, error, and offline states; the assistant MUST review them for visual correctness.
 - **FR-050**: The first tester distribution MUST be an installable Android APK published as a versioned GitHub prerelease.
 
 ### Acceptance Criteria (Phase 3)
@@ -315,8 +313,8 @@ Phase 0 reorganized the repository into a monorepo (`apps/web/`, `apps/android/`
 
 ### Acceptance Criteria (TV Preview Release)
 
-- **AC-005 (FR-048 — TV remote validation)**: A local harness run displays the app in Android TV mode and validates supported app interactions with remote input before touch-based validation.
-- **AC-006 (FR-049 — screenshot review)**: Screenshots of every Android app screen are available and have been reviewed for visual correctness.
+- **AC-005 (FR-048 — TV Remote validation)**: A local harness run displays the app in Android TV mode and completes a TV Remote-only pass before any touch-driven validation. The pass covers all user-facing flows: pairing/connection, server list, channel browsing and controls, account/sign-out, and playback; it includes the applicable loading, empty, error, and offline states.
+- **AC-006 (FR-049 — screenshot review)**: For the initial preview candidate and after every material UI update, screenshots cover every app screen and its applicable loading, empty, error, and offline states, and the assistant reviews them for visual correctness.
 - **AC-007 (FR-050 — first tester distribution)**: Testers can download and install the app from a versioned GitHub prerelease APK before Google Play Store publication work begins.
 
 ### Non-Functional Requirements
@@ -587,9 +585,6 @@ player.addListener(object : Player.Listener {
 - [ ] HLS fallback works on devices without MPEG-2
 - [ ] Remote access works over HTTPS
 - [ ] App recovers gracefully from network interruptions
-- [ ] Local harness presents the app in Android TV mode and validates remote input before touch-based validation
-- [ ] Screenshots of every Android app screen are reviewed for visual correctness
-- [ ] Testers can install the first preview from a versioned GitHub prerelease APK
 
 ### Performance Validation
 - [ ] App launches in < 2 seconds (cold start)
