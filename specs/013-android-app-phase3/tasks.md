@@ -22,7 +22,7 @@ should be verified before moving on.
   the hide-of-favorited test fails without the route change.  
   **Dependencies**: none
 
-- [ ] **T002 — Add Android hidden-state request and repository write** (FR-026; AC-002; depends on T001 contract)  
+- [x] **T002 — Add Android hidden-state request and repository write** (FR-026; AC-002; depends on T001 contract)  
   **Files**: `api/models/ChannelPreferenceDto.kt`, `api/HdHomeyApiService.kt`,
   `data/repository/PreferencesRepository.kt`, `data/repository/PreferencesRepositoryTest.kt`  
   **Description**: Add `ChannelHiddenUpdateRequest(channelId, isHidden)` and

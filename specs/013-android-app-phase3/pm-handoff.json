@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 6 — Wave 2 in progress",
+  "phase": "Phase 6 — Wave 2 complete; checkpoint pending",
   "feature": "Android deferred features",
   "branch": "android-phase-3",
   "wave": 2,
@@ -7,21 +7,25 @@
     "User approved the revised Phase 3 spec amendment in chat on 2026-12-20.",
     "Gate 1 passed on the second and final review pass. The reviewer confirmed the four approved capabilities and the SPEC-012 API amendment are represented; channel logos are excluded per the user's decision.",
     "Architect committed plan.md, tasks.md, and data-model.md in 6055eeb; Gate 2 passed on the second and final review pass after revising the offline harness checks, folding load/fallback into GetChannelsUseCase, and addressing the recorded findings.",
-    "User approved the reviewed plan and tasks; no implementation has started.",
+    "User approved the reviewed plan and tasks before implementation began.",
     "Hop count: six planning artifact handoffs (spec draft, Gate 1 review, spec revision, Gate 1 final review, plan/task handoff, Gate 2 review). User checkpoints approved the spec and plan.",
-    "Wave 1 completed: T001 committed as 43f45bd, with its review-comment fix in b48e712; T003 committed as efb7024. Web/API and Android cache changes verified and reviewed."
+    "Wave 1 completed: T001 committed as 43f45bd, with its review-comment fix in b48e712; T003 committed as efb7024. Web/API and Android cache changes verified and reviewed.",
+    "Wave 2 completed: T002 committed as b7ead39. Full Android unit-test acceptance command passed; security and quality reviews completed with no blockers."
   ],
   "in_progress": [
-    "Wave 2: T002 adds the Android hidden-state request and repository write. User confirmed the task; dispatch is the next action."
+    "Wave 2 is complete; request user confirmation before dispatching Wave 3 T004 and T006."
   ],
-  "blocked": [],
+  "blocked": [
+    "Do not dispatch Wave 3 before user confirmation."
+  ],
   "decisions": [
     "Spec contract changes: add account/sign-out, hide/unhide, current-tuner search, and read-only offline cache; extend the channel-preferences contract via SPEC-012. Plan is required because storage and integration decisions remain.",
     "User chose account screen from channel list; offline cached list is read-only for favorite/hide; search is limited to the currently shown tuner.",
     "Offline cache and preference snapshot are per server and signed-in user and cleared on sign out; server switching only uses that server's cache.",
     "User dropped channel logos from this cut.",
     "Model approved for specialist sessions: opencode-go/deepseek-v4.1-flash.",
-    "Hop count: six planning artifact handoffs; the user approved the plan and confirmed Waves 1 and 2. Orchestration requires confirmation before each later wave."
+    "Hop count: six planning artifact handoffs; the user approved the plan and confirmed Waves 1 and 2. Orchestration requires confirmation before each later wave.",
+    "T002 required one compatibility-only test stub update in GetChannelsUseCaseTest.kt because setFavorite now returns ChannelPreferenceUpdateResponse; no T004 behavior was authorized."
   ],
   "evidence": [
     ".specify/features/013-android-app.md",
@@ -34,9 +38,12 @@
     "specs/013-android-app-phase3/orchestration.md",
     "Wave 1 commits: 43f45bd, efb7024, b48e712",
     "Wave 1 verification: web npm test (48 files/650 tests), route tests (10), Android unit tests/build/lint, cache tests (12)",
-    "Wave 1 reviews: security auditor no material findings; code-quality reviewer finding fixed and rechecked"
+    "Wave 1 reviews: security auditor no material findings; code-quality reviewer finding fixed and rechecked",
+    "Wave 2 commit: b7ead39",
+    "Wave 2 verification: `cd apps/android && ANDROID_HOME=/opt/android-sdk ./gradlew :app:testDebugUnitTest --no-daemon` passed via harness verify",
+    "Wave 2 reviews: security auditor no material findings; code-quality reviewer no blockers"
   ],
-  "verification": "Wave 1 focused route tests passed (10/10); full web suite passed (48 files/650 tests); Android full unit tests, assembleDebug, and lintDebug passed; cache repository tests passed (12/12). Security audit found no material findings. Code-quality review finding on an overlong JSDoc was fixed in b48e712 and rechecked successfully.",
+  "verification": "Wave 2 Android unit-test acceptance command passed (BUILD SUCCESSFUL; harness verify records pass). T002 repository tests cover hidden request serialization without a favorite field, cache invalidation, confirmed responses, and server/user cache isolation. Security review found no material findings; code-quality review found no blockers or unnecessary complexity. Wave 1 evidence remains recorded in orchestration.md.",
   "budget": "unknown",
-  "next_action": "Commit the Wave 2 state, run harness state --end, then dispatch T002 to one engineer; do not start dependent tasks until T002 passes its focused checks."
+  "next_action": "Commit the Wave 2 completion state and T002 checkbox, run harness state --end, then ask the user to confirm Wave 3 T004 and T006 before dispatch."
 }

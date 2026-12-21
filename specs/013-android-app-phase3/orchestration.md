@@ -1,7 +1,7 @@
 # Orchestration Log: Android Phase 3 Deferred Features
 
 ## Status
-- **Current Wave**: 2 — confirmed; dispatch pending
+- **Current Wave**: 2 — complete; awaiting user checkpoint
 - **Branch**: android-phase-3
 - **Last Updated**: 2026-12-20
 
@@ -14,10 +14,10 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - T001 — Extend channel-preferences POST route for hidden-state updates — ✅ done (43f45bd; comment cleanup b48e712)
 - T003 — Add scoped offline channel cache storage — ✅ done (efb7024)
 
-### Wave 2 — Android hidden-state request and repository write — 🔄 In Progress
-- T002 — Add Android hidden-state request and repository write — 🔄 in progress
+### Wave 2 — Android hidden-state request and repository write — ✅ Complete
+- T002 — Add Android hidden-state request and repository write — ✅ done (b7ead39)
 
-### Wave 3 — Offline loading and account/sign-out foundations — ⏳ Pending
+### Wave 3 — Offline loading and account/sign-out foundations — ⏳ Pending user confirmation
 - T004 — Fold unreachable classification and snapshot fallback into GetChannelsUseCase
 - T006 — Add account screen, sign-out clearing, and navigation
 
@@ -42,11 +42,14 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - 2026-12-20: T001 extended the authenticated channel-preferences POST route for hidden-state writes; T003 added a per-server/per-user cache. Existing favorite requests and GET behavior remain intact.
 - 2026-12-20: Security audit found no material findings. Code-quality review found one overlong POST JSDoc; it was trimmed in b48e712 and passed re-review.
 - 2026-12-20: User confirmed Wave 2 T002.
+- 2026-12-20: T002 committed as b7ead39. It adds the Android hidden-state request/repository write, makes favorite/hidden writes return the server-confirmed response, and scopes the in-memory preference cache by server ID, username, and tuner ID.
+- 2026-12-20: Authorized one compatibility-only update to the `GetChannelsUseCaseTest` setFavorite stub because the return type changed; no T004 behavior was added.
+- 2026-12-20: T002 acceptance command passed. Security review found no material findings; code-quality review found no blockers or unnecessary complexity.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint is required before each subsequent wave; no task starts before confirmation for its wave.
 
 ## Blockers & Escalations
-- None.
+- Wave 3 dispatch is waiting for user confirmation.
 
 ## New Tasks Discovered
 - None.
@@ -57,9 +60,9 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - Non-blocking notes left out of scope: stale SPEC-012 technical-constraint wording and optional parsing of disabled semantics in the harness ADB helper.
 
 ## Verification
-- **Last gate result**: PASS — Wave 1 focused/integration checks and security/quality review.
+- **Last gate result**: PASS — T002 Android unit-test acceptance command; security and quality reviews complete.
 - **Failure classification**: none.
-- **Linked reports**: `.specify/features/challenge-ledger.md`; T001 10 route tests and full web suite (48 files, 650 tests); T003 12 cache tests and full Android unit/build/lint run; security audit (no material findings); code-quality re-review (comment cap satisfied).
+- **Linked reports**: `.specify/features/challenge-ledger.md`; T002 full Android unit suite via `harness verify` (BUILD SUCCESSFUL); security audit (no material findings); code-quality review (no blockers); T001/T003 evidence remains linked in prior wave.
 
 ## Budget
 - **Token limit**: 250,000 input tokens per wave
@@ -69,4 +72,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-Dispatch T002 to one engineer; after commit, verify focused Android repository tests and checkpoint before Wave 3.
+Ask the user to confirm Wave 3 T004 and T006 in parallel; after confirmation dispatch with separate file ownership, then run focused integration verification before the next checkpoint.
