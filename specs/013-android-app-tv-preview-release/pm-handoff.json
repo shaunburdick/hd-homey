@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 2 — Gate 1 revision (pass 2)",
+  "phase": "Phase 2 — Gate 1 passed; awaiting user approval",
   "feature": "Android TV validation and preview distribution",
   "branch": "android-testing-publishing",
   "wave": 0,
@@ -10,10 +10,11 @@
     "User selected a versioned GitHub prerelease APK as the first tester distribution channel.",
     "Spec-driven-planner drafted FR-048–FR-050 and AC-005–AC-007, updated the Phase 3 status to merged at 24e63f9, and committed as 170ca84.",
     "Gate 1 first pass returned HOLD in specs/013-android-app-tv-preview-release/challenge-ledger.md; findings and cut list were routed to the planner.",
-    "Product owner answered the Gate 1 scope questions and corrected terminology: say TV Remote or TV Remotes for physical remotes, never unqualified remote."
+    "Product owner answered the Gate 1 scope questions and corrected terminology: say TV Remote or TV Remotes for physical remotes, never unqualified remote.",
+    "Spec-driven-planner revised the amendment in 67a4389; Gate 1 second and final pass passed in b1e21f7 with all three criteria supported and the cut list applied."
   ],
   "in_progress": [
-    "Planner is revising the same spec amendment and changelog; second and final Gate 1 pass follows."
+    "Awaiting product-owner approval of the amended existing Android app spec before planning."
   ],
   "blocked": [],
   "decisions": [
@@ -22,7 +23,7 @@
     "Remote-first means a TV Remote-only pass through the chosen scope before any touch-driven validation.",
     "Screenshot review covers every screen plus applicable loading, empty, error, and offline states, and repeats on every material UI update.",
     "Distribution decision: GitHub prerelease APK, not a temporary Actions artifact.",
-    "Hop count: 3 specialist artifact handoffs in this delivery (spec-driven-planner, Gate 1 spec-challenger, findings routed to spec-driven-planner); this revision of the same artifact adds none.",
+    "Hop count: 2 specialist artifact handoffs in this delivery (spec draft to planner, Gate 1 spec-challenger); the planner revision and challenger re-read add none.",
     "Screenshot reviewer is the assistant, per the user's explicit request."
   ],
   "evidence": [
@@ -38,7 +39,7 @@
     ".github/workflows/release.yml",
     "specs/013-android-app-tv-preview-release/challenge-ledger.md"
   ],
-  "verification": "Spec amendment draft checks passed: git diff --check; updated Phase 3 handoff JSON parsed with python3 -m json.tool. Implementation and full screenshot review have not been run in this delivery.",
+  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. Spec amendment draft checks: git diff --check; Phase 3 handoff JSON parsed with python3 -m json.tool. Implementation and full screenshot review have not been run in this delivery.",
   "budget": "unknown",
-  "next_action": "When the planner returns the revised spec and changelog, dispatch spec-challenger for Gate 1's second and final pass before user approval."
+  "next_action": "Get product-owner approval of the amended existing Android app spec; after approval dispatch modern-architect-engineer for plan and tasks in one handoff, then Gate 2."
 }
