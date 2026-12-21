@@ -1,5 +1,5 @@
 {
-  "phase": "PR updated after CodeQL cleanup",
+  "phase": "Unsigned commit remediation",
   "feature": "Agent-runnable Android app testing",
   "branch": "android-app-phase-2",
   "wave": 0,
@@ -29,13 +29,15 @@
     "Security auditor confirmed POLL_MS is an unused-variable note, not a security issue; engineer removed it in commit 24dfc28.",
     "Gate 3b review of the POLL_MS removal passed with no blockers.",
     "User authorized pushing the reviewed cleanup and chose to leave CodeQL alerts 24/25 unanswered.",
-    "Commit 1741295 was pushed normally; PR #39 now points at 1741295, remains OPEN and MERGEABLE, and is not merged."
+    "Commit 1741295 was pushed normally; PR #39 now points at 1741295, remains OPEN and MERGEABLE, and is not merged.",
+    "GitHub identifies exactly one unsigned PR commit: 16a835df508d89100a74792b4165a26881bc878a (`Upgrade  from Upgrade Assistant`, 2026-06-28); the current PR head is signature-verified.",
+    "User authorized re-signing the unsigned commit, including the descendant-history rewrite and force-push required."
   ],
   "in_progress": [
-    "No implementation work remains; leave CodeQL comments unanswered and await user direction."
+    "Engineer to re-sign the unsigned commit and all descendants while preserving authorship, trees, messages, and merge topology; verify signatures and push the rewritten PR branch using a lease."
   ],
   "blocked": [
-    "Do not reply to CodeQL comments or merge PR #39; user chose to leave comments unanswered and has not authorized merge."
+    "If the signing identity cannot be preserved, merge topology conflicts, remote branch changes, or commit metadata/messages cannot be retained safely, stop and report; do not merge PR #39."
   ],
   "decisions": [
     "User's goal: agent-runnable harness that launches the real Android app on the emulator, drives its screens, and captures screenshots/UI state/logs so the agent can verify it works.",
@@ -55,7 +57,10 @@
     "Hop count exceeded four; user checkpoint obtained for the CI scope correction. Do not add any unrelated implementation work.",
     "Gate 3b finding: `.github/workflows/test.yml` changes CI, which Feature 018 explicitly excludes. User chose removal from this PR.",
     "Gate 3b re-review after commit 210256d passed with no blockers.",
-    "User authorized push/update of the already-reviewed branch, not merge. New CodeQL fixes require review and separate push approval."
+    "User authorized push/update of the already-reviewed branch, not merge. New CodeQL fixes require review and separate push approval.",
+    "User authorized re-signing the unsigned commit after being told this rewrites descendant IDs and requires a force-push.",
+    "Before this PM handoff update, unsigned commit 16a835d had 93 descendants including 2 merge commits; actual count must be rechecked after the handoff commit.",
+    "Signing configuration is enabled; user.signingkey is 868BB1F42BCB6FF8 and current HEAD verifies as Shaun Burdick's GitHub key."
   ],
   "evidence": [
     ".specify/features/018-android-test-harness.md",
@@ -91,9 +96,10 @@
     "Engineer commit 24dfc28 removes only POLL_MS; no matches remain; targeted strict tsc command and git diff --check passed; working tree clean.",
     "Gate 3b code-quality-reviewer report: done; ACs unchanged by the one-line deletion, API_POLL_MS remains in use, targeted TypeScript check and diff check passed, no blockers.",
     "User decision: push reviewed POLL_MS cleanup; leave CodeQL alerts 24/25 unanswered.",
-    "Push preflights passed (clean tree, feature branch, remote ref exists, ahead/behind 6/0); normal push synchronized commit 1741295. Remote branch and PR #39 head match; PR is open, mergeable, and unmerged."
+    "Push preflights passed (clean tree, feature branch, remote ref exists, ahead/behind 6/0); normal push synchronized commit 1741295. Remote branch and PR #39 head match; PR is open, mergeable, and unmerged.",
+    "GitHub PR commits API reports 16a835d as the only unsigned commit; current head 2b92958 verifies. Before handoff update, 93 descendants followed 16a835d, including 2 merges."
   ],
-  "verification": "PR #39 is open, mergeable, and unmerged at 1741295. Security auditor assessed alerts 24/25 as non-exploitable intended artifact writes. POLL_MS removal passed targeted strict TypeScript, diff, and Gate 3b review. User chose not to reply to alerts 24/25.",
+  "verification": "PR #39 is open and unmerged. CodeQL audit and POLL_MS removal review passed. One unsigned commit 16a835d was identified; user authorized re-signing and force-push. Rewriting and signature verification are pending.",
   "budget": "unknown",
-  "next_action": "Await user direction; leave CodeQL comments unanswered and do not merge PR #39 without explicit authorization."
+  "next_action": "Dispatch engineer to re-sign the unsigned commit and its descendants while preserving the original graph and content; verify signatures and safely force-push only to android-app-phase-2."
 }
