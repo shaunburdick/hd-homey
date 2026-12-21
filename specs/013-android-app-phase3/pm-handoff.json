@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 6 \u2014 implementation complete; Gate 3 pending",
+  "phase": "Phase 6 \u2014 Gate 3 passed; PR ready to open",
   "feature": "Android deferred features",
   "branch": "android-phase-3",
   "wave": 8,
@@ -15,10 +15,11 @@
     "Wave 5 completed: T007 committed as a3665b1; focused ChannelListScreenTest 10/10; combined full Android unit suite passed.",
     "Wave 6 completed: T008 committed as 02b2798; run-harness.sh passed all 15 steps (existing plus hide/reveal/unhide, search, account) and a --skip-build rerun passed; README updated.",
     "Wave 7 completed: T009 committed as 1bc11d3; full harness run and --skip-build rerun passed 17/17 steps including offline cache reload and final sign-out; artifacts inspected.",
-    "Wave 8 completed: T010 full verification passed \u2014 web npm test 48 files/650 tests, Android testDebugUnitTest/assembleDebug/lintDebug 304 unit tests 0 failures, run-harness.sh 17/17 PASS, scope guard clean, git status clean."
+    "Wave 8 completed: T010 full verification passed \u2014 web npm test 48 files/650 tests, Android testDebugUnitTest/assembleDebug/lintDebug 304 unit tests 0 failures, run-harness.sh 17/17 PASS, scope guard clean, git status clean.",
+    "Gate 3 passed: code-quality-reviewer verified AC-001\u2013AC-004 and Not Doing (2 material findings + 1 advisory cut remediated in e315baf and rechecked clean); security-auditor found no material defects. Fresh full verify on e315baf passed: web 650 tests, Android 300 unit tests + assembleDebug + lintDebug, harness 17/17 steps (run 20261221-012529). Screenshots refreshed untracked in apps/android/build/android-harness/pr-screens/ (17 PNGs + INDEX.md)."
   ],
   "in_progress": [
-    "Gate 3 final branch review; then harness state --end and open the PR."
+    "Opening the PR on origin android-phase-3 -> main."
   ],
   "blocked": [],
   "decisions": [
@@ -66,9 +67,12 @@
     "Wave 7 commit: 1bc11d3",
     "Wave 7 verification: run-harness.sh 17/17 PASS (runs/t009-first, t009-skip-build, t009-verify)",
     "T010 verification: apps/web npm test (48 files/650 tests); Android testDebugUnitTest+assembleDebug+lintDebug (304 tests, 0 failures); run-harness.sh 17/17 PASS at runs/20261221-010300; scope guard clean",
-    "Local review screenshots (untracked, not committed): apps/android/build/android-harness/pr-screens/ with INDEX.md (17 screens)"
+    "Local review screenshots (untracked, not committed): apps/android/build/android-harness/pr-screens/ with INDEX.md (17 screens)",
+    "Gate 3 remediation commit: e315baf",
+    "Final verify: web 48 files/650 tests; Android 300 unit tests 0 failures + assembleDebug + lintDebug; run-harness.sh 17/17 PASS (runs/20261221-012529)",
+    "Gate 3 reviews: code-quality-reviewer recheck clean; security-auditor no material findings"
   ],
-  "verification": "T010 passed: web npm test exited 0 (48 files/650 tests); Android testDebugUnitTest + assembleDebug + lintDebug exited 0 (304 unit tests, 0 failures); run-harness.sh Result PASS 17/17 steps; scope guard found no out-of-scope work or leaked private config; git status clean.",
+  "verification": "Gate 3 passed after remediation e315baf; full combined harness verify on e315baf passed (web 650 tests; Android 300 unit tests + assembleDebug + lintDebug; harness 17/17 steps PASS, run 20261221-012529); git status clean; screenshots untracked and uncommitted.",
   "budget": "unknown",
-  "next_action": "Dispatch Gate 3 final branch review (code-quality-reviewer covering all acceptance criteria; security-auditor on the full diff). Address findings, run harness verify + harness state --end, then open the PR with the untracked screenshots folder ready for local review."
+  "next_action": "Commit final Gate 3 state, run harness state --end, push branch android-phase-3 and open the PR against main with a plain-prose body linking the spec evidence and noting the untracked screenshot folder."
 }

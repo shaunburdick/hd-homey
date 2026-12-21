@@ -63,6 +63,7 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - 2026-12-21: Wave 7 was verified by the harness run; no separate review dispatched. Gate 3 covers the complete branch diff.
 - 2026-12-21: T010 passed with no code changes: `cd apps/web && npm test` exited 0 (48 files, 650 tests); Android `testDebugUnitTest :app:assembleDebug :app:lintDebug` exited 0 (304 unit tests, 0 failures); `run-harness.sh` reported PASS on all 17 steps (run `20261221-010300`); scope guard found no out-of-scope features, private config or tracked run artifacts; `git status --porcelain` was empty.
 - 2026-12-21: Collected 17 screen screenshots plus INDEX.md from run `20261221-010300` into untracked `apps/android/build/android-harness/pr-screens/` for the user's local review. The folder is gitignored and not committed.
+- 2026-12-21: Gate 3 review remediation committed as e315baf (retry after auto-detect error/Empty fixed; four added KDoc blocks trimmed to the comment cap; unused invoke/getChannelsWithMetadata and six tests removed; three tests added). Recheck confirmed all Gate 3 findings resolved. Full verify on e315baf passed: web 48 files/650 tests; Android 300 unit tests 0 failures + assembleDebug + lintDebug; harness 17/17 steps PASS (run `20261221-012529`); screenshots refreshed from that run.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint was required before each wave; on 2026-12-21 the user replaced that with "Keep going until you have a PR" for the remaining waves.
 
@@ -75,14 +76,16 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 ## Review Findings
 - Gate 1: PASS on final review; see `.specify/features/challenge-ledger.md`.
 - Gate 2: PASS on final review; see `.specify/features/challenge-ledger.md`.
+- Gate 3 (code-quality-reviewer on full branch diff): all AC-001–AC-004 passed, Not Doing clean; two material findings and one advisory cut requested remediation — retry no-op after auto-detect error/Empty, four over-cap added KDoc blocks, and removal of unused `GetChannelsUseCase.invoke` and `ChannelRepository.getChannelsWithMetadata` plus six tests. Remediated in e315baf; recheck confirmed all three resolved with no new findings.
+- Gate 3 security-auditor: no exploitable or material security defects found in the branch diff.
 - Wave 3 quality findings: all three remediation items closed in 56df23f and af768dc; security recheck found no material findings.
 - Wave 3 non-blocking observations declined/deferred: the duplicate tuner lookup is expected to disappear when T005 switches to `GetChannelsUseCase.loadChannels`; direct NavGraph return-to-server-list assertion remains with T009 harness coverage rather than adding a new test here.
 - Non-blocking notes left out of scope: stale SPEC-012 technical-constraint wording and optional parsing of disabled semantics in the harness ADB helper.
 
 ## Verification
-- **Last gate result**: PASS — T010 full verification: web 650 tests, Android 304 unit tests + assembleDebug + lintDebug, harness 17/17 steps, scope guard clean.
+- **Last gate result**: PASS — Gate 3 quality + security reviews passed after recheck; full verify on HEAD e315baf passed (web 650 tests; Android 300 unit tests + assembleDebug + lintDebug; harness 17/17 steps, run `20261221-012529`).
 - **Failure classification**: none.
-- **Linked reports**: `.specify/features/challenge-ledger.md`; T010 verification evidence (web 48 files/650 tests; Android 304 tests, 0 failures; `run-harness.sh` PASS at `apps/android/build/android-harness/runs/20261221-010300`); local screenshots at untracked `apps/android/build/android-harness/pr-screens/`; earlier wave evidence remains linked above.
+- **Linked reports**: `.specify/features/challenge-ledger.md`; Gate 3 code-quality review on 2ffbaa4 and recheck on e315baf (all findings resolved); Gate 3 security review (no material findings); final verify evidence (web 48 files/650 tests; Android 300 tests, 0 failures; `run-harness.sh` PASS at `apps/android/build/android-harness/runs/20261221-012529`); local screenshots at untracked `apps/android/build/android-harness/pr-screens/`; earlier wave evidence remains linked above.
 
 ## Budget
 - **Token limit**: 250,000 input tokens per wave
@@ -92,4 +95,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-Record a fresh harness verify pass on HEAD, dispatch Gate 3 final branch review, address findings, run harness state --end, and open the PR.
+Commit the final Gate 3 state, run harness state --end, push the feature branch and open the PR for user review.
