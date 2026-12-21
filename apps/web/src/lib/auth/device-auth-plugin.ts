@@ -13,6 +13,7 @@
  */
 
 import { createAuthEndpoint } from 'better-auth/api';
+import { makeSignature } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/lib/database/db';
@@ -102,10 +103,15 @@ async function handleAuthorizedStatus(
         return await ctx.json({ error: 'Failed to create session' }, { status: 500 });
     }
 
+    // Better-Auth reads session cookies as signed values ("<token>.<signature>")
+    const secret = ctx.context.secret as string;
+    const sessionToken = session.token as string;
+    const signedToken = `${sessionToken}.${await makeSignature(sessionToken, secret)}`;
+
     // Return success with session token
     return await ctx.json({
         status: 'authorized',
-        token: session.token,
+        token: signedToken,
         expiresAt: session.expiresAt.getTime(), // Convert Date to milliseconds timestamp
         user: {
             username: deviceCode.authorizer?.username,

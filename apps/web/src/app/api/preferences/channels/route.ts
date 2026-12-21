@@ -2,8 +2,11 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { and, eq, isNull, or } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
+import { z } from 'zod';
 import { getDb } from '@/lib/database/db';
+import type { DB } from '@/lib/database/db';
 import { channels, userChannelPreferences } from '@/lib/database/schema';
+import { getPreference, upsertPreference } from '@/lib/preferences/preferences';
 import { auth } from '@/lib/auth/auth';
 import logger from '@/lib/logger';
 
@@ -75,6 +78,108 @@ async function fetchChannelPreferences(userId: string, tunerId: number | null) {
         .from(userChannelPreferences)
         .innerJoin(channels, eq(userChannelPreferences.channelId, channels.id))
         .where(and(...conditions));
+}
+
+const setPreferenceSchema = z.object({
+    channelId: z.number().int().positive(),
+    isFavorite: z.boolean(),
+});
+
+interface UpdatePreferenceOptions {
+    db: DB;
+    userId: string;
+    channelId: number;
+    isFavorite: boolean;
+}
+
+async function requireUserId(): Promise<string | null> {
+    const session = await auth.api.getSession({
+        headers: await import('next/headers').then((mod) => mod.headers()),
+    });
+    return session?.user?.id ?? null;
+}
+
+async function findActiveChannel(db: DB, channelId: number) {
+    return await db.query.channels.findFirst({
+        where: and(
+            eq(channels.id, channelId),
+            isNull(channels.deleted_at)
+        ),
+    });
+}
+
+function updatePreference({
+    db,
+    userId,
+    channelId,
+    isFavorite,
+}: UpdatePreferenceOptions): NextResponse {
+    const existing = getPreference({ db, userId, channelId });
+    const preference = upsertPreference({
+        db,
+        userId,
+        channelId,
+        preference: {
+            isFavorite,
+            isHidden: isFavorite ? false : (existing?.isHidden ?? false),
+        },
+    });
+    return NextResponse.json({
+        success: true,
+        channelId,
+        isFavorite: preference.isFavorite,
+        isHidden: preference.isHidden,
+    });
+}
+
+/**
+ * POST /api/preferences/channels
+ * Set the favorite state for a channel.
+ *
+ * Request body:
+ * { "channelId": 1, "isFavorite": true }
+ *
+ * Favoriting a hidden channel un-hides it; un-favoriting preserves hidden state.
+ */
+export async function POST(request: NextRequest): Promise<NextResponse> {
+    try {
+        const userId = await requireUserId();
+        if (userId === null) {
+            return NextResponse.json(
+                { error: 'Unauthorized', message: 'Valid authentication token required' },
+                { status: 401 }
+            );
+        }
+
+        const body = setPreferenceSchema.parse(await request.json());
+        const db = await getDb();
+        const channel = await findActiveChannel(db, body.channelId);
+        if (channel === null || channel === undefined) {
+            return NextResponse.json(
+                { error: 'Not Found', message: `Channel ${body.channelId} not found` },
+                { status: 404 }
+            );
+        }
+
+        return updatePreference({
+            db,
+            userId,
+            channelId: body.channelId,
+            isFavorite: body.isFavorite,
+        });
+    } catch (error) {
+        if (error instanceof z.ZodError) {
+            return NextResponse.json(
+                { error: 'Invalid request', details: error.issues },
+                { status: 400 }
+            );
+        }
+        logger.error({ error }, 'Error updating channel preference');
+        return NextResponse.json(
+            { error: 'Internal Server Error', message: 'Failed to update channel preference' },
+            { status: 500 }
+        );
+    }
 }
 
 /**

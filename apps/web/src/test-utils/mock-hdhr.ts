@@ -10,7 +10,7 @@ export const mockLineupData: ChannelInfo[] = [
         VideoCodec: 'MPEG2',
         AudioCodec: 'AC3',
         HD: 1,
-        URL: 'http://192.168.20.25:5004/auto/v3.1'
+        URL: 'http://192.0.2.10:5004/auto/v3.1'
     },
     {
         GuideNumber: '3.2',
@@ -18,14 +18,14 @@ export const mockLineupData: ChannelInfo[] = [
         VideoCodec: 'MPEG2',
         AudioCodec: 'AC3',
         HD: 1,
-        URL: 'http://192.168.20.25:5004/auto/v3.2'
+        URL: 'http://192.0.2.10:5004/auto/v3.2'
     },
     {
         GuideNumber: '3.3',
         GuideName: 'Comet',
         VideoCodec: 'MPEG2',
         AudioCodec: 'AC3',
-        URL: 'http://192.168.20.25:5004/auto/v3.3'
+        URL: 'http://192.0.2.10:5004/auto/v3.3'
     },
     {
         GuideNumber: '5.1',
@@ -33,14 +33,14 @@ export const mockLineupData: ChannelInfo[] = [
         VideoCodec: 'MPEG2',
         AudioCodec: 'AC3',
         HD: 1,
-        URL: 'http://192.168.20.25:5004/auto/v5.1'
+        URL: 'http://192.0.2.10:5004/auto/v5.1'
     },
     {
         GuideNumber: '5.2',
         GuideName: 'Charge!',
         VideoCodec: 'MPEG2',
         AudioCodec: 'AC3',
-        URL: 'http://192.168.20.25:5004/auto/v5.2'
+        URL: 'http://192.0.2.10:5004/auto/v5.2'
     },
     {
         GuideNumber: '9.1',
@@ -48,7 +48,7 @@ export const mockLineupData: ChannelInfo[] = [
         VideoCodec: 'H264',
         AudioCodec: 'AAC',
         HD: 1,
-        URL: 'http://192.168.20.25:5004/auto/v9.1'
+        URL: 'http://192.0.2.10:5004/auto/v9.1'
     }
 ];
 
@@ -62,8 +62,8 @@ export const mockDeviceInfo = {
     FirmwareVersion: '20250815',
     DeviceID: '10A9F9FD',
     DeviceAuth: 'test-auth-token',
-    BaseURL: 'http://192.168.20.25',
-    LineupURL: 'http://192.168.20.25/lineup.json',
+    BaseURL: 'http://192.0.2.10',
+    LineupURL: 'http://192.0.2.10/lineup.json',
     TunerCount: 4
 };
 
@@ -84,7 +84,7 @@ export function createMockChannel(overrides: Partial<ChannelInfo> = {}): Channel
         VideoCodec: 'H264',
         AudioCodec: 'AAC',
         HD: 1,
-        URL: 'http://192.168.20.25:5004/auto/v1.1',
+        URL: 'http://192.0.2.10:5004/auto/v1.1',
         ...overrides
     };
 }

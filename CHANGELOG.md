@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Agent-Runnable Android Test Harness** (SPEC-018): One command (`apps/android/scripts/run-harness.sh`) boots/uses the emulator, installs the debug app, starts a temporary HD Homey server with a fake tuner fixture (optional local real tuner via untracked config), drives add-server/pairing/channel-list/favorite/playback flows, and captures screenshot, UI state, and logcat per step with a PASS/FAIL report
+- **Channel preference API**: `POST /api/preferences/channels` persists a channel's favorite state for authenticated users; Android favorites now update and persist from the channel list
+- **Android Compose Migration** (SPEC-017): Full migration from XML/Fragments/ViewBinding to Jetpack Compose + Material 3
+  - Compose theme system: `HdHomeyTheme` with `darkColorScheme`, `ExtendedColors`, M3 typography and shapes aligned to DESIGN.md
+  - Reusable components: `AsyncStateContent`, `ShimmerEffect`, `ChannelCard`, adaptive layout via `WindowSizeClass`
+  - Navigation Compose with type-safe `@Serializable` routes
+  - `ServerListScreen`: LazyColumn with shimmer loading, empty state with welcome message, error state with retry
+  - `AddServerScreen`: Form with URL validation, connection testing, inline errors (no dialog)
+  - `AuthenticationScreen`: Device code display, QR code (ZXing), polling loop, expiry timer, retry
+  - `SuccessScreen`: Checkmark confirmation, user/server info, View Channels / Back to Servers buttons
+  - `ChannelListScreen`: LazyColumn with channel cards (logo, name, number, HD badge, favorite star), pull-to-refresh
+  - `PlayerScreen`: ExoPlayer via AndroidView interop, composable controls overlay with auto-hide, exit confirmation dialog
+  - 11 Compose UI tests covering all screens and states (loading/error/empty/success)
+  - NavigationTest for route transitions
+  - Legacy delete: 12 XML layouts, 5 Fragments, 2 Adapters, 6 XML drawables, nav_graph.xml, themes.xml, colors.xml, dimens.xml, PlayerActivity, PlayerControlsView, RecyclerView items
+  - Dependency cleanup: removed appcompat, constraintlayout, recyclerview, cardview, coordinatorlayout, leanback, material, navigation-fragment-ktx, hilt-navigation-fragment, coil (plain)
+  - Added: compose-bom 2026.06.00, material3, navigation-compose, hilt-navigation-compose, coil-compose, activity-compose, material3-window-size-class, kotlin-compose plugin
+
+### Fixed
+
+- Better-Auth: Removed user column `fieldName` overrides that failed Drizzle schema validation, and signed device-code session tokens so paired apps authenticate correctly
+- Android player: Fall back to HLS when raw MPEG-TS playback ends without supported tracks, avoid caching live HLS manifests, and raise HLS HTTP timeouts so transcoded fallback playback starts and continues
+- Android: Channel list loads on entry, active server selection is wired through server selection and pairing, and the server list refreshes after adding a server
+- AndroidManifest: Added `leanback` uses-feature with `required="false"` for Android TV support (lint fix)
+- AndroidManifest: Changed `screenOrientation` to use Compose-based orientation management
+
 ## [1.0.2] - 2026-12-20
 
 ### Fixed

@@ -17,7 +17,7 @@ const testDatabase = setupTestDatabase();
 
 describe('HDTuner', () => {
     let tuner: HDTuner;
-    const testAddress = 'http://192.168.20.25';
+    const testAddress = 'http://192.0.2.10';
     const TEST_AUTO_PATH = '/auto/v3.1';
 
     beforeEach(async () => {
@@ -38,7 +38,7 @@ describe('HDTuner', () => {
             const callArg = calls[0]?.[0];
             expect(callArg).toBeDefined();
 
-            expect(callArg?.toString()).toBe('http://192.168.20.25/lineup.json');
+            expect(callArg?.toString()).toBe('http://192.0.2.10/lineup.json');
             expect(lineup).toEqual(mockLineupData);
             expect(lineup).toHaveLength(6);
             expect(lineup[0]).toHaveProperty('GuideNumber', '3.1');
@@ -53,7 +53,7 @@ describe('HDTuner', () => {
 
             const { calls } = vi.mocked(mockFetch).mock;
             const callArg = calls[0]?.[0] as URL | undefined;
-            expect(callArg?.toString()).toBe('http://192.168.20.25/lineup.json');
+            expect(callArg?.toString()).toBe('http://192.0.2.10/lineup.json');
         });
 
         it('should handle network errors gracefully', async () => {
@@ -84,7 +84,7 @@ describe('HDTuner', () => {
         });
 
         it('should work with different address formats', async () => {
-            const tunerWithPort = new HDTuner('http://192.168.20.25:8080');
+            const tunerWithPort = new HDTuner('http://192.0.2.10:8080');
             const mockFetch = createMockFetch(mockLineupData);
             global.fetch = mockFetch;
 
@@ -94,7 +94,7 @@ describe('HDTuner', () => {
             const callArg = calls[0]?.[0];
             expect(callArg).toBeDefined();
 
-            expect(callArg?.toString()).toBe('http://192.168.20.25:8080/lineup.json');
+            expect(callArg?.toString()).toBe('http://192.0.2.10:8080/lineup.json');
         });
     });
 
@@ -369,7 +369,7 @@ describe('HDTuner', () => {
 
             vi.spyOn(http, 'get').mockImplementation(mockGet as unknown as typeof http.get);
 
-            await expect(tuner.stream('3.1')).rejects.toThrow('http://192.168.20.25:5004/auto/v3.1');
+            await expect(tuner.stream('3.1')).rejects.toThrow('http://192.0.2.10:5004/auto/v3.1');
         });
     });
 });
