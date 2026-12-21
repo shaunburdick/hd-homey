@@ -49,7 +49,7 @@ apps/
 └── android/           # Android app (Phase 2 complete — channel browsing & streaming)
 
 .specify/            # Spec-kit: specifications and constitution
-specs/               # Spec-kit: implementation plans (created during planning phase)
+specs/               # Spec-kit: implementation plans only when a feature spec exists there; otherwise the plan lives in the issue or PR body
 ```
 
 ### Key Features (with Specs)
@@ -66,7 +66,7 @@ specs/               # Spec-kit: implementation plans (created during planning p
 - **All features must have a spec** in `.specify/features/`
 - Use spec-kit commands: `/speckit.specify`, `/speckit.clarify`, `/speckit.plan`, `/speckit.tasks`, `/speckit.implement`
 - Feature specs are single files (e.g., `001-tuner-management.md`), not subdirectories
-- Implementation plans live in `specs/###-feature/` directory (created during planning phase)
+- Implementation plans live in `specs/###-feature/` only when a feature spec exists there; otherwise the plan lives in the issue or PR body.
 - Update spec status as implementation progresses
 - Specs drive implementation, not vice versa
 
