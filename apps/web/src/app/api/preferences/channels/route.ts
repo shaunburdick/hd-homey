@@ -80,16 +80,52 @@ async function fetchChannelPreferences(userId: string, tunerId: number | null) {
         .where(and(...conditions));
 }
 
-const setPreferenceSchema = z.object({
-    channelId: z.number().int().positive(),
-    isFavorite: z.boolean(),
-});
+const setPreferenceSchema = z
+    .object({
+        channelId: z.number().int().positive(),
+        isFavorite: z.boolean().optional(),
+        isHidden: z.boolean().optional(),
+    })
+    .refine(
+        (body) => body.isFavorite !== undefined || body.isHidden !== undefined,
+        { message: 'At least one of isFavorite or isHidden is required' }
+    )
+    .refine(
+        (body) => !(body.isFavorite === true && body.isHidden === true),
+        { message: 'A channel cannot be both favorite and hidden' }
+    );
 
 interface UpdatePreferenceOptions {
     db: DB;
     userId: string;
     channelId: number;
-    isFavorite: boolean;
+    isFavorite?: boolean;
+    isHidden?: boolean;
+}
+
+interface ResolvePreferenceOptions {
+    existing: { isFavorite: boolean; isHidden: boolean } | null;
+    isFavorite?: boolean;
+    isHidden?: boolean;
+}
+
+function resolvePreference({
+    existing,
+    isFavorite,
+    isHidden,
+}: ResolvePreferenceOptions): { isFavorite: boolean; isHidden: boolean } {
+    if (isFavorite !== undefined && isHidden !== undefined) {
+        return { isFavorite, isHidden };
+    }
+    if (isFavorite !== undefined) {
+        return isFavorite
+            ? { isFavorite: true, isHidden: false }
+            : { isFavorite: false, isHidden: existing?.isHidden ?? false };
+    }
+    if (isHidden === true) {
+        return { isFavorite: false, isHidden: true };
+    }
+    return { isFavorite: existing?.isFavorite ?? false, isHidden: false };
 }
 
 async function requireUserId(): Promise<string | null> {
@@ -113,16 +149,14 @@ function updatePreference({
     userId,
     channelId,
     isFavorite,
+    isHidden,
 }: UpdatePreferenceOptions): NextResponse {
     const existing = getPreference({ db, userId, channelId });
     const preference = upsertPreference({
         db,
         userId,
         channelId,
-        preference: {
-            isFavorite,
-            isHidden: isFavorite ? false : (existing?.isHidden ?? false),
-        },
+        preference: resolvePreference({ existing, isFavorite, isHidden }),
     });
     return NextResponse.json({
         success: true,
@@ -134,12 +168,14 @@ function updatePreference({
 
 /**
  * POST /api/preferences/channels
- * Set the favorite state for a channel.
+ * Set the favorite and/or hidden state for a channel.
  *
  * Request body:
  * { "channelId": 1, "isFavorite": true }
+ * { "channelId": 1, "isHidden": true }
  *
- * Favoriting a hidden channel un-hides it; un-favoriting preserves hidden state.
+ * Favoriting a hidden channel un-hides it; hiding a favorited channel un-favorites it;
+ * un-favoriting preserves hidden state; un-hiding preserves favorite state.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
     try {
@@ -166,6 +202,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             userId,
             channelId: body.channelId,
             isFavorite: body.isFavorite,
+            isHidden: body.isHidden,
         });
     } catch (error) {
         if (error instanceof z.ZodError) {
