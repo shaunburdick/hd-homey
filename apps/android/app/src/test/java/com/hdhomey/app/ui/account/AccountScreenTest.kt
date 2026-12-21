@@ -12,6 +12,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -91,6 +92,6 @@ class AccountScreenTest {
 
         composeTestRule.onNodeWithContentDescription("Navigate back").performClick()
 
-        assert(backInvoked)
+        assertTrue(backInvoked)
     }
 }

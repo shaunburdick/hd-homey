@@ -9,6 +9,7 @@ import com.hdhomey.app.data.repository.PreferencesRepository
 import com.hdhomey.app.data.repository.ServerRepository
 import com.hdhomey.app.data.repository.TokenRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class AccountUiState(
@@ -62,10 +64,12 @@ class AccountViewModel @Inject constructor(
 
         viewModelScope.launch {
             val activeServer = currentServerProvider.getActiveServer()
-            if (activeServer != null) {
-                serverRepository.clearServerAuthentication(activeServer.id)
+            withContext(Dispatchers.IO) {
+                if (activeServer != null) {
+                    serverRepository.clearServerAuthentication(activeServer.id)
+                }
+                serverRepository.clearActiveServer()
             }
-            serverRepository.clearActiveServer()
             currentServerProvider.invalidate()
             tokenRepository.clearToken()
             channelCacheRepository.clearAll()

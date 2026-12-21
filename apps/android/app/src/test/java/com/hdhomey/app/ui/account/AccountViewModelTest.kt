@@ -122,7 +122,10 @@ class AccountViewModelTest {
             apiServiceProvider = apiServiceProvider
         )
 
-        viewModel.signOut()
+        viewModel.signedOutEvents.test {
+            viewModel.signOut()
+            awaitItem()
+        }
 
         val clearedServer = savedServers.captured.single()
         assertEquals(testServer.id, clearedServer.id)
