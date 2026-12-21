@@ -22,6 +22,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.hdhomey.app.data.repository.ServerRepository
+import com.hdhomey.app.ui.account.AccountScreen
+import com.hdhomey.app.ui.account.AccountViewModel
 import com.hdhomey.app.ui.auth.AuthenticationScreen
 import com.hdhomey.app.ui.channels.ChannelListScreen
 import com.hdhomey.app.ui.player.PlayerScreen
@@ -142,6 +144,22 @@ fun AppNavHost(
                 serverId = route.serverId,
                 navController = navController
             )
+        }
+
+        // ── Account ────────────────────────────────────────────────────────
+        composable<Account> {
+            val viewModel: AccountViewModel = hiltViewModel()
+            AccountScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+            LaunchedEffect(viewModel) {
+                viewModel.signedOutEvents.collect {
+                    navController.navigate(ServerList) {
+                        popUpTo<ServerList> { inclusive = true }
+                    }
+                }
+            }
         }
     }
 }
