@@ -12,7 +12,7 @@ import com.hdhomey.app.domain.model.ChannelWithMetadata
 sealed interface ChannelListUiState {
 
     /** Initial state — loading channels from server. */
-    data object Loading : ChannelListUiState
+    object Loading : ChannelListUiState
 
     /**
      * Channels loaded successfully.
@@ -37,5 +37,5 @@ sealed interface ChannelListUiState {
     ) : ChannelListUiState
 
     /** No channels found for this tuner. */
-    data object Empty : ChannelListUiState
+    object Empty : ChannelListUiState
 }
