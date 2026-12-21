@@ -1,0 +1,36 @@
+{
+  "phase": "Phase 4 — planning",
+  "feature": "Android deferred features",
+  "branch": "android-phase-3",
+  "wave": 0,
+  "completed": [
+    "User approved the revised Phase 3 spec amendment in chat on 2026-12-20.",
+    "Gate 1 passed on the second and final review pass. The reviewer confirmed the four approved capabilities and the SPEC-012 API amendment are represented; channel logos are excluded per the user's decision.",
+    "The four-hop artifact limit was reached during spec drafting and challenge; the user checkpoint was obtained through spec approval."
+  ],
+  "in_progress": [
+    "Prepare specs/013-android-app-phase3/plan.md and tasks.md from the approved spec requirements, then Gate 2 review and user approval before implementation."
+  ],
+  "blocked": [
+    "No implementation before Gate 2 and explicit user approval of the plan and tasks."
+  ],
+  "decisions": [
+    "Spec contract changes: add account/sign-out, hide/unhide, current-tuner search, and read-only offline cache; extend the channel-preferences contract via SPEC-012. Plan is required because storage and integration decisions remain.",
+    "User chose account screen from channel list; offline cached list is read-only for favorite/hide; search is limited to the currently shown tuner.",
+    "Offline cache and preference snapshot are per server and signed-in user and cleared on sign out; server switching only uses that server's cache.",
+    "User dropped channel logos from this cut.",
+    "Model approved for specialist sessions: opencode-go/deepseek-v4.1-flash.",
+    "Hop count: 4 of 4 used at the spec artifact gate; user checkpoint obtained through approval. Keep the remaining review and delivery work within the approved checkpoint; do not broaden scope."
+  ],
+  "evidence": [
+    ".specify/features/013-android-app.md",
+    ".specify/features/012-channel-favorites.md",
+    ".specify/features/changelog.md",
+    ".specify/features/challenge-ledger.md",
+    "specs/013-android-app-phase3/plan.md",
+    "specs/013-android-app-phase3/tasks.md"
+  ],
+  "verification": "The user approved the spec amendment after the Gate 1 second-pass review returned done with no blockers. The previous harness state reports stale verification from the unrelated Android test-harness feature; no implementation verification has run for this delivery.",
+  "budget": "unknown",
+  "next_action": "After this handoff is committed and harness state --end prints end: ok, dispatch modern-architect-engineer in a fresh Phase 4 session to draft plan.md and tasks.md from the approved spec paths; do not implement."
+}
