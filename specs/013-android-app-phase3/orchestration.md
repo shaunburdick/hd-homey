@@ -1,7 +1,7 @@
 # Orchestration Log: Android Phase 3 Deferred Features
 
 ## Status
-- **Current Wave**: 3 — complete; awaiting user checkpoint
+- **Current Wave**: 4 — confirmed; dispatch pending
 - **Branch**: android-phase-3
 - **Last Updated**: 2026-12-20
 
@@ -21,8 +21,8 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - T004 — Fold unreachable classification and snapshot fallback into GetChannelsUseCase — ✅ done (6a2f743; KDoc fix 56df23f)
 - T006 — Add account screen, sign-out clearing, and navigation — ✅ done (43322d8; review fixes af768dc)
 
-### Wave 4 — Channel list state and ViewModel — ⏳ Pending user confirmation
-- T005 — Extend ChannelListUiState and ChannelListViewModel
+### Wave 4 — Channel list state and ViewModel — 🔄 In Progress
+- T005 — Extend ChannelListUiState and ChannelListViewModel — 🔄 in progress
 
 ### Wave 5 — Channel list UI — ⏳ Pending
 - T007 — Update channel list UI for search, hidden controls, offline mode, and account entry
@@ -50,11 +50,12 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - 2026-12-20: T006 committed account/sign-out/navigation as 43322d8. Quality fixes were committed in 56df23f (KDoc cap) and af768dc (IO dispatch for synchronous clears, reliable JUnit assertion and awaited sign-out event).
 - 2026-12-20: Wave 3 quality and security reviews passed after recheck with no blockers or material security findings.
 - 2026-12-20: One full-suite run while T006 remediation was uncommitted failed in AccountViewModelTest and then reported an UncaughtExceptionsBeforeTest failure in ChannelListViewModelTest. The account test now awaits sign-out completion; debug review tied the latter to the leaked in-flight sign-out coroutine. A clean `cleanTestDebugUnitTest :app:testDebugUnitTest` run passed 289 tests with 0 failures.
+- 2026-12-21: User confirmed Wave 4 T005. T005 owns ChannelListUiState/ViewModel and must use the completed `GetChannelsUseCase.loadChannels(server, tunerId): ChannelsResult` path.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint is required before each subsequent wave; no task starts before confirmation for its wave.
 
 ## Blockers & Escalations
-- Wave 4 dispatch is waiting for user confirmation.
+- None.
 
 ## New Tasks Discovered
 - None.
@@ -79,4 +80,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-Ask the user to confirm Wave 4 T005. After confirmation, implement ChannelListUiState and ChannelListViewModel using the `loadChannels` result contract, run focused Android tests, and checkpoint before Wave 5.
+Dispatch T005 to one engineer; after commit, run focused ChannelListViewModel tests and checkpoint before Wave 5.
