@@ -143,7 +143,7 @@ should be verified before moving on.
   updated state. Offline-disabled and hidden-reveal UI tests fail without the changes.  
   **Dependencies**: T005, T006
 
-- [ ] **T008 — Extend the test harness for hidden channels, search, and account display** (FR-026, FR-027, FR-009; AC-002, AC-003, AC-001)  
+- [x] **T008 — Extend the test harness for hidden channels, search, and account display** (FR-026, FR-027, FR-009; AC-002, AC-003, AC-001)  
   **Files**: `apps/android/scripts/android-harness.ts`, `apps/android/README.md`  
   **Description**: Keep the existing single seeded server/tuner fixture and existing `open-channels`
   and `toggle-favorite` steps intact; do not seed a second tuner. Add driven steps: hide a channel
