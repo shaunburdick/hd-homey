@@ -263,29 +263,6 @@ export class AndroidDriver {
         return output;
     }
 
-    installApk(apkPath: string): void {
-        this.adbOk(['install', '-r', apkPath], 120_000);
-    }
-
-    packageFromApk(aapt2Path: string, apkPath: string): string {
-        const result = spawnSync(aapt2Path, ['dump', 'badging', apkPath], {
-            encoding: 'utf8',
-            timeout: 30_000,
-            maxBuffer: 16 * 1024 * 1024,
-        });
-        if (result.error !== undefined) {
-            throw new Error(`aapt2 dump badging failed: ${result.error.message}`);
-        }
-        if (result.status !== 0) {
-            throw new Error(`aapt2 dump badging failed: ${(result.stderr ?? '').slice(-MAX_ERROR_TAIL)}`);
-        }
-        const match = /package: name='([^']+)'/.exec(result.stdout ?? '');
-        if (match === null) {
-            throw new Error(`Could not determine package name from ${apkPath}`);
-        }
-        return match[1];
-    }
-
     private input(args: string[], timeoutMs = ADB_TIMEOUT_MS): void {
         const command = args.join(' ');
         if (this.mode === 'tv') {

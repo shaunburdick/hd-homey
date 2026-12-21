@@ -425,8 +425,6 @@ class KeyboardController {
                 await this.resync();
                 const lowerId = keyForChar('letters', character.toLowerCase());
                 await this.moveToKey(lowerId);
-                const path = pathBetweenKeys(this.page, this.currentKeyId ?? lowerId, lowerId);
-                // selectKey flushes path+center; use it directly after resync.
                 await this.selectKey(lowerId);
                 continue;
             }
@@ -692,14 +690,6 @@ export async function replaceTextField(
         }
     }
     throw new Error(`TV on-screen keyboard did not dismiss for ${fieldDescription}`);
-}
-
-export function keyboardKeyAt(label: string, page: KeyboardPage = 'letters'): KeyDef {
-    return keyAtLabel(page, label);
-}
-
-export function focusedKeyBoundsForTest(pngBuffer: Buffer): Promise<FocusRect | null> {
-    return detectFocusedKeyRect(pngBuffer);
 }
 
 export function keyboardPathForTest(fromId: string, toId: string, page: KeyboardPage): DpadDirection[] | null {

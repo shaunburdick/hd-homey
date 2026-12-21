@@ -172,8 +172,8 @@ jobs:
               run: |
                   SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
                   AVDMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
-                  yes | "$SDKMANAGER" --licenses >/dev/null
-                  yes | "$SDKMANAGER" "system-images;android-36;android-tv;x86_64" >/dev/null
+                  "$SDKMANAGER" --licenses >/dev/null < <(yes)
+                  "$SDKMANAGER" "emulator" "system-images;android-36;android-tv;x86_64" >/dev/null
                   echo no | "$AVDMANAGER" create avd -n hd_homey_tv_avd \
                     -k "system-images;android-36;android-tv;x86_64" -d tv_1080p --force
 
@@ -233,8 +233,8 @@ jobs:
               run: |
                   SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
                   AVDMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
-                  yes | "$SDKMANAGER" --licenses >/dev/null
-                  yes | "$SDKMANAGER" "system-images;android-36;android-tv;x86_64" >/dev/null
+                  "$SDKMANAGER" --licenses >/dev/null < <(yes)
+                  "$SDKMANAGER" "emulator" "system-images;android-36;android-tv;x86_64" >/dev/null
                   echo no | "$AVDMANAGER" create avd -n hd_homey_tv_avd \
                     -k "system-images;android-36;android-tv;x86_64" -d tv_1080p --force
 
@@ -243,7 +243,7 @@ jobs:
                   VERSION: ${{ needs.detect-version.outputs.version }}
               run: |
                   APK="candidate/hd-homey-android-${VERSION}.apk"
-                  if unzip -p "$APK" 'classes*.dex' | strings | grep -Eq 'harnessScenario|server_list_error|ServerListScenario|HarnessScenario'; then
+                  if unzip -p "$APK" 'classes*.dex' | strings | grep -E 'harnessScenario|server_list_error|ServerListScenario|HarnessScenario' >/dev/null; then
                     echo "Signed release APK contains debug-only fixture markers" >&2
                     exit 1
                   fi
