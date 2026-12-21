@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 4/5 — applying user-selected coverage split",
+  "phase": "Phase 5 — plan/tasks revised; awaiting user approval checkpoint",
   "feature": "Android TV validation and preview distribution",
   "branch": "android-testing-publishing",
   "wave": 0,
@@ -17,10 +17,11 @@
     "Gate 2 pass 1 returned HOLD in specs/013-android-app-tv-preview-release/challenge-ledger.md: TV Remote input and state coverage gaps, publication could precede validation, and two cut-list candidates; findings were routed to modern-architect-engineer.",
     "Modern-architect-engineer revised plan.md (407 lines) and tasks.md (T001–T012, 276 lines) in 789a76d: on-screen keyboard and all applicable states are TV Remote-only, publication gates on validation and assistant review, and both cut-list items were removed.",
     "Gate 2 pass 2 (final pass) returned HOLD: the two prior findings and cuts are resolved, but T007's signed-candidate TV Remote pass cannot exercise the ServerList loading/error states that only the BuildConfig.DEBUG-only fixture can produce. The pass-2 stop notice and remaining finding are in challenge-ledger.md.",
-    "Product owner chose 'Split the checks' via the chat card: debug-build TV Remote pass covers all states including the two fixture-only ServerList states; signed-candidate TV Remote pass covers every production-reachable state; both required before publication."
+    "Product owner chose 'Split the checks' via the chat card: debug-build TV Remote pass covers all states including the two fixture-only ServerList states; signed-candidate TV Remote pass covers every production-reachable state; both required before publication.",
+    "Modern-architect-engineer updated plan.md and tasks.md in d902dc0 to make the split explicit: T004/debug-app-tv-validation covers every state including fixture-only ServerList loading/error; T007/tv-candidate-validation covers production-reachable flows/states only; T009 publication requires both passes plus T008 assistant review; cut-list results and TV Remote terminology preserved."
   ],
   "in_progress": [
-    "Modern-architect-engineer is updating plan.md and tasks.md to make the split-coverage rule consistent before user approval."
+    "Presenting plan.md and tasks.md to the user for plan approval at the four-handoff checkpoint; no implementation dispatch yet."
   ],
   "blocked": [],
   "decisions": [
@@ -49,9 +50,9 @@
     "specs/013-android-app-tv-preview-release/plan.md",
     "specs/013-android-app-tv-preview-release/tasks.md",
     "plan/tasks commit: 6c9377f",
-    "plan/tasks revision commit: 789a76d"
+    "plan/tasks revisions: 789a76d, d902dc0"
   ],
-  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. User approved the spec amendment via chat card after Gate 1. Plan/tasks draft committed in 6c9377f; Gate 2 pass 1 HOLD. Revision committed in 789a76d; Gate 2 pass 2 HOLD on the remaining ServerList debug-fixture/signed-candidate contradiction. Product owner selected split coverage; architect revision pending. No implementation, harness, screenshot, or release verification has run for these tasks.",
+  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. User approved the spec amendment via chat card after Gate 1. Plan/tasks draft committed in 6c9377f; Gate 2 pass 1 HOLD; revision 789a76d; Gate 2 pass 2 HOLD on the remaining ServerList debug-fixture/signed-candidate contradiction; product owner chose split coverage; final revision d902dc0 makes the split explicit in plan.md and tasks.md. No implementation, harness, screenshot, or release verification has run for these tasks.",
   "budget": "unknown",
-  "next_action": "When the architect returns the split-coverage revision, present plan.md and tasks.md to the user for final plan approval and an explicit user checkpoint before any implementation dispatch (the four-hop cap has been reached)."
+  "next_action": "Get product-owner approval of plan.md and tasks.md at the four-handoff user checkpoint, and confirm the implementation approach (one engineer for the 12 tasks, with required final PR review). On approval, dispatch Phase 6 implementation from that checkpoint."
 }
