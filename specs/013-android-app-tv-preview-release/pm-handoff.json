@@ -1,28 +1,28 @@
 {
-  "phase": "Phase 2 — Gate 1 HOLD; awaiting product clarification",
+  "phase": "Phase 2 — Gate 1 revision (pass 2)",
   "feature": "Android TV validation and preview distribution",
   "branch": "android-testing-publishing",
   "wave": 0,
   "completed": [
     "PR #51 merged as commit 24e63f9.",
-    "Reviewed current Android manifest, harness documentation, release configuration, and Phase 3 handoff. The manifest declares optional Leanback and touchscreen features plus a LEANBACK_LAUNCHER entry; the current harness runs an emulator and does not document remote-driven acceptance coverage.",
+    "Reviewed current Android manifest, harness documentation, release configuration, and Phase 3 handoff. The manifest declares optional Leanback and touchscreen features plus a LEANBACK_LAUNCHER entry; the current harness runs an emulator and does not document TV Remote-driven acceptance coverage.",
     "The Phase 3 handoff reports 17 screenshots, but the untracked screenshot directory is not present in this checkout, so visual review remains outstanding.",
     "User selected a versioned GitHub prerelease APK as the first tester distribution channel.",
     "Spec-driven-planner drafted FR-048–FR-050 and AC-005–AC-007, updated the Phase 3 status to merged at 24e63f9, and committed as 170ca84.",
-    "Gate 1 first pass returned HOLD in specs/013-android-app-tv-preview-release/challenge-ledger.md; findings and cut list were routed to the planner."
+    "Gate 1 first pass returned HOLD in specs/013-android-app-tv-preview-release/challenge-ledger.md; findings and cut list were routed to the planner.",
+    "Product owner answered the Gate 1 scope questions and corrected terminology: say TV Remote or TV Remotes for physical remotes, never unqualified remote."
   ],
   "in_progress": [
-    "Awaiting product-owner clarification before the planner revises the same spec artifact."
+    "Planner is revising the same spec amendment and changelog; second and final Gate 1 pass follows."
   ],
-  "blocked": [
-    "Gate 1 HOLD: clarify which flows, states, and interactions remote validation covers and whether remote input is tested before all touch validation or before touch within each flow.",
-    "Gate 1 HOLD: clarify screenshot coverage (normal screen only or key UI states too) and whether review is for this preview only or recurring."
-  ],
+  "blocked": [],
   "decisions": [
     "Spec contract change: public installable preview distribution is a new consumer-facing capability and belongs in the existing Android app spec; update in place rather than create a new feature spec.",
-    "Open plan decisions: TV-mode harness and remote-input validation approach, screenshot-review coverage, release signing/versioning and GitHub prerelease automation.",
+    "TV Remote testing covers all user-facing flows: pairing/connection, server list, channel browsing and controls, account/sign-out, and playback, including relevant loading, empty, error, and offline states.",
+    "Remote-first means a TV Remote-only pass through the chosen scope before any touch-driven validation.",
+    "Screenshot review covers every screen plus applicable loading, empty, error, and offline states, and repeats on every material UI update.",
     "Distribution decision: GitHub prerelease APK, not a temporary Actions artifact.",
-    "Hop count: 3 specialist artifact handoffs in this delivery (spec-driven-planner, Gate 1 spec-challenger, findings routed to spec-driven-planner).",
+    "Hop count: 3 specialist artifact handoffs in this delivery (spec-driven-planner, Gate 1 spec-challenger, findings routed to spec-driven-planner); this revision of the same artifact adds none.",
     "Screenshot reviewer is the assistant, per the user's explicit request."
   ],
   "evidence": [
@@ -40,5 +40,5 @@
   ],
   "verification": "Spec amendment draft checks passed: git diff --check; updated Phase 3 handoff JSON parsed with python3 -m json.tool. Implementation and full screenshot review have not been run in this delivery.",
   "budget": "unknown",
-  "next_action": "After the user's product choices arrive, send them to the planner to revise AC-005/AC-006 and address the Gate 1 cut list; then run Gate 1's second and final pass."
+  "next_action": "When the planner returns the revised spec and changelog, dispatch spec-challenger for Gate 1's second and final pass before user approval."
 }
