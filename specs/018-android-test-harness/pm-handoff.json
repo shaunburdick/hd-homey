@@ -1,5 +1,5 @@
 {
-  "phase": "CodeQL comment remediation",
+  "phase": "Gate 3b: Re-review CodeQL cleanup",
   "feature": "Agent-runnable Android app testing",
   "branch": "android-app-phase-2",
   "wave": 0,
@@ -26,13 +26,13 @@
     "GitHub Advanced Security added two medium CodeQL `js/http-to-file-access` comments on summary/report writes and one `js/unused-local-variable` note for POLL_MS.",
     "User authorized security review of the two dataflow warnings and fixes only for confirmed issues.",
     "Security auditor found no material vulnerability in the two dataflow warnings; the fixed output paths are generated artifacts and network data cannot select or traverse them.",
-    "Security auditor confirmed POLL_MS is an unused-variable note, not a security issue; remove this dead constant under the user's authorization."
+    "Security auditor confirmed POLL_MS is an unused-variable note, not a security issue; engineer removed it in commit 24dfc28."
   ],
   "in_progress": [
-    "Engineer to remove only unused POLL_MS, run a focused verification, and commit; then code-quality-reviewer re-review."
+    "Required Gate 3b code-quality review of the one-line POLL_MS removal."
   ],
   "blocked": [
-    "Do not reply to GitHub or push/merge new changes without user authorization; the two security alerts have no confirmed code fix."
+    "Do not reply to GitHub or push/merge the new commit until Gate 3b passes and user authorizes publication."
   ],
   "decisions": [
     "User's goal: agent-runnable harness that launches the real Android app on the emulator, drives its screens, and captures screenshots/UI state/logs so the agent can verify it works.",
@@ -84,9 +84,10 @@
     "CodeQL alert details retrieved via GitHub API; untrusted source noted at real-tuner lineup fetch, sinks are fixed artifact files summary.json and report.txt. No changes or replies made.",
     "User authorization: security-auditor to assess alerts and fix only confirmed issues.",
     "Security-auditor report: no material finding; fixed JSON/text artifact paths cannot be selected by network data, and output is intended by the spec.",
-    "Security-auditor confirmed POLL_MS at android-harness.ts:36 is unused and non-security."
+    "Security-auditor confirmed POLL_MS at android-harness.ts:36 is unused and non-security.",
+    "Engineer commit 24dfc28 removes only POLL_MS; no matches remain; targeted strict tsc command and git diff --check passed; working tree clean."
   ],
-  "verification": "PR #39 is open and unmerged. Security auditor assessed alerts 24/25 as non-exploitable intended artifact writes and confirmed alert 26's unused POLL_MS; removal and quality re-review pending.",
+  "verification": "PR #39 is open and unmerged. Security auditor assessed alerts 24/25 as non-exploitable intended artifact writes. Engineer removed alert 26's unused POLL_MS; targeted strict TypeScript check and git diff --check passed. Gate 3b re-review pending.",
   "budget": "unknown",
-  "next_action": "Dispatch engineer to remove only the unused POLL_MS constant and verify; then run Gate 3b quality review. Leave security alert code unchanged and do not reply to GitHub without permission."
+  "next_action": "Dispatch code-quality-reviewer on the branch diff and the Feature 018 acceptance criteria; if it passes, ask user before pushing the new commit or replying to CodeQL."
 }
