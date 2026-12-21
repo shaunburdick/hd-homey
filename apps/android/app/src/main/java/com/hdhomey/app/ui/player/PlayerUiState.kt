@@ -9,10 +9,10 @@ package com.hdhomey.app.ui.player
 sealed interface PlayerUiState {
 
     /** Initial state — loading the stream URL and preparing ExoPlayer. */
-    data object Loading : PlayerUiState
+    object Loading : PlayerUiState
 
     /** ExoPlayer is buffering the stream before playback. */
-    data object Buffering : PlayerUiState
+    object Buffering : PlayerUiState
 
     /**
      * Video is actively playing.

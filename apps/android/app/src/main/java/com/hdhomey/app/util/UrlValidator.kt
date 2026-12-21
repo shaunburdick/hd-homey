@@ -109,19 +109,19 @@ object UrlValidator {
     /**
      * Result of URL validation.
      */
-    sealed class ValidationResult {
+    sealed interface ValidationResult {
         /**
          * URL is valid.
          *
          * @property url Normalized URL string
          */
-        data class Success(val url: String) : ValidationResult()
+        data class Success(val url: String) : ValidationResult
 
         /**
          * URL is invalid.
          *
          * @property message Human-readable error message
          */
-        data class Error(val message: String) : ValidationResult()
+        data class Error(val message: String) : ValidationResult
     }
 }
