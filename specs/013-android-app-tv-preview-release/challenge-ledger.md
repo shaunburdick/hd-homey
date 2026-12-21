@@ -1,4 +1,4 @@
-Pass 1
+Pass 2
 
 ## Pass 1 — Gate 1: TV preview spec
 
@@ -216,3 +216,95 @@ Not doing, but T002 and the screenshot-only state coverage do not demonstrate
 the approved TV Remote-only scope, and T008 can publish before T003/T004/T006
 are complete. Resolve both findings and remove or justify the two cut-list
 items before Gate 2 passes. No constitution conflict identified.
+
+## Pass 2 — Gate 2 final review
+
+## Decisions under challenge
+
+### Prior Finding 1 — TV Remote text entry and applicable-state controls: DEFENDED
+
+The revised plan now operates the TV on-screen keyboard with D-pad/Center,
+explicitly rejects injected text and touch input, and checks field values
+(`plan.md:117-145`; `tasks.md:31-50`). T004 exercises the listed applicable
+states and their controls via TV Remote keys, including the debug-only
+ServerList loading/error fixture (`plan.md:147-201`; `tasks.md:75-111`).
+This resolves the first HOLD finding while keeping the fixture out of release
+behavior.
+
+### Prior Finding 2 — Publication ordering: DEFENDED
+
+Push-triggered and `publish=false` workflow runs now build and validate
+non-public candidates only. Publication requires a manual `publish=true`
+dispatch, completed candidate validation, screenshot review, and protected
+environment approval (`plan.md:283-322`; `tasks.md:150-221`). The dependency
+chain T007 → T008 → T009 makes the review precede publication; the signed
+candidate TV Remote run is a required job. This resolves the premature-publication
+finding, subject to the separate candidate-state feasibility finding below.
+
+### Requirement/task traceability and prior cuts — DEFENDED
+
+The revised task list still assigns every task an FR/AC and a proving check;
+T001–T004 cover FR-048/AC-005, T005 and T008 cover FR-049/AC-006, T006–T009
+cover FR-050/AC-007, T010 verifies the distributed APK against AC-005/AC-007,
+T011 documents the approved outcomes, and T012 closes across FR-048–FR-050
+and AC-005–AC-007. Removing the duplicate web test leaves T007's reusable
+`test.yml` validation as the test evidence; removing the same-APK reinstall
+does not remove validation of the actual published asset (`tasks.md:150-186,
+223-238,259-276`). No required outcome or its traceability was lost.
+
+## Open findings
+
+### Finding 1 — Signed candidate pass requires a debug-only fixture
+
+The candidate workflow is specified to run the full TV Remote-only harness,
+including all state scenarios, against the signed release APK
+(`plan.md:296-301`; `tasks.md:163-186`). But ServerList loading/error can only
+be induced through the `BuildConfig.DEBUG`-guarded launch fixture, which the
+plan explicitly removes from release builds (`plan.md:188-193`; `tasks.md:92-96`).
+The signed candidate therefore cannot run the “full” state scenario set as
+written while also preserving the stated no-fixture release behavior. T004
+covers those states on the debug app, but the plan does not partition that
+coverage from T007's signed-candidate run.
+
+The smallest safer alternative is to state that T004's TV Remote pass on the
+debug app covers the two fixture-only states, while T007 runs the signed
+candidate over production-reachable flows/states; make both results explicit
+prerequisites of publication. Do not add the debug fixture to the release APK.
+
+Question for the author: Which APK is expected to exercise the
+ServerList-only fixture states, given that the signed candidate has no fixture
+path?
+
+## Cut list
+
+Fewer than three candidates; both prior cut items are applied without losing
+traceability:
+
+1. **Duplicate web test in the final task — removed.** T012 relies on the
+   reusable `test.yml` validation already run by T007 and explicitly avoids a
+   second web test suite (`tasks.md:259-276`). Keeping it for a year would add
+   a redundant web test run to each Android preview; the architect added it,
+   and the plan makes no web changes.
+2. **Same-APK reinstall as an update check — removed.** T010 verifies the
+   actual published APK's download, signature, installation, and TV Remote
+   pass; it explicitly makes no same-APK upgrade claim (`plan.md:329-334`;
+   `tasks.md:223-238`). Keeping the extra install step would add recurring
+   emulator work without testing an upgrade from a prior version; the
+   architect added it, and the user asked for an installable first preview.
+
+No third cut is justified: the remaining tasks trace to AC-005–AC-007, a
+distinct reader need, or an end-to-end release check. No task enters the
+approved Not doing scope.
+
+## Stop notice and verdict
+
+**HOLD.** The two prior HOLD findings are resolved, and both cut-list
+removals preserve the approved acceptance coverage. However, the candidate
+workflow still requires a full signed-APK state pass that cannot use the
+debug-only ServerList fixture. Clarify the split between debug-only state
+coverage and the signed-candidate pass, and require both before publication.
+No constitution conflict identified.
+
+This was Gate 2 pass 2, the final permitted pass for the plan/tasks artifact.
+Do not run a third review pass; route this remaining task to the PM for the
+user's approval decision.
