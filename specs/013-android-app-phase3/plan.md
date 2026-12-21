@@ -118,8 +118,7 @@ local optimistic consistency (visible lag and sorting jumps).
 ### 3. Hidden channel presentation (FR-026, AC-002)
 
 **Decision**: The default visible list excludes hidden channels. The channel list toolbar gets a
-"Show hidden" toggle (with hidden count) that reveals a "Hidden channels" section at the bottom of
-the list. Visible cards get a hide action; revealed hidden cards get an unhide action. Hidden
+"Show hidden" toggle that reveals a "Hidden channels" section at the bottom of the list. Visible cards get a hide action; revealed hidden cards get an unhide action. Hidden
 channels sort after visible channels by channel number; visible channels keep favorites-first then
 numeric order.
 
@@ -145,8 +144,8 @@ the channel/player back stack):
    authenticated server remains active in memory or on disk.
 3. `TokenRepository.clearToken()` — clears the legacy global token store.
 4. `ChannelCacheRepository.clearAll()` — clears cached channel lists and preference snapshots.
-5. `PreferencesRepository.invalidateCache()` and `HdHomeyApiServiceProvider.invalidate(server.url)`
-   (or `invalidateAll()`) — clears in-memory preference/API client state.
+5. `PreferencesRepository.invalidateCache()` and `HdHomeyApiServiceProvider.invalidateAll()` —
+   clears in-memory preference/client state for all servers.
 6. Navigate with `popUpTo<ServerList> { inclusive = true }` so the server list reloads and shows
    the formerly signed-in server as unauthenticated; tapping it opens the existing device-code
    sign-in screen.
@@ -197,30 +196,45 @@ load/mutation; no TTL; clear all on Sign out; a server switch only reads its own
 
 ### 7. Offline load flow, unreachable detection, and read-only mode (FR-047, AC-004)
 
-**Decision**: Put the load/fallback orchestration in a single new use case (`LoadChannelListUseCase`)
-injected into `ChannelListViewModel`, rather than spreading cache logic across the ViewModel:
+**Decision**: Fold the load/snapshot/fallback orchestration into the existing
+`GetChannelsUseCase`, which `ChannelListViewModel` already uses, rather than keeping a second loader
+or putting cache logic in the ViewModel.
 
 1. Resolve the tuner: if a tuner id is given, look up its name (fallback `"Tuner N"`); otherwise
    fetch the tuner list and pick the first tuner. If that request fails as unreachable, fall back
-   to the newest cached snapshot for the scope; if none, surface the error.
+   to the cached snapshot (the exact tuner when the tuner id is known, otherwise the newest snapshot
+   for the scope); if none, surface the error.
 2. Fetch channels first, then preferences. This avoids waiting on a failed preferences request
-   before discovering the server is unreachable. Preferences still degrade to empty on failure
-   (existing behaviour), and a preferences-only failure does not overwrite the cached snapshot.
-3. On success, merge preferences, sort, save the snapshot, and emit `Success(isOffline=false)`.
-   On an unreachable channels/tuners request, read the exact/latest snapshot and emit
-   `Success(..., isOffline=true)`; with no snapshot, emit the existing `Error` state.
-4. **Unreachable** means network I/O failure (connection refused/timeout/DNS) or HTTP 5xx from the
+   before discovering the server is unreachable.
+3. **Preferences success/failure signal**: `PreferencesRepository.getPreferences` currently swallows
+   failures and returns `ChannelPreferences.EMPTY`, so a preferences-only failure is
+   indistinguishable from a legitimate empty preference set. Add `PreferencesResult` (sealed
+   `Success(preferences)` / `Failure(cause)`) and
+   `PreferencesRepository.getPreferencesResult(server, tunerId): PreferencesResult`; keep
+   `getPreferences` as a compatibility wrapper returning `EMPTY` on failure for existing callers.
+   `GetChannelsUseCase` uses the result form: on `Success`, merge preferences and save the snapshot;
+   on `Failure`, return the online channel list with `EMPTY` preferences and leave any existing
+   cached snapshot unchanged.
+4. On a channels + preferences success, sort and save the snapshot and emit
+   `Success(isOffline=false)`. On an unreachable channels/tuners request, read the exact-tuner
+   snapshot (or newest snapshot when tuner discovery failed) and emit `Success(..., isOffline=true)`;
+   with no snapshot, emit the existing `Error` state.
+5. **Unreachable** means network I/O failure (connection refused/timeout/DNS) or HTTP 5xx from the
    service. HTTP 401/403/404 remain ordinary errors and never fall back to cached data.
 
-`ChannelListUiState.Success` gains `isOffline`, `searchQuery`, and `showHidden` (see data-model).
-While `isOffline` is true, the screen shows an offline banner and disables favorite/hide/unhide
-controls; the ViewModel also refuses those mutations so no preference write is sent. Search and
-show-hidden remain usable offline because they operate on the cached list only. Refreshing while
-offline retries the network and falls back to the snapshot again; no offline write queue exists.
+`GetChannelsUseCase.setFavorite` and new `setHidden` delegate to `PreferencesRepository` and return
+the confirmed response; `ChannelListViewModel` calls the one injected `GetChannelsUseCase` for both
+loads and mutations. `ChannelListUiState.Success` gains `isOffline`, `searchQuery`, and `showHidden`
+(see data-model). While `isOffline` is true, the screen shows an offline banner and disables
+favorite/hide/unhide controls; the ViewModel also refuses those mutations so no preference write is
+sent. Search and show-hidden remain usable offline because they operate on the cached list only.
+Refreshing while offline retries the network and falls back to the snapshot again; no offline write
+queue exists.
 
-**Alternatives rejected**: catching failures in the UI layer (hard to test and duplicates cache
-keys); falling back to cache on 401 (would mask an expired sign-in with stale data); keeping
-preferences-first order (doubles the offline wait before the cache appears).
+**Alternatives rejected**: a separate `LoadChannelListUseCase` (duplicates the existing loader and
+its tests, leaving two load paths to keep in step); catching failures in the UI layer (hard to test
+and duplicates cache keys); falling back to cache on 401 (would mask an expired sign-in with stale
+data); keeping preferences-first order (doubles the offline wait before the cache appears).
 
 ### 8. PreferencesRepository cache scoping (FR-047, AC-004)
 
@@ -237,17 +251,22 @@ same process.
 
 - **Web route tests** (`apps/web/src/app/api/preferences/channels/route.test.ts`): hidden writes,
   both transition rules, invalid both-true rejection, auth/not-found, and GET read-back of hidden.
-- **Android unit tests**: repository DTO/cache tests; cache scope/persistence/clear tests;
-  `LoadChannelListUseCase` online/offline/preferences-failure tests; `ChannelListViewModel`
-  search/hidden/read-only/rollback/server-switch tests; `AccountViewModel` sign-out clear tests.
+- **Android unit tests**: `PreferencesRepository` DTO/result/cache tests; cache
+  scope/persistence/clear tests; `GetChannelsUseCase` online/offline/preferences-failure tests;
+  `ChannelListViewModel` search (current-tuner-only, including no cross-tuner rows), hidden,
+  read-only/no-write, rollback, server-switch and uncached-scope tests; `AccountViewModel`
+  sign-out clear tests. Sign-out clearing and cross-user/server-switch scope isolation are proven
+  here (and in Compose tests), not by the harness.
 - **Compose UI tests**: channel list search filter, hidden reveal/unhide, offline notice and
   disabled controls, account screen content and sign-out callback.
-- **Harness** (`018`): extend the local fixture to seed two tuners (with a shared channel number/name
-  across tuners), drive hide/reveal/unhide and verify server read-back, search isolation and clear,
-  account display and sign-out (server becomes pending), and offline fallback by stopping the local
-  server after a successful load (notice, cached rows, disabled controls, no preference write),
-  plus offline isolation after sign-out/server switch. The harness's existing artifact/PASS-FAIL
-  contract stays unchanged.
+- **Harness** (`018`): keeps the single existing seeded server/tuner fixture. New driven steps cover
+  hide/reveal/unhide with server preference read-back, search by number/name and clear, account
+  screen display, and then (after stopping the local backend) an offline reload showing the notice
+  and cached rows with disabled favorite/hide/unhide controls, followed by opening the account
+  screen from the offline channel list and signing out back to the server list with the server
+  shown as pending. The stopped backend's deleted temp DB and empty logs are never read; no
+  server-side "no write" assertion or offline reload after sign-out/server switch is claimed by
+  the harness. The existing artifact/PASS-FAIL contract stays unchanged.
 
 ## Project Structure
 
@@ -255,7 +274,6 @@ same process.
 
 ```text
 apps/android/app/src/main/java/com/hdhomey/app/
-├── domain/usecase/LoadChannelListUseCase.kt       # Online load + snapshot save/fallback orchestration
 ├── storage/ChannelCacheDataStore.kt               # DataStore file + JSON scope entries
 ├── data/repository/ChannelCacheRepository.kt      # Scoped snapshot read/write/clear
 ├── data/exception/ServerUnreachableException.kt   # Retryable unreachable classification
@@ -264,10 +282,9 @@ apps/android/app/src/main/java/com/hdhomey/app/
 ```
 
 Tests added under `apps/android/app/src/test/java/com/hdhomey/app/`:
-`ChannelCacheRepositoryTest`, `LoadChannelListUseCaseTest`, `AccountViewModelTest`,
-`AccountScreenTest`, plus additions to existing `ChannelListViewModelTest`,
-`ChannelListScreenTest`, `PreferencesRepositoryTest`, `GetChannelsUseCaseTest` (or superseded by
-the new use case test).
+`ChannelCacheRepositoryTest`, `AccountViewModelTest`, `AccountScreenTest`, plus additions to
+existing `ChannelListViewModelTest`, `ChannelListScreenTest`, `PreferencesRepositoryTest`, and
+`GetChannelsUseCaseTest`.
 
 ### Files to modify
 
@@ -276,17 +293,17 @@ apps/web/src/app/api/preferences/channels/route.ts          # optional isFavorit
 apps/web/src/app/api/preferences/channels/route.test.ts     # hidden/rejection/read-back tests
 apps/android/.../api/models/ChannelPreferenceDto.kt         # ChannelHiddenUpdateRequest
 apps/android/.../api/HdHomeyApiService.kt                   # setChannelHidden
-apps/android/.../data/repository/PreferencesRepository.kt   # setHidden + scoped cache key
+apps/android/.../data/repository/PreferencesRepository.kt   # setHidden, result signal, scoped cache key
 apps/android/.../data/repository/ChannelRepository.kt       # unreachable classification
-apps/android/.../domain/usecase/GetChannelsUseCase.kt       # preferences result/snapshot cooperation
+apps/android/.../domain/usecase/GetChannelsUseCase.kt       # load/fallback/snapshot + setFavorite/setHidden
 apps/android/.../ui/channels/ChannelListUiState.kt          # isOffline, searchQuery, showHidden
-apps/android/.../ui/channels/ChannelListViewModel.kt        # search/hidden/offline/read-only/uses new use case
+apps/android/.../ui/channels/ChannelListViewModel.kt        # search/hidden/offline/read-only/uses GetChannelsUseCase
 apps/android/.../ui/channels/ChannelListScreen.kt           # search field, hidden toggle/section, offline banner, account action
 apps/android/.../ui/components/ChannelCard.kt               # hide/unhide action, hidden/read-only state
 apps/android/.../ui/navigation/Routes.kt                    # Account route
 apps/android/.../ui/navigation/NavGraph.kt                  # Account destination + sign-out navigation
 apps/android/scripts/android-harness.ts                     # Phase 3 E2E steps
-apps/android/scripts/harness/server.ts                      # two-tuner seed + preference readback helpers as needed
+apps/android/scripts/harness/server.ts                      # only if preference readback helper needs changes
 apps/android/README.md                                      # harness steps/options if changed
 ```
 
@@ -309,12 +326,12 @@ No new database migration, no new Android dependency, no new web dependency.
 |---|---|
 | Web route rejects old Android favorite requests | Schema keeps `isFavorite`-only requests valid; existing route tests stay green. |
 | Missing flag serialized as `null` in Android request | Use a separate `ChannelHiddenUpdateRequest` DTO so each POST body has the exact fields. |
-| Offline cache leaks across users/servers | Key scope by server UUID + signed-in username; require username; clear all on Sign out; test offline reload after sign-out/server switch. |
+| Offline cache leaks across users/servers | Key scope by server UUID + signed-in username; require username; clear all on Sign out; unit/Compose tests cover sign-out clearing and server-switch/uncached scope isolation. |
 | Preferences failure overwrites good offline snapshot | Save snapshot only when channels and preferences both succeed; preference-only failure keeps the previous snapshot. |
 | Auth error mistaken for offline | Fall back only on I/O failures and HTTP 5xx; 401/403 stay errors. |
 | Channel list ViewModel still holds old server after Sign out | Clear active server and recreate the server-list destination (`popUpTo(ServerList) { inclusive = true }`). |
 | Existing `ChannelListScreenTest`/ViewModel tests break from new state fields | Update tests alongside the state change; keep defaults so unaffected call sites compile. |
-| Harness offline simulation hangs on 30 s OkHttp timeout | Drive offline via a stopped local server and give the harness step a bounded timeout/wait. |
+| Harness offline simulation hangs on 30 s OkHttp timeout | Drive offline via a stopped local server and refresh action, with a bounded wait longer than the request timeout; never read the stopped fixture DB/logs. |
 
 ## Gate
 

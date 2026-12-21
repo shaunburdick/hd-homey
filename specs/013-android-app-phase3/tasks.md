@@ -54,31 +54,38 @@ should be verified before moving on.
   fail without the scoped storage.  
   **Dependencies**: none
 
-- [ ] **T004 — Add unreachable classification and the load/fallback use case** (FR-047; AC-004; FR-026; AC-002)  
+- [ ] **T004 — Fold unreachable classification and snapshot fallback into GetChannelsUseCase** (FR-047; AC-004; FR-026; AC-002)  
   **Files**: `data/exception/ServerUnreachableException.kt`, `data/repository/ChannelRepository.kt`,
-  `domain/usecase/GetChannelsUseCase.kt`, new `domain/usecase/LoadChannelListUseCase.kt`,
-  `test/.../LoadChannelListUseCaseTest.kt`, `ChannelRepositoryTest.kt`, `GetChannelsUseCaseTest.kt`  
+  `data/repository/PreferencesRepository.kt`, `data/repository/PreferencesRepositoryTest.kt`,
+  `domain/usecase/GetChannelsUseCase.kt`, `test/.../GetChannelsUseCaseTest.kt`,
+  `test/.../ChannelRepositoryTest.kt`  
   **Description**: Classify network I/O failures and HTTP 5xx from tuner/channel requests as
-  `ServerUnreachableException`; leave 401/403/404 as ordinary errors. Add (or extend the use case
-  into) `LoadChannelListUseCase` that: resolves the tuner (explicit ID with tuner-name lookup or
-  first tuner from discovery), fetches channels before preferences, merges/sorts on success and
-  saves the snapshot when channels and preferences both succeed, degrades to empty preferences on
-  preferences-only failure without overwriting the snapshot, and on unreachable failure returns the
-  exact-tuner snapshot (or newest snapshot when tuner discovery failed) with `isOffline=true`; with
-  no snapshot it returns/throws an error. Extend `GetChannelsUseCase` with `setHidden` delegating to `PreferencesRepository.setHidden`
-  and keep `setFavorite`; both delegate to the repository and return the confirmed response.  
-  **Acceptance**: Android unit tests pass. Tests prove: successful load writes a snapshot with
-  merged preference flags; unreachable channel load returns the exact snapshot; unreachable tuner
-  discovery returns the newest snapshot; no cache returns an error; 401/404 does not use cache;
-  preferences-only failure returns online channels with empty preferences and leaves the existing
-  snapshot unchanged. Premise check: the unreachable-fallback tests fail without the new use case.  
+  `ServerUnreachableException`; leave 401/403/404 as ordinary errors. Add `PreferencesResult`
+  (`Success(preferences)` / `Failure(cause)`) and
+  `PreferencesRepository.getPreferencesResult(server, tunerId)` so a legitimate empty preference
+  set is distinguishable from a failed fetch; keep `getPreferences` returning `EMPTY` on failure
+  for existing callers. Fold load/snapshot/fallback into the existing `GetChannelsUseCase` (no
+  second use case): resolve the tuner (explicit ID with tuner-name lookup or first tuner from
+  discovery), fetch channels before preferences, merge/sort and save the snapshot only when
+  channels and preferences both succeed, return online channels with empty preferences on a
+  preferences-only failure without overwriting the snapshot, and on unreachable failure return the
+  exact-tuner snapshot (or newest snapshot when tuner discovery failed) as offline; with no
+  snapshot propagate an error. `setFavorite` and new `setHidden` delegate to
+  `PreferencesRepository` and return the confirmed response.  
+  **Acceptance**: Android unit tests pass. Tests prove: `getPreferencesResult` distinguishes a
+  legitimate empty set from a failure while `getPreferences` still returns `EMPTY` on failure;
+  successful load writes a snapshot with merged preference flags; unreachable channel load returns
+  the exact snapshot; unreachable tuner discovery returns the newest snapshot; no cache returns an
+  error; 401/404 does not use cache; preferences-only failure returns online channels with empty
+  preferences and leaves the existing snapshot unchanged. Premise check: the unreachable-fallback
+  and preferences-failure-preserves-snapshot tests fail without these changes.  
   **Dependencies**: T002, T003
 
 - [ ] **T005 — Extend ChannelListUiState and ChannelListViewModel** (FR-026, FR-027, FR-047; AC-002, AC-003, AC-004)  
   **Files**: `ui/channels/ChannelListUiState.kt`, `ui/channels/ChannelListViewModel.kt`,
   `test/.../ChannelListViewModelTest.kt`  
-  **Description**: Add `isOffline`, `searchQuery`, and `showHidden` to `Success`. Use
-  `LoadChannelListUseCase` for loading; on server change reset state and reload for the new
+  **Description**: Add `isOffline`, `searchQuery`, and `showHidden` to `Success`. Use the
+  `GetChannelsUseCase` loader for loading; on server change reset state and reload for the new
   server's scope. Add `setSearchQuery` and `toggleShowHidden` plus a displayed-list derivation that
   filters by query on channel number/name (case-insensitive, current tuner only), hides hidden
   channels unless `showHidden`, orders visible favorites-first then numeric number and appends
@@ -91,8 +98,10 @@ should be verified before moving on.
   show-hidden reveals hidden channels and unhide moves them back; hide clears favorite and favorite
   clears hidden; offline state ignores favorite/hide calls (no use-case/repository call) while
   search/reveal still work; successful mutation updates the snapshot; rollback restores the
-  previous flags on API failure; server switch loads only the new scope's snapshot. The offline
-  no-write and search-scope tests fail without the changes.  
+  previous flags on API failure; server switch loads only the new scope's snapshot; an offline
+  load after cache clear or for an uncached server/user scope emits `Error` and never shows the
+  previous list or marks. The offline no-write, search-scope, and uncached-scope tests fail without
+  the changes.  
   **Dependencies**: T004
 
 - [ ] **T006 — Add account screen, sign-out clearing, and navigation** (FR-009, FR-047; AC-001, AC-004)  
@@ -104,10 +113,10 @@ should be verified before moving on.
   performs Sign out: clear active server authentication via
   `ServerRepository.clearServerAuthentication`, clear active selection and invalidate
   `CurrentServerProvider`, clear legacy token via `TokenRepository.clearToken`, clear channel cache
-  via `ChannelCacheRepository.clearAll`, clear `PreferencesRepository` cache, invalidate the
-  server's API service, then emit a signed-out event. `AccountScreen` renders server/user info,
-  Sign out, and back navigation; NavGraph handles the signed-out event with
-  `navigate(ServerList) { popUpTo<ServerList> { inclusive = true } }`.  
+  via `ChannelCacheRepository.clearAll`, clear `PreferencesRepository` cache, call
+  `HdHomeyApiServiceProvider.invalidateAll()`, then emit a signed-out event. `AccountScreen`
+  renders server/user info, Sign out, and back navigation; NavGraph handles the signed-out event
+  with `navigate(ServerList) { popUpTo<ServerList> { inclusive = true } }`.  
   **Acceptance**: Android unit/Compose tests pass. `AccountViewModelTest` proves sign out calls every
   clear in the plan (including JWT/username/role cleared on the stored server and cache cleared)
   and emits one navigation event; `AccountScreenTest` proves server name, URL, username, and role
@@ -120,13 +129,13 @@ should be verified before moving on.
   **Files**: `ui/components/ChannelCard.kt`, `ui/channels/ChannelListScreen.kt`,
   `test/.../ChannelListScreenTest.kt`  
   **Description**: Add a search `OutlinedTextField` under the top app bar bound to the ViewModel
-  query; add the "Show hidden" toggle with count and render a "Hidden channels" section at the
-  bottom when enabled; add hide/unhide actions to `ChannelCard` (with accessible content
+  query; add the "Show hidden" toggle (no hidden count) and render a "Hidden channels" section at
+  the bottom when enabled; add hide/unhide actions to `ChannelCard` (with accessible content
   descriptions) and a read-only state that disables favorite/hide/unhide controls with no click
   callback; show an offline notice/banner when `isOffline`; show a no-search-results message when
   the query filters everything out; add an account icon action to the top bar navigating to the
-  `Account` route. Use stable test tags for the offline banner and search field for Compose/harness
-  verification.  
+  `Account` route. Use stable test tags for Compose tests and stable visible notice text/content
+  descriptions for the harness.  
   **Acceptance**: Android unit (Robolectric Compose) tests pass. `ChannelListScreenTest` proves:
   search text filters visible rows; toggling show-hidden renders hidden rows and unhide calls the
   ViewModel; offline banner renders and favorite/hide controls are disabled and invoke nothing;
@@ -134,35 +143,43 @@ should be verified before moving on.
   updated state. Offline-disabled and hidden-reveal UI tests fail without the changes.  
   **Dependencies**: T005, T006
 
-- [ ] **T008 — Extend the test harness for account, hidden channels, and search** (FR-009, FR-026, FR-027; AC-001, AC-002, AC-003)  
-  **Files**: `apps/android/scripts/android-harness.ts`,
-  `apps/android/scripts/harness/server.ts`, `apps/android/README.md`  
-  **Description**: Extend the local fixture to seed a second tuner whose channel number/name can be
-  used to prove search isolation. Add driven steps: hide a channel and verify it leaves the list and
-  the server preference read-back reports `isHidden=true`; reveal hidden, see it, unhide, and
-  verify list/read-back; search by number and by name, confirm the other tuner's matching channel
-  is absent, and clear restores the tuner list; open the account screen from the channel list,
-  verify server/user text, tap Sign out, and verify the app returns to the server list with the
-  server unauthenticated (pending) and no stored auth. Update README for changed steps/options.  
+- [ ] **T008 — Extend the test harness for hidden channels, search, and account display** (FR-026, FR-027, FR-009; AC-002, AC-003, AC-001)  
+  **Files**: `apps/android/scripts/android-harness.ts`, `apps/android/README.md`  
+  **Description**: Keep the existing single seeded server/tuner fixture and existing `open-channels`
+  and `toggle-favorite` steps intact; do not seed a second tuner. Add driven steps: hide a channel
+  and verify it leaves the visible list while the server preference read-back reports
+  `isHidden=true`; open "Show hidden", see the channel, unhide it, and verify it returns to the
+  visible list and read-back reports `isHidden=false`; search the seeded tuner's channel by number
+  and by name, verify the matching row is shown, and clear to restore the full tuner list; open the
+  account screen from the channel list, verify the current server and signed-in user are shown,
+  and navigate back to the channel list without signing out (T009 ends the run with Sign out).
+  Update README for changed steps.  
   **Acceptance**: `apps/android/scripts/run-harness.sh` reports PASS for all existing and new
-  steps with artifacts captured; if a hidden/search/account expectation is not met or a step times
-  out, the run writes its report and exits non-zero. Inspect saved screenshots/UI dumps for the
-  hidden section, search result, account screen, and post-sign-out server list.  
+  steps with artifacts captured; if a hide/reveal/search/account expectation is not met or a step
+  times out, the run writes its report and exits non-zero. Inspect saved screenshots/UI dumps for
+  the hidden section, search result, account screen, and restored list. Cross-tuner exclusion is
+  not a harness assertion here; T005's ViewModel test owns it.  
   **Dependencies**: T001, T006, T007
 
-- [ ] **T009 — Extend the test harness for offline cache and isolation** (FR-047; AC-004)  
-  **Files**: `apps/android/scripts/android-harness.ts`,
-  `apps/android/scripts/harness/server.ts`, `apps/android/README.md`  
-  **Description**: Add a harness step that, after a successful online channel load, stops the local
-  backend (or otherwise makes it unreachable) and triggers a channel-list reload; verify the cached
-  channels render with the offline notice, favorite/hide/unhide controls are disabled, and no
-  preference write reaches the server. Then verify offline reload after Sign out shows no cached
-  list or previous marks, and switching to a server with no cache shows no previous server's list.
-  Keep existing harness flags/default behavior working when the backend is running.  
-  **Acceptance**: `apps/android/scripts/run-harness.sh` reports PASS for the offline steps with
-  artifacts showing the offline notice, cached rows, disabled controls, and the no-cache state;
-  failure to show the notice/rows or any attempted offline preference write makes the run exit
-  non-zero. `apps/android/scripts/run-harness.sh --skip-build` still works for a rerun.  
+- [ ] **T009 — Extend the test harness for offline cache and final sign-out navigation** (FR-047, FR-009; AC-004, AC-001)  
+  **Files**: `apps/android/scripts/android-harness.ts`, `apps/android/README.md`  
+  **Description**: After the T008 steps, with the backend still running and the authenticated
+  channel list loaded, stop the local backend and trigger a channel-list reload using the existing
+  refresh action. Wait with a bounded timeout longer than the request timeout. Verify the cached
+  channels for that tuner render with the visible offline notice and that favorite/hide/unhide
+  controls are disabled (UI dump shows disabled semantics and tapping them leaves the list and
+  marks unchanged). Then open the account screen from the still-shown offline channel list, verify
+  server/user text, tap Sign out, and verify the app returns to the server list with the formerly
+  signed-in server shown as unauthenticated/pending. Do not read the stopped backend's logs or
+  temp DB; do not claim a server-side "no preference write" observation or an offline reload after
+  sign-out/server switch — T003/T005/T006/T007 unit/Compose tests own no-write, sign-out cache
+  clearing, and cross-user/server-switch scope isolation. Keep existing harness flags/default
+  behavior working when the backend is running.  
+  **Acceptance**: `apps/android/scripts/run-harness.sh` reports PASS for the offline and final
+  sign-out steps; artifacts show the offline notice, cached rows, disabled controls, and the
+  post-sign-out server list with the server pending. Failure to show the notice/cached rows or
+  disabled controls, or failure to return to the pending server list after Sign out, makes the run
+  exit non-zero. `apps/android/scripts/run-harness.sh --skip-build` still works for a rerun.  
   **Dependencies**: T008
 
 - [ ] **T010 — Full verification and scope guard** (AC-001, AC-002, AC-003, AC-004; FR-009, FR-026, FR-027, FR-047)  
