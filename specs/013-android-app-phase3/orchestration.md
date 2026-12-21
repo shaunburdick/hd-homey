@@ -52,6 +52,7 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - 2026-12-20: One full-suite run while T006 remediation was uncommitted failed in AccountViewModelTest and then reported an UncaughtExceptionsBeforeTest failure in ChannelListViewModelTest. The account test now awaits sign-out completion; debug review tied the latter to the leaked in-flight sign-out coroutine. A clean `cleanTestDebugUnitTest :app:testDebugUnitTest` run passed 289 tests with 0 failures.
 - 2026-12-21: User confirmed Wave 4 T005. T005 owns ChannelListUiState/ViewModel and must use the completed `GetChannelsUseCase.loadChannels(server, tunerId): ChannelsResult` path.
 - 2026-12-21: User asked to keep going until a PR exists. Remaining waves run without per-wave user checkpoints; verification, reviews, and the final PR approval for opening the PR still apply.
+- 2026-12-21: Before opening the PR, run the full local test harness (`apps/android/scripts/run-harness.sh`) and leave a screenshot of each app screen in an untracked location under `apps/android/build/android-harness/` for the user to review locally. Do not commit the screenshots; keep them out of the PR diff.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint was required before each wave; on 2026-12-21 the user replaced that with "Keep going until you have a PR" for the remaining waves.
 

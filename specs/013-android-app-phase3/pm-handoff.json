@@ -30,7 +30,8 @@
     "Quality-review fixes: 56df23f shortened PreferencesRepository KDoc; af768dc dispatches sign-out repository clears on IO and makes the account tests deterministic.",
     "A full suite run during uncommitted T006 remediation initially failed; after af768dc, a clean test run passed all 289 tests. Debug review traced the transient uncaught-exception failure to the unawaited sign-out coroutine.",
     "User confirmed Wave 4 T005; task depends on completed T004 and must use GetChannelsUseCase.loadChannels(server, tunerId): ChannelsResult.",
-    "On 2026-12-21 the user asked to keep going until a PR exists; remaining waves proceed without per-wave user checkpoints while keeping verification, reviews, and the opening of the PR as the final gate."
+    "On 2026-12-21 the user asked to keep going until a PR exists; remaining waves proceed without per-wave checkpoints while keeping verification, reviews, and the opening of the PR as the final gate.",
+    "Before the PR, run the full local Android test harness and save one screenshot per app screen under an untracked directory for the user to review locally; screenshots must not be committed."
   ],
   "evidence": [
     ".specify/features/013-android-app.md",
