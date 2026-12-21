@@ -1,5 +1,6 @@
 package com.hdhomey.app.domain.usecase
 
+import com.hdhomey.app.api.models.ChannelPreferenceUpdateResponse
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.data.repository.ChannelRepository
 import com.hdhomey.app.data.repository.PreferencesRepository
@@ -167,7 +168,13 @@ class GetChannelsUseCaseTest {
 
     @Test
     fun `setFavorite delegates to preferencesRepository`() = runTest {
-        coEvery { preferencesRepository.setFavorite(testServer, 7, true) } returns Unit
+        coEvery { preferencesRepository.setFavorite(testServer, 7, true) } returns
+            ChannelPreferenceUpdateResponse(
+                success = true,
+                channelId = 7,
+                isFavorite = true,
+                isHidden = false
+            )
 
         useCase.setFavorite(testServer, 7, true)
 
