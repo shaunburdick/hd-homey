@@ -1,13 +1,19 @@
 package com.hdhomey.app.ui.channels
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavController
 import com.hdhomey.app.domain.model.Channel
 import com.hdhomey.app.domain.model.ChannelWithMetadata
+import com.hdhomey.app.ui.navigation.Account
 import com.hdhomey.app.ui.theme.HdHomeyTheme
 import io.mockk.every
 import io.mockk.mockk
@@ -57,7 +63,43 @@ class ChannelListScreenTest {
     fun setUp() {
         // Reset the UI state to Loading before each test.
         uiState.value = ChannelListUiState.Loading
+        every { mockViewModel.setSearchQuery(any()) } answers {
+            val query = firstArg<String>()
+            val current = uiState.value
+            if (current is ChannelListUiState.Success) {
+                uiState.value = current.copy(searchQuery = query)
+            }
+        }
+        every { mockViewModel.toggleShowHidden() } answers {
+            val current = uiState.value
+            if (current is ChannelListUiState.Success) {
+                uiState.value = current.copy(showHidden = !current.showHidden)
+            }
+        }
     }
+
+    private fun setScreen() {
+        composeTestRule.setContent {
+            HdHomeyTheme {
+                ChannelListScreen(
+                    viewModel = mockViewModel,
+                    navController = mockNavController
+                )
+            }
+        }
+    }
+
+    private fun channel(
+        id: Int,
+        number: String,
+        name: String,
+        isFavorite: Boolean = false,
+        isHidden: Boolean = false
+    ) = ChannelWithMetadata(
+        channel = Channel(id = id, tunerId = 1, number = number, name = name, isHd = true),
+        isFavorite = isFavorite,
+        isHidden = isHidden
+    )
 
     // ── Loading state tests ─────────────────────────────────────────────────
 
@@ -123,7 +165,6 @@ class ChannelListScreenTest {
     }
 
     // ── Success state tests ─────────────────────────────────────────────────
-
     @Test
     fun channelCardsRenderWithNames() {
         val channels = listOf(
@@ -177,5 +218,128 @@ class ChannelListScreenTest {
         composeTestRule.onNodeWithText(
             "This tuner has no available channels."
         ).assertIsDisplayed()
+    }
+
+    // ── Search tests ─────────────────────────────────────────────────────────
+
+    @Test
+    fun searchTextFiltersVisibleRows() {
+        uiState.value = ChannelListUiState.Success(
+            channels = listOf(
+                channel(id = 1, number = "2.1", name = "CBS"),
+                channel(id = 2, number = "4.1", name = "NBC")
+            ),
+            tunerName = "Living Room"
+        )
+        setScreen()
+
+        composeTestRule.onNodeWithTag("channel_row_1").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("channel_row_2").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("channel_search_field").performTextInput("CBS")
+        composeTestRule.waitForIdle()
+
+        verify { mockViewModel.setSearchQuery("CBS") }
+        composeTestRule.onNodeWithTag("channel_row_1").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("channel_row_2").assertDoesNotExist()
+    }
+
+    @Test
+    fun searchWithNoMatchesShowsNoResultsMessage() {
+        uiState.value = ChannelListUiState.Success(
+            channels = listOf(
+                channel(id = 1, number = "2.1", name = "CBS"),
+                channel(id = 2, number = "4.1", name = "NBC")
+            ),
+            tunerName = "Living Room"
+        )
+        setScreen()
+
+        composeTestRule.onNodeWithTag("channel_search_field").performTextInput("zzz")
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("No channels match your search").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("channel_row_1").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("channel_row_2").assertDoesNotExist()
+    }
+
+    // ── Hidden channel tests ─────────────────────────────────────────────────
+
+    @Test
+    fun showHiddenRevealsHiddenSectionAndUnhideCallsViewModel() {
+        uiState.value = ChannelListUiState.Success(
+            channels = listOf(
+                channel(id = 1, number = "2.1", name = "CBS"),
+                channel(id = 2, number = "9.1", name = "Hidden Show", isHidden = true)
+            ),
+            tunerName = "Living Room"
+        )
+        setScreen()
+
+        composeTestRule.onNodeWithText("Hidden Show").assertDoesNotExist()
+
+        composeTestRule.onNodeWithTag("show_hidden_toggle").performClick()
+        composeTestRule.waitForIdle()
+
+        verify { mockViewModel.toggleShowHidden() }
+        composeTestRule.onNodeWithText("Hidden channels").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Hidden Show").assertIsDisplayed()
+
+        composeTestRule.onNodeWithContentDescription("Unhide Hidden Show").performClick()
+        verify { mockViewModel.unhideChannel(2) }
+
+        composeTestRule.onNodeWithContentDescription("Hide CBS").performClick()
+        verify { mockViewModel.hideChannel(1) }
+    }
+
+    // ── Offline tests ────────────────────────────────────────────────────────
+
+    @Test
+    fun offlineBannerRendersAndPreferenceControlsAreDisabled() {
+        uiState.value = ChannelListUiState.Success(
+            channels = listOf(
+                channel(id = 1, number = "2.1", name = "CBS"),
+                channel(id = 2, number = "9.1", name = "Hidden Show", isHidden = true)
+            ),
+            tunerName = "Living Room",
+            isOffline = true,
+            showHidden = true
+        )
+        setScreen()
+
+        composeTestRule.onNodeWithText("Offline - showing cached channels").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("channel_list_offline_banner").assertIsDisplayed()
+
+        val favorite = composeTestRule.onNodeWithContentDescription("Add CBS to favorites")
+        favorite.assertIsNotEnabled()
+        favorite.performTouchInput { click() }
+
+        val hide = composeTestRule.onNodeWithContentDescription("Hide CBS")
+        hide.assertIsNotEnabled()
+        hide.performTouchInput { click() }
+
+        val unhide = composeTestRule.onNodeWithContentDescription("Unhide Hidden Show")
+        unhide.assertIsNotEnabled()
+        unhide.performTouchInput { click() }
+
+        composeTestRule.waitForIdle()
+
+        verify(exactly = 0) { mockViewModel.toggleFavorite(any()) }
+        verify(exactly = 0) { mockViewModel.hideChannel(any()) }
+        verify(exactly = 0) { mockViewModel.unhideChannel(any()) }
+    }
+
+    // ── Account entry test ───────────────────────────────────────────────────
+
+    @Test
+    fun accountToolbarActionNavigatesToAccount() {
+        uiState.value = ChannelListUiState.Success(
+            channels = listOf(channel(id = 1, number = "2.1", name = "CBS")),
+            tunerName = "Living Room"
+        )
+        setScreen()
+
+        composeTestRule.onNodeWithContentDescription("Account").performClick()
+        verify { mockNavController.navigate(Account) }
     }
 }

@@ -23,10 +23,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,7 +39,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -49,19 +55,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.hdhomey.app.domain.model.ChannelWithMetadata
 import com.hdhomey.app.ui.components.AdaptiveValues
 import com.hdhomey.app.ui.components.ChannelCard
 import com.hdhomey.app.ui.components.adaptiveValues
+import com.hdhomey.app.ui.navigation.Account
 import com.hdhomey.app.ui.navigation.Player
 import com.hdhomey.app.ui.theme.HdHomeyBlue
 import com.hdhomey.app.ui.theme.ShimmerHighlight
 import com.hdhomey.app.ui.theme.ShimmerPlaceholder
+import com.hdhomey.app.ui.theme.WarningContainer
+import com.hdhomey.app.ui.theme.WarningYellow
 
 /**
  * Channel list screen composable.
@@ -111,6 +122,12 @@ fun ChannelListScreen(
                             contentDescription = "Refresh channels"
                         )
                     }
+                    IconButton(onClick = { navController.navigate(Account) }) {
+                        Icon(
+                            imageVector = Icons.Default.AccountCircle,
+                            contentDescription = "Account"
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -145,47 +162,171 @@ fun ChannelListScreen(
                 }
 
                 is ChannelListUiState.Success -> {
-                    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-                        isRefreshing = isRefreshing,
-                        onRefresh = { viewModel.retryLoad() },
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                horizontal = adaptive.screenPadding,
-                                vertical = adaptive.cardSpacing
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing)
+                    val displayedChannels = state.displayedChannels
+                    val visibleChannels = displayedChannels.filter { !it.isHidden }
+                    val hiddenChannels = if (state.showHidden) {
+                        displayedChannels.filter { it.isHidden }
+                    } else {
+                        emptyList()
+                    }
+
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        OutlinedTextField(
+                            value = state.searchQuery,
+                            onValueChange = viewModel::setSearchQuery,
+                            label = { Text("Search channels") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = adaptive.screenPadding)
+                                .testTag("channel_search_field")
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .toggleable(
+                                    value = state.showHidden,
+                                    onValueChange = { viewModel.toggleShowHidden() },
+                                    role = Role.Switch
+                                )
+                                .padding(horizontal = adaptive.screenPadding, vertical = 4.dp)
+                                .testTag("show_hidden_toggle"),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            items(
-                                items = state.channels,
-                                key = { it.channel.id }
-                            ) { channel ->
-                                ChannelCard(
-                                    channelNumber = channel.channel.number,
-                                    channelName = channel.channel.name,
-                                    isHd = channel.channel.isHd,
-                                    isFavorite = channel.isFavorite,
-                                    logoUrl = null,
-                                    onFavoriteToggle = {
-                                        viewModel.toggleFavorite(channel.channel.id)
-                                    },
-                                    onClick = {
-                                        navController.navigate(
-                                            Player(
-                                                channelId = channel.channel.id.toString(),
-                                                channelName = channel.channel.name
+                            Text(
+                                text = "Show hidden",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Switch(
+                                checked = state.showHidden,
+                                onCheckedChange = null
+                            )
+                        }
+
+                        if (state.isOffline) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = adaptive.screenPadding, vertical = 4.dp)
+                                    .testTag("channel_list_offline_banner"),
+                                color = WarningContainer,
+                                contentColor = WarningYellow,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "Offline - showing cached channels",
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+
+                        if (displayedChannels.isEmpty() && state.searchQuery.isNotBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            ) {
+                                ChannelListNoResultsContent(adaptive)
+                            }
+                        } else {
+                            androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                                isRefreshing = isRefreshing,
+                                onRefresh = { viewModel.retryLoad() },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            ) {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(
+                                        horizontal = adaptive.screenPadding,
+                                        vertical = adaptive.cardSpacing
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing)
+                                ) {
+                                    channelItems(
+                                        channels = visibleChannels,
+                                        isOffline = state.isOffline,
+                                        viewModel = viewModel,
+                                        navController = navController
+                                    )
+                                    if (hiddenChannels.isNotEmpty()) {
+                                        item(key = "hidden_channels_header") {
+                                            Text(
+                                                text = "Hidden channels",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onBackground,
+                                                modifier = Modifier
+                                                    .padding(top = adaptive.cardSpacing)
+                                                    .testTag("hidden_channels_header")
                                             )
+                                        }
+                                        channelItems(
+                                            channels = hiddenChannels,
+                                            isOffline = state.isOffline,
+                                            viewModel = viewModel,
+                                            navController = navController
                                         )
                                     }
-                                )
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+// ── Channel rows ─────────────────────────────────────────────────────────────
+
+private fun LazyListScope.channelItems(
+    channels: List<ChannelWithMetadata>,
+    isOffline: Boolean,
+    viewModel: ChannelListViewModel,
+    navController: NavController
+) {
+    items(items = channels, key = { it.channel.id }) { channel ->
+        ChannelCard(
+            channelNumber = channel.channel.number,
+            channelName = channel.channel.name,
+            isHd = channel.channel.isHd,
+            isFavorite = channel.isFavorite,
+            logoUrl = null,
+            onFavoriteToggle = if (isOffline) {
+                null
+            } else {
+                { viewModel.toggleFavorite(channel.channel.id) }
+            },
+            onClick = {
+                navController.navigate(
+                    Player(
+                        channelId = channel.channel.id.toString(),
+                        channelName = channel.channel.name
+                    )
+                )
+            },
+            isHidden = channel.isHidden,
+            isReadOnly = isOffline,
+            onHideToggle = if (isOffline) {
+                null
+            } else {
+                {
+                    if (channel.isHidden) {
+                        viewModel.unhideChannel(channel.channel.id)
+                    } else {
+                        viewModel.hideChannel(channel.channel.id)
+                    }
+                }
+            },
+            modifier = Modifier.testTag("channel_row_${channel.channel.id}")
+        )
     }
 }
 
@@ -346,6 +487,27 @@ private fun ChannelListErrorContent(
                 Text("Try Again")
             }
         }
+    }
+}
+
+// ── No search results ────────────────────────────────────────────────────────
+
+@Composable
+private fun ChannelListNoResultsContent(adaptive: AdaptiveValues) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(adaptive.screenPadding)
+            .testTag("channel_list_no_results"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "No channels match your search",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
