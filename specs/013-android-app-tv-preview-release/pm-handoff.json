@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 6 — implementation (single engineer)",
+  "phase": "Phase 6 — T008 screenshot review findings remediation",
   "feature": "Android TV validation and preview distribution",
   "branch": "android-testing-publishing",
   "wave": 1,
@@ -19,12 +19,19 @@
     "Gate 2 pass 2 (final pass) returned HOLD: the two prior findings and cuts are resolved, but T007's signed-candidate TV Remote pass cannot exercise the ServerList loading/error states that only the BuildConfig.DEBUG-only fixture can produce. The pass-2 stop notice and remaining finding are in challenge-ledger.md.",
     "Product owner chose 'Split the checks' via the chat card: debug-build TV Remote pass covers all states including the two fixture-only ServerList states; signed-candidate TV Remote pass covers every production-reachable state; both required before publication.",
     "Modern-architect-engineer updated plan.md and tasks.md in d902dc0 to make the split explicit: T004/debug-app-tv-validation covers every state including fixture-only ServerList loading/error; T007/tv-candidate-validation covers production-reachable flows/states only; T009 publication requires both passes plus T008 assistant review; cut-list results and TV Remote terminology preserved.",
-    "Product owner approved plan.md and tasks.md at the four-handoff checkpoint and chose 'Approve and start' via the chat card. Implementation approach: one modern-architect-engineer for the 12 tasks, then the required final PR review and PR opening."
+    "Product owner approved plan.md and tasks.md at the four-handoff checkpoint and chose 'Approve and start' via the chat card. Implementation approach: one modern-architect-engineer for the 12 tasks, then the required final PR review and PR opening.",
+    "Implementation committed as be98386 on android-testing-publishing: T001–T006, T011 checked; T007–T010, T012 remain open for candidate workflow/publish/assistant review blockers. Local evidence reported: debug TV Remote-only harness 60/60 PASS (full + skip-build), signed candidate --apk harness 58 steps PASS, TvScreenshotCaptureTest 23 PNGs, signed release assembleRelease + apksigner/aapt2 checks, GitHub secrets/environment configured, no workflow publish performed.",
+    "PM screenshot review inspected all 139 unique PNGs across 263 captured files (23 deterministic TV screenshots + full debug/skip-build/signed harness artifacts) and found four issues: (1) stray pull-to-refresh ProgressBar overlay on channel list during TV Remote actions; (2) hide-channel focus jump focuses Search channels and opens the IME; (3) ServerList empty copy says 'Tap the + button below to begin' on TV; (4) deterministic Add Server screenshot reverses the URL as '10.0.2.2:1http://' from test input insertion. Findings were sent to modern-architect-engineer for fixes, recapture, and rerun."
   ],
   "in_progress": [
-    "Modern-architect-engineer is implementing T001–T012 on the feature branch from the approved plan/tasks."
+    "Modern-architect-engineer is fixing the four screenshot-review findings, recapturing deterministic and harness screenshots, and rerunning the TV Remote-only passes for PM re-review."
   ],
-  "blocked": [],
+  "blocked": [
+    "T007 GitHub candidate workflow run cannot occur until the feature branch is merged to main; no agent may push/merge the default branch.",
+    "T008 remains open until the PM re-reviews the recaptured screenshots.",
+    "T009 gated prerelease publication requires merge to main plus recorded TV passes and assistant review, then protected android-preview-release approval.",
+    "T010 and T012 depend on the published android-v0.1.0-alpha prerelease and post-publish APK verification."
+  ],
   "decisions": [
     "Spec contract change: public installable preview distribution is a new consumer-facing capability and belongs in the existing Android app spec; update in place rather than create a new feature spec.",
     "TV Remote testing covers all user-facing flows: pairing/connection, server list, channel browsing and controls, account/sign-out, and playback, including relevant loading, empty, error, and offline states.",
@@ -51,9 +58,12 @@
     "specs/013-android-app-tv-preview-release/plan.md",
     "specs/013-android-app-tv-preview-release/tasks.md",
     "plan/tasks commit: 6c9377f",
-    "plan/tasks revisions: 789a76d, d902dc0"
+    "plan/tasks revisions: 789a76d, d902dc0",
+    "implementation commit: be98386",
+    "screenshot artifacts reviewed (untracked): apps/android/app/build/outputs/screenshots/tv/ (23 PNGs + index.txt); /tmp/opencode/harness-full-debug2/, /tmp/opencode/harness-skipbuild1/, /tmp/opencode/harness-signed1/ (263 PNGs, 139 unique)",
+    "screenshot review contact sheets: /tmp/opencode/screenshot-review/"
   ],
-  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. User approved the spec amendment via chat card after Gate 1. Plan/tasks draft committed in 6c9377f; Gate 2 pass 1 HOLD; revision 789a76d; Gate 2 pass 2 HOLD on the remaining ServerList debug-fixture/signed-candidate contradiction; product owner chose split coverage; final revision d902dc0 makes the split explicit in plan.md and tasks.md; product owner approved the plan/tasks. No implementation, harness, screenshot, or release verification has run yet for these tasks.",
+  "verification": "Gate 1: PASS on b1e21f7; user approved amendment. Plan/tasks: Gate 2 pass 1 HOLD, revision 789a76d, pass 2 HOLD on ServerList split, revision d902dc0, user approved plan/tasks at checkpoint. Implementation be98386 reports: debug TV Remote-only harness 60/60 PASS (full + --skip-build), signed-candidate --apk harness PASS (58 steps, fixture-only states skipped), TvScreenshotCaptureTest 23 PNGs, Gradle testDebugUnitTest/assembleDebug/lintDebug pass, signed release apk verified. PM screenshot review of 139 unique images found four defects; remediation and recapture in progress. No Gate 3 or PR yet; no branch push/merge.",
   "budget": "unknown",
-  "next_action": "Receive the implementation report: check tasks.md status, commits, tests/harness/release evidence, and blockers. Then run Gate 3a conformance review (diff, AC-005–AC-007, verify result) before opening a PR; Gate 3b if triggered. Do not push or merge to main."
+  "next_action": "Receive the rework report from modern-architect-engineer; re-review all changed/captured screenshots; update T008 and task status; then run the required Gate 3a conformance review (diff, AC-005–AC-007, verify result) before opening a PR, with Gate 3b if triggered."
 }
