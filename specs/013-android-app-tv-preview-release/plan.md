@@ -11,10 +11,14 @@
 Deliver the three approved preview-release outcomes, with no Google Play Store work:
 
 1. **TV-mode validation (FR-048, AC-005)**: the local Android harness views the app on an
-   Android TV emulator and drives a TV Remote-only pass over pairing/connection, the server
+   Android TV emulator and drives TV Remote-only passes over pairing/connection, the server
    list, channel browsing and controls, account/sign-out, and playback, including every
    applicable loading, empty, error, and offline state and its applicable controls, before any
-   touch-driven validation. All text is entered by operating the TV on-screen keyboard with
+   touch-driven validation. The debug-app pass covers every applicable state, including two
+   fixture-only `ServerList` loading/error states driven by a `BuildConfig.DEBUG`-guarded
+   scenario; the signed-candidate pass covers every production-reachable flow and state,
+   excluding only those two fixture-only states (the signed release APK contains no debug
+   fixture or test-only path). All text is entered by operating the TV on-screen keyboard with
    TV Remote keys.
 2. **Screenshot coverage and review (FR-049, AC-006)**: screenshots cover every app screen and
    its applicable loading, empty, error, and offline states for the initial preview candidate
@@ -23,7 +27,8 @@ Deliver the three approved preview-release outcomes, with no Google Play Store w
 3. **First tester distribution (FR-050, AC-007)**: the first tester build is an installable,
    signed Android APK published as a versioned GitHub prerelease, with versioning and release
    automation kept separate from the web app (`v*`) release. Public publication is gated on
-   the TV Remote-only pass and assistant screenshot review of the signed candidate APK.
+   the debug-app TV Remote pass including fixture-only states, the signed-candidate TV Remote
+   pass over production-reachable states, and the assistant screenshot review.
 
 Google Play Store preparation and publishing remain excluded (spec Not doing).
 
@@ -53,17 +58,19 @@ Google Play Store preparation and publishing remain excluded (spec Not doing).
   environment, or keystore; `apps/android/.gitignore` ignores `local.properties`, `*.keystore`,
   `*.jks`, `*.apk`, and `build/`.
 - **Verification commands** (after implementation):
-  - TV Remote-only harness: `apps/android/scripts/run-harness.sh` (TV mode default), including
-    on-screen keyboard text entry and state scenarios; `--skip-build` and `--apk <path>` reruns
-    validate a signed candidate or downloaded APK.
+  - TV Remote-only harness: `apps/android/scripts/run-harness.sh` (TV mode default) runs the
+    debug-app pass over all applicable states including on-screen keyboard entry and
+    fixture-only `ServerList` loading/error scenarios; `--skip-build` reruns it, and
+    `--apk <path>` runs the production-reachable signed-candidate/published-APK pass
+    (excluding the two fixture-only `ServerList` states).
   - Android checks: `cd apps/android && ANDROID_HOME=/opt/android-sdk ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --no-daemon`.
   - Deterministic screenshot capture: `cd apps/android && ANDROID_HOME=/opt/android-sdk ./gradlew :app:testDebugUnitTest --tests '*TvScreenshotCaptureTest*' --no-daemon`.
   - Signed candidate build locally with a temporary keystore environment; `apksigner verify`
     and `aapt2 dump badging` checks.
-  - Gated publication workflow: `.github/workflows/android-release.yml` runs validation and a
-    TV Remote-only pass on the signed candidate APK, then requires protected-environment
-    approval before publishing; `gh release view` and post-publication asset checks verify the
-    result.
+  - Gated publication workflow: `.github/workflows/android-release.yml` runs validation, the
+    debug-app TV Remote pass including fixture-only states, and the signed-candidate TV Remote
+    pass over production-reachable states, then requires protected-environment approval before
+    publishing; `gh release view` and post-publication asset checks verify the result.
 - **Release publication**: GitHub Releases via the gated workflow using `GITHUB_TOKEN`;
   signing material comes from repository secrets and is never written into the repository.
 
@@ -74,10 +81,10 @@ Google Play Store preparation and publishing remain excluded (spec Not doing).
   The only debug-only app fixture is the minimal `ServerList` loading/error scenario needed
   because those two states cannot be induced through the real local storage/backend; it is
   `BuildConfig.DEBUG`-guarded and has no release behavior or path.
-- **User Experience Excellence**: the TV-mode pass proves TV Remote-only 10-foot navigation,
-  on-screen keyboard text entry, dialogs, and player controls in every applicable state;
-  screenshot review catches visual regressions on every screen/state before testers receive
-  the APK.
+- **User Experience Excellence**: the debug-app TV-mode pass proves TV Remote-only 10-foot
+  navigation, on-screen keyboard text entry, dialogs, and player controls in every applicable
+  state; the signed-candidate pass proves every production-reachable flow/state; screenshot
+  review catches visual regressions on every screen/state before testers receive the APK.
 - **Code Quality (non-negotiable)**: Kotlin/TypeScript remain strictly typed with no lint
   suppressions; TV focus/input defects get focused tests where project logic would otherwise
   be unprotected; `test.yml` and the new candidate/publish workflow keep existing checks
@@ -146,11 +153,17 @@ separate TV-only app input mode.
 
 ### 3. TV Remote-only pass coverage and state scenarios (FR-048, AC-005)
 
-**Decision**: The TV Remote-only pass exercises every state in the matrix below and the
-applicable controls in that state; screenshots are complementary for AC-006 and never the only
-coverage for an AC-005 state. Extend the existing harness flow (keeping its seeded local HD
-Homey server, temporary SQLite database, fake tuner, artifact layout, PASS/FAIL report, and
-external `--server-url` support) so the default TV run performs:
+**Decision**: Split AC-005 validation across two passes that together cover the full approved
+scope. (1) The **debug-app TV Remote-only pass** (the default local harness/TV-dev run, T004)
+covers every applicable state in the matrix below, including the two fixture-only `ServerList`
+loading/error states driven by the `BuildConfig.DEBUG`-guarded scenario. (2) The
+**signed-candidate TV Remote-only pass** (`--apk`, T007) covers every production-reachable
+flow and state, excluding only those two fixture-only `ServerList` states; it verifies the
+signed release APK contains no debug fixture or test-only path. Both passes exercise the
+applicable controls in each state they cover; screenshots are complementary for AC-006 and
+never the only coverage for an AC-005 state. Extend the existing harness flow (keeping its
+seeded local HD Homey server, temporary SQLite database, fake tuner, artifact layout,
+PASS/FAIL report, and external `--server-url` support) so the passes perform:
 
 - **Pairing/connection**: fresh launch empty server list, Add Server initial form and
   validation error (text entered through the TV on-screen keyboard), connecting/loading (local
@@ -193,12 +206,17 @@ gains test-fixture controls in `harness/server.ts` and `android-harness.ts`:
   error state and verifies reload. Release builds have no fixture path or behavior.
 - Each additional scenario resets app data and uses a fresh local server/tuner in the same
   run; external `--server-url` mode skips server-controlled scenarios and reports that clearly
-  (as the existing offline steps do). The TV candidate validation workflow uses local mode.
+  (as the existing offline steps do). The debug-app default run executes all scenarios
+  including the two fixture-only `ServerList` states. The signed-candidate `--apk` pass runs
+  only production-reachable scenarios and excludes those two fixture-only states; it also
+  verifies the signed APK has no debug fixture or test-only path.
 
 **Alternatives rejected**: covering any AC-005 state with screenshots only; injecting text with
 `input text`; broad debug-only state injection beyond the two ServerList states that cannot be
-externally induced; sleeping/timing races to catch loading screens; waiting five minutes for
-code expiry; changing web TTL behavior for tests.
+externally induced; requiring debug-only fixture states to run in the signed release APK (would
+put test hooks in release); letting the signed-candidate pass substitute for the debug-app
+fixture-only coverage or vice versa; sleeping/timing races to catch loading screens; waiting
+five minutes for code expiry; changing web TTL behavior for tests.
 
 ### 4. Deterministic TV-mode screenshot coverage (FR-049, AC-006)
 
@@ -221,9 +239,9 @@ control/flow validation.
 
 **State/screenshot matrix**:
 
-| Screen | Applicable states captured/reviewed | TV Remote-only pass (controls exercised) |
+| Screen | Applicable states captured/reviewed | TV Remote-only pass (debug-app pass covers all; signed-candidate pass covers production-reachable only) |
 | --- | --- | --- |
-| `ServerList` | loading, empty (welcome), populated (Authenticated/Pending), error | empty on fresh launch; populated after pairing/back; Pending after Sign out; loading via debug-only fixture (Add Server FAB via D-pad/Center); error via debug-only fixture (Try Again focused/activated, reload verified) |
+| `ServerList` | loading, empty (welcome), populated (Authenticated/Pending), error | empty on fresh launch; populated after pairing/back; Pending after Sign out; loading via debug-only fixture (fixture-only; debug-app pass only; Add Server FAB via D-pad/Center); error via debug-only fixture (fixture-only; debug-app pass only; Try Again focused/activated, reload verified) |
 | `AddServer` | initial empty form, validation error, connecting/loading, connection error | initial form and validation error through on-screen keyboard (field focus/Cancel); connecting via paused server (Back exits to server list); connection error scenario via unreachable URL typed on-screen keyboard, with Connect retry and Cancel/Back |
 | `Authentication` | loading, code + QR + waiting/timer, expired, error | loading via paused server, code/QR/waiting and authorize, error via stopped server with Retry/Cancel, expired via temp-DB expiry with Try Again/Cancel; loading Back exits/cancels |
 | `Success` | connected | connected in main flow; View Channels/Back navigation |
@@ -233,13 +251,18 @@ control/flow validation.
 
 Screens without an applicable category are noted in the inventory (for example `Success` has
 no loading/empty/error/offline state; `Player` has no empty/offline state; `Account` has no
-separate offline layout).
+separate offline layout). Only `ServerList` loading/error are fixture-only debug-app states;
+every other listed state is production-reachable and is covered by both the debug-app pass
+and the signed-candidate pass. The signed release APK must not include the debug fixture or
+any test-only path.
 
 ### 5. Screenshot review and recurrence (FR-049, AC-006)
 
 **Decision**: The canonical screenshot set for the preview candidate is:
-- the deterministic TV-mode screenshot suite output, and
-- the TV Remote-only candidate run artifacts (including real playback/player states).
+- the deterministic TV-mode screenshot suite output,
+- the debug-app TV Remote candidate run artifacts (including fixture-only `ServerList`
+  loading/error states and real playback/player states), and
+- the signed-candidate TV Remote run artifacts (production-reachable flows/states).
 
 The assistant inspects every captured PNG before publication, records any visual correctness
 findings, fixes defects in scope, recaptures, and re-reviews until clean. This review is the
@@ -293,50 +316,65 @@ cannot install updates in place).
 - `build-candidate` job builds the signed `assembleRelease` APK using the repository secrets,
   verifies signature and version/code against `version.properties`, records its SHA-256 digest,
   and uploads it as a non-public candidate artifact with the commit/version metadata.
+- `debug-app-tv-validation` job depends on `validate`, boots the TV AVD/IME on an Ubuntu
+  runner, builds/installs the debug app, and runs the full debug-app TV Remote-only pass
+  covering every applicable state, including the two fixture-only `ServerList` loading/error
+  states driven by the `BuildConfig.DEBUG`-guarded scenario. It uploads the harness
+  reports/screenshots/UI dumps/input log as validation artifacts for assistant review. It
+  never creates a tag or Release.
 - `tv-candidate-validation` job depends on `validate` and `build-candidate`, boots the TV AVD
-  on an Ubuntu runner with KVM/emulator setup, installs the downloaded signed candidate APK,
-  and runs the full TV Remote-only harness (`--mode tv --apk <signed candidate>`, including
-  state scenarios) plus the deterministic screenshot capture test. It uploads the harness
-  reports/screenshots/UI dumps/input log and screenshot PNGs as validation artifacts for
-  assistant review. It never creates a tag or Release.
+  on an Ubuntu runner with KVM/emulator setup, downloads and installs the signed candidate
+  APK, and runs the signed-candidate TV Remote-only pass (`--mode tv --apk <signed
+  candidate>`) over every production-reachable flow and state, excluding only the two
+  fixture-only `ServerList` loading/error states. It verifies the signed release APK contains
+  no debug fixture or test-only path, runs the deterministic screenshot capture test, and
+  uploads its reports/screenshots/UI dumps/input log and screenshot PNGs as validation
+  artifacts for assistant review. It never creates a tag or Release.
 - `publish-prerelease` job runs only when `github.event_name == 'workflow_dispatch'` and
-  `inputs.publish == true`; it `needs` `validate`, `build-candidate`, and
-  `tv-candidate-validation`, and runs in a protected GitHub Environment
-  (`android-preview-release`) configured with required reviewer approval. The approval is
-  given only after the assistant reviews the candidate validation/screenshot artifacts
-  (AC-005/AC-006). The job downloads the exact validated candidate APK artifact, re-verifies
-  its digest/signature/version, creates the `android-v<VERSION_NAME>` tag if needed, and
-  publishes the GitHub **prerelease** with APK asset `hd-homey-android-<VERSION_NAME>.apk`
-  and install notes (Android 9+, unknown sources, HD Homey 1.1.0+ server).
+  `inputs.publish == true`; it `needs` `validate`, `build-candidate`,
+  `debug-app-tv-validation`, and `tv-candidate-validation`, and runs in a protected GitHub
+  Environment (`android-preview-release`) configured with required reviewer approval. The
+  approval is given only after both TV Remote passes are recorded and the assistant reviews
+  the candidate validation/screenshot artifacts (AC-005/AC-006). The job downloads the exact
+  validated candidate APK artifact, re-verifies its digest/signature/version, creates the
+  `android-v<VERSION_NAME>` tag if needed, and publishes the GitHub **prerelease** with APK
+  asset `hd-homey-android-<VERSION_NAME>.apk` and install notes (Android 9+, unknown sources,
+  HD Homey 1.1.0+ server).
 - Pinned action SHAs and minimal `contents: write` permissions follow existing workflow
   conventions. No Google Play/Play Console steps or metadata are added. There is no direct
   `gh release create` bypass: publication happens only through this gated workflow.
 - The first preview is published by dispatching `publish=true` from `main` for
-  `android-v0.1.0-alpha` after the candidate workflow and assistant review pass, then
+  `android-v0.1.0-alpha` after both TV Remote passes and assistant review pass, then
   approving the protected environment. Publication is not complete until the asset URL exists
   and the downloaded artifact passes Task T010.
 
 **Alternatives rejected**: publishing on main pushes or a manual dispatch without candidate
-validation/approval; direct `gh release create` fallback (bypasses the gate); extending web
-`release.yml` and coupling Android to `v<web version>`; temporary Actions artifact only (spec
-selects versioned GitHub prerelease); Play Store internal testing track (excluded).
+validation/approval; letting the signed-candidate validation job claim fixture-only states or
+requiring debug-only fixtures in the release APK; publishing with only one of the two TV
+validation passes recorded; direct `gh release create` fallback (bypasses the gate); extending
+web `release.yml` and coupling Android to `v<web version>`; temporary Actions artifact only
+(spec selects versioned GitHub prerelease); Play Store internal testing track (excluded).
 
 ### 8. Verifying the signed candidate and published APK (FR-050, AC-007; AC-005 evidence)
 
 **Decision**: Extend the harness with an `--apk <path>` option that installs the supplied APK
 with `adb install -r`, derives/accepts its package name (`com.hdhomey.app` for release vs
-`com.hdhomey.app.debug` for debug), and runs the TV Remote-only pass without rebuilding from
-Gradle. The same option is used twice for distinct purposes:
+`com.hdhomey.app.debug` for debug), and runs the production-reachable TV Remote-only pass
+without rebuilding from Gradle; the two fixture-only `ServerList` states are excluded because
+the signed release APK must not include the debug fixture or any test-only path. The option
+is used twice for distinct purposes:
 - Before publication, the candidate workflow runs it against the signed candidate APK
-  (T007) as a required input to the publish gate.
+  (T007, `tv-candidate-validation`) over every production-reachable flow/state; the debug-app
+  pass (`debug-app-tv-validation`) separately covers the fixture-only states and both results
+  are required inputs to the publish gate.
 - After publication, T010 downloads the actual GitHub prerelease asset and runs it to verify
-  the distributed artifact, signature, version, and TV Remote pass. No same-APK reinstall
-  “update” check is claimed; the first preview is not an upgrade test.
+  the distributed artifact, signature, version, and production-reachable TV Remote pass. No
+  same-APK reinstall “update” check is claimed; the first preview is not an upgrade test.
 
 **Alternatives rejected**: checking only that the release build produced a file or launching
 it once without app flows (would miss release-only serialization/Hilt/player regressions);
-trusting the build artifact without downloading the published asset (would miss upload/asset
-mismatch).
+requiring debug-only fixture states in the signed release APK; trusting the build artifact
+without downloading the published asset (would miss upload/asset mismatch).
 
 ## Project Structure
 
@@ -389,14 +427,15 @@ schema, web API contracts, or user data model.
 | TV AVD/image or TV IME missing on a machine or CI runner | Harness preflights TV device mode and TV on-screen keyboard availability and prints exact `sdkmanager`/`avdmanager` setup commands; candidate workflow fails closed (no publication) if the TV emulator/IME cannot be set up; implementation provisions the local `tv_1080p` API 36 TV AVD. |
 | TV focus/IME gaps in existing Compose screens | T003/T004 include only the fixes the TV Remote-only pass exposes; no touch/injected-text fallback; on-screen keyboard keys are operated with D-pad/Center; repeat pass proves each blocker resolved. |
 | On-screen keyboard navigation is slow/fragile on TV IME | Bounded D-pad focus search over visible keyboard keys, symbol/number/shift/delete keys selected via D-pad/Center, timeouts with clear failure and saved UI dumps; if layout changes or IME lacks focus, fix AVD IME/app field rather than injecting text. |
-| Debug-only ServerList fixture leaking to release behavior | Guard with compile-time `BuildConfig.DEBUG` and a debug launch-only extra; no release code path; signed release candidate TV pass confirms normal app behavior. |
+| Debug-only ServerList fixture leaking to release behavior | Guard with compile-time `BuildConfig.DEBUG` and a debug launch-only extra; no release code path; signed-candidate validation verifies the signed release APK contains no debug fixture or test-only path and confirms normal production-reachable behavior. |
+| Split TV coverage gap or mismatch | Debug-app TV Remote pass covers every applicable state including fixture-only `ServerList` loading/error; signed-candidate TV Remote pass covers every production-reachable flow/state and explicitly excludes only those two fixture-only states; the workflow publish job requires both jobs plus assistant review/approval. |
 | Loading states too transient to capture | Pause local Next.js server with SIGSTOP/SIGCONT for network-backed loading; debug-only fixture holds ServerList loading; deterministic TV screenshot suite covers static visuals; external-server mode reports skipped server-controlled scenarios. |
 | Robolectric cannot capture via `captureToImage` | Use `@GraphicsMode(NATIVE)` and synchronous `View.draw(Canvas)` capture; assert non-empty PNGs; real player/video and TV Remote controls are captured on the TV emulator harness. |
 | Screenshot inventory drifts from app screens after UI changes | Test asserts the expected screen/state inventory is complete; README/AGENTS require recapture and assistant review after material UI changes; visual defects fixed before publication approval. |
 | Release signing secrets missing or keystore lost | Workflow checks secrets and `apksigner verify`; fails before candidate/publish steps; keystore stored only in GitHub secrets/owner backup, never committed; document update constraint (same key needed for upgrades). |
-| R8 release build breaks runtime flows | Candidate workflow and post-publication T010 both run the TV Remote-only pass against the signed release APK; any ProGuard issue fixed and the gated candidate/publish flow repeated. |
+| R8 release build breaks runtime flows | Candidate workflow signed-candidate job and post-publication T010 both run the production-reachable TV Remote-only pass against the signed release APK; any ProGuard issue fixed and the gated candidate/publish flow repeated. |
 | CI TV emulator cannot run (no KVM/emulator) | Candidate validation job fails closed and publish job never runs; validate emulator setup and keep local TV AVD runnable for diagnosis; fix runner setup before publishing. |
-| Publication occurs before validation or review | Push triggers build/validate candidates only; publish job requires all candidate validation jobs plus protected `android-preview-release` environment approval; no direct `gh release create` path; task sequence makes T007/T008 prerequisites of T009. |
+| Publication occurs before validation or review | Push triggers build/validate candidates only; publish job requires both `debug-app-tv-validation` (all states including fixture-only `ServerList`) and `tv-candidate-validation` (production-reachable signed candidate pass) plus protected `android-preview-release` environment approval after assistant screenshot review; no direct `gh release create` path; task sequence makes T004/T007/T008 prerequisites of T009. |
 | Protected environment not configured | T007/T009 configure and verify required reviewer protection on `android-preview-release`; if it cannot be configured, publication is blocked rather than bypassed. |
 | Tag/version collision with web releases | Separate `apps/android/version.properties` and `android-v<version>` tag/prefix; existing `v<version>` release workflow untouched. |
 | Run artifacts/secrets accidentally committed | Keystores/APKs/`build/` remain ignored; README/output paths under `apps/android/build/...`; final task checks `git status` and scans diff for secrets/private tuner config. |
