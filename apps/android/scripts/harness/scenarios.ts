@@ -349,6 +349,37 @@ function preferenceControlSignature(nodes: UiNode[]): string {
     return preferenceControlNodes(nodes).map((node) => node.desc).join('|');
 }
 
+function assertNoRefreshIndicator(snapshot: UiSnapshot, description: string): void {
+    const indicator = findNode(snapshot.nodes, (node) => node.className.endsWith('ProgressBar'));
+    if (indicator !== null) {
+        throw new Error(
+            `Unexpected progress/refresh indicator ${description} at bounds `
+            + `[${indicator.bounds.left},${indicator.bounds.top}][${indicator.bounds.right},${indicator.bounds.bottom}]`
+        );
+    }
+}
+
+function assertChannelListFocusWithoutIme(
+    driver: AndroidDriver,
+    snapshot: UiSnapshot,
+    description: string
+): void {
+    const focused = findNode(snapshot.nodes, (node) => node.focused);
+    if (focused === null) {
+        throw new Error(`No TV Remote focus ${description}`);
+    }
+    if (focused.className.endsWith('EditText')) {
+        throw new Error(`TV Remote focus moved to the search field ${description}`);
+    }
+    const searchField = findNode(snapshot.nodes, (node) => node.className.endsWith('EditText'));
+    if (searchField !== null && focused.bounds.top < searchField.bounds.bottom) {
+        throw new Error(`TV Remote focus left the channel list controls ${description}`);
+    }
+    if (driver.inputMethodShown()) {
+        throw new Error(`TV on-screen keyboard opened ${description}`);
+    }
+}
+
 async function launchScenario(
     session: ScenarioSession,
     extras: string[] = [],
@@ -629,6 +660,7 @@ async function mainScenario(session: ScenarioSession): Promise<void> {
             throw new Error(`Favorite star for "${channelName}" did not stay toggled after saving`);
         }
         state.favoriteChannelName = channelName;
+        assertNoRefreshIndicator(snapshot, 'after toggling a favorite');
         await ctx.capture('favorite-toggled');
     });
 
@@ -754,6 +786,8 @@ async function mainScenario(session: ScenarioSession): Promise<void> {
             || findNode(snapshot.nodes, (node) => node.text === channelName) !== null) {
             throw new Error(`Hidden channel "${channelName}" stayed in the visible list`);
         }
+        assertNoRefreshIndicator(snapshot, 'after hiding a channel');
+        assertChannelListFocusWithoutIme(driver, snapshot, 'after hiding a channel');
         await ctx.capture('hidden-channel');
     });
 
@@ -773,6 +807,7 @@ async function mainScenario(session: ScenarioSession): Promise<void> {
             `hidden channels section to show "${channelName}"`,
             10_000
         );
+        assertNoRefreshIndicator(await driver.dumpUi(), 'after revealing hidden channels');
         await ctx.capture('hidden-section');
     });
 
@@ -802,6 +837,8 @@ async function mainScenario(session: ScenarioSession): Promise<void> {
         if (findNodeByDesc(snapshot.nodes, `Hide ${channelName}`) === null) {
             throw new Error(`Unhidden channel "${channelName}" did not stay in the visible list`);
         }
+        assertNoRefreshIndicator(snapshot, 'after unhiding a channel');
+        assertChannelListFocusWithoutIme(driver, snapshot, 'after unhiding a channel');
         await ctx.capture('restored-visible-list');
     });
 
@@ -821,6 +858,7 @@ async function mainScenario(session: ScenarioSession): Promise<void> {
         }
         await replaceTextField(driver, 0, searchNumber, 'Search channels', false);
         await waitForNode(driver, byDesc(`Hide ${channelName}`), `search result for "${channelName}" by number`, 10_000);
+        assertNoRefreshIndicator(await driver.dumpUi(), 'after searching channels by number');
         await ctx.capture('search-by-number');
         await replaceTextField(driver, 0, '', 'Search channels');
         await waitForNode(
@@ -831,6 +869,7 @@ async function mainScenario(session: ScenarioSession): Promise<void> {
             'full channel list after clearing the number search',
             10_000
         );
+        assertNoRefreshIndicator(await driver.dumpUi(), 'after clearing the number search');
         await ctx.capture('restored-after-number-search');
     });
 
@@ -845,6 +884,7 @@ async function mainScenario(session: ScenarioSession): Promise<void> {
         const query = channelName.toLowerCase();
         await replaceTextField(driver, 0, query, 'Search channels', false);
         await waitForNode(driver, byDesc(`Hide ${channelName}`), `search result for "${channelName}" by name`, 10_000);
+        assertNoRefreshIndicator(await driver.dumpUi(), 'after searching channels by name');
         await ctx.capture('search-by-name');
         await replaceTextField(driver, 0, '', 'Search channels');
         await waitForNode(
@@ -855,6 +895,7 @@ async function mainScenario(session: ScenarioSession): Promise<void> {
             'full channel list after clearing the name search',
             10_000
         );
+        assertNoRefreshIndicator(await driver.dumpUi(), 'after clearing the name search');
         await ctx.capture('restored-after-name-search');
     });
 

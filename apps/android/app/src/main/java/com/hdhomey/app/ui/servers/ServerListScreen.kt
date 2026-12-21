@@ -293,7 +293,7 @@ private fun ShimmerSkeletonCard(brush: Brush) {
 /**
  * Welcome/empty state shown when no servers are configured.
  *
- * Provides onboarding instructions so users know to tap the + button
+ * Provides onboarding instructions so users know to select the + button
  * to add their first HDHomeRun server.
  */
 @Composable
@@ -315,7 +315,7 @@ private fun ServerListEmptyContent(adaptive: AdaptiveValues) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Add your first HDHomeRun server to get started.\nTap the + button below to begin.",
+            text = "Add your first HDHomeRun server to get started.\nSelect the + button below to begin.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

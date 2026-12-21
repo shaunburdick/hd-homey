@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation.NavController
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.domain.model.Channel
@@ -242,7 +243,7 @@ class TvScreenshotCaptureTest {
             }
         }
         composeTestRule.onNodeWithTag("server_name_field").performTextInput("harness")
-        composeTestRule.onNodeWithTag("server_url_field").performTextInput("10.0.2.2:1")
+        composeTestRule.onNodeWithTag("server_url_field").performTextReplacement("http://10.0.2.2:1")
         composeTestRule.onNodeWithText("Connect").performClick()
         connectionFlow.value = AsyncState.Loading
         composeTestRule.waitForIdle()

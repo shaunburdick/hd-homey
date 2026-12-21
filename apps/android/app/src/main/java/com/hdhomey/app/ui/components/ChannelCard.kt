@@ -78,6 +78,7 @@ import com.hdhomey.app.ui.theme.TextSecondary
  * @param isHidden       Whether the channel is currently hidden
  * @param isReadOnly     Whether preference controls are disabled (for example offline)
  * @param onHideToggle   Callback invoked when the hide/unhide control is tapped; null disables the control
+ * @param providedFocusRequester Optional requester for the card focus target when owned by a parent list
  */
 @Composable
 fun ChannelCard(
@@ -91,13 +92,15 @@ fun ChannelCard(
     modifier: Modifier = Modifier,
     isHidden: Boolean = false,
     isReadOnly: Boolean = false,
-    onHideToggle: (() -> Unit)? = null
+    onHideToggle: (() -> Unit)? = null,
+    providedFocusRequester: FocusRequester? = null
 ) {
     val isTv = LocalConfiguration.current.uiMode and
         Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
     val cornerRadius = if (isTv) 12.dp else 8.dp
     var isFocused by remember { mutableStateOf(false) }
-    val cardFocusRequester = remember { FocusRequester() }
+    val defaultCardFocusRequester = remember { FocusRequester() }
+    val cardFocusRequester = providedFocusRequester ?: defaultCardFocusRequester
     val favoriteFocusRequester = remember { FocusRequester() }
     val hideFocusRequester = remember { FocusRequester() }
 
