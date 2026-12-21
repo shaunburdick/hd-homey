@@ -3,7 +3,7 @@
 **Feature**: `013-android-app` — TV Preview Release
 **Spec**: [`.specify/features/013-android-app.md`](../../.specify/features/013-android-app.md) v1.7 (FR-048–FR-050, AC-005–AC-007)
 **Plan**: [`plan.md`](plan.md)
-**Status**: Implementation and PM screenshot review complete locally — T001–T006 and T011 complete; T008 visual coverage/review clean after rework 83a69bc (candidate workflow artifacts pending); T007 candidate workflow run and T009/T010/T012 remain blocked on PR merge, protected publication, and post-publish verification. Task checkboxes are the live record.
+**Status**: Implementation and Gate 3b review complete locally — T001–T006 and T011 complete; T008 visual coverage/review clean after rework 83a69bc (candidate workflow artifacts pending); T007 candidate workflow run and T009/T010/T012 remain blocked on PR merge, protected publication, and post-publish verification. Task checkboxes are the live record.
 
 Every task names the requirement/acceptance criterion it serves and the check that proves it.
 `[P]` marks tasks independent of other ready tasks; dependencies below are mandatory.

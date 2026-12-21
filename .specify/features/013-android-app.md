@@ -2,7 +2,7 @@
 
 **Feature ID**: `013-android-app`  
 **Created**: 2025-12-07  
-**Status**: Implemented (Phase 2) | Phase 3 merged (PR #51, 24e63f9) | TV preview implementation on `android-testing-publishing`; PR pending (post-merge gated prerelease pending) | 2026-12-21
+**Status**: Implemented (Phase 2) | Phase 3 merged (PR #51, 24e63f9) | TV preview implementation reviewed on `android-testing-publishing`; PR pending (post-merge gated prerelease pending) | 2026-12-21
 
 **Owner**: HD Homey Core Team  
 
