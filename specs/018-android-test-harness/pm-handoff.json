@@ -1,5 +1,5 @@
 {
-  "phase": "Gate 3b passed; publication decision pending",
+  "phase": "Publish CodeQL cleanup",
   "feature": "Agent-runnable Android app testing",
   "branch": "android-app-phase-2",
   "wave": 0,
@@ -27,13 +27,14 @@
     "User authorized security review of the two dataflow warnings and fixes only for confirmed issues.",
     "Security auditor found no material vulnerability in the two dataflow warnings; the fixed output paths are generated artifacts and network data cannot select or traverse them.",
     "Security auditor confirmed POLL_MS is an unused-variable note, not a security issue; engineer removed it in commit 24dfc28.",
-    "Gate 3b review of the POLL_MS removal passed with no blockers."
+    "Gate 3b review of the POLL_MS removal passed with no blockers.",
+    "User authorized pushing the reviewed cleanup and chose to leave CodeQL alerts 24/25 unanswered."
   ],
   "in_progress": [
-    "Awaiting user decision on whether to publish the reviewed cleanup and whether to reply publicly to the two dataflow comments."
+    "Run push preflights, push the reviewed branch to update PR #39, and verify remote head; do not post a public reply."
   ],
   "blocked": [
-    "Do not push the new commit or post GitHub replies without explicit user authorization; do not merge."
+    "Do not reply to CodeQL comments or merge PR #39; user chose to leave comments unanswered and has not authorized merge."
   ],
   "decisions": [
     "User's goal: agent-runnable harness that launches the real Android app on the emulator, drives its screens, and captures screenshots/UI state/logs so the agent can verify it works.",
@@ -49,7 +50,7 @@
     "User authorized fixing the two code-quality findings and syncing latest main; do not address the unverified KDoc count or unrelated whitespace during this remediation.",
     "No contract change: remove the CI workflow edits to restore the existing workflow behavior required by Feature 018.",
     "No contract change: the audit found no unsafe behavior in the specified artifact writes; removing unused POLL_MS changes no behavior.",
-    "The audit and approved local cleanup are complete; user has not authorized publishing this new commit or replying to CodeQL comments.",
+    "The audit and approved local cleanup are complete; user authorized publishing the cleanup and explicitly declined public replies to alerts 24/25.",
     "Hop count exceeded four; user checkpoint obtained for the CI scope correction. Do not add any unrelated implementation work.",
     "Gate 3b finding: `.github/workflows/test.yml` changes CI, which Feature 018 explicitly excludes. User chose removal from this PR.",
     "Gate 3b re-review after commit 210256d passed with no blockers.",
@@ -87,9 +88,10 @@
     "Security-auditor report: no material finding; fixed JSON/text artifact paths cannot be selected by network data, and output is intended by the spec.",
     "Security-auditor confirmed POLL_MS at android-harness.ts:36 is unused and non-security.",
     "Engineer commit 24dfc28 removes only POLL_MS; no matches remain; targeted strict tsc command and git diff --check passed; working tree clean.",
-    "Gate 3b code-quality-reviewer report: done; ACs unchanged by the one-line deletion, API_POLL_MS remains in use, targeted TypeScript check and diff check passed, no blockers."
+    "Gate 3b code-quality-reviewer report: done; ACs unchanged by the one-line deletion, API_POLL_MS remains in use, targeted TypeScript check and diff check passed, no blockers.",
+    "User decision: push reviewed POLL_MS cleanup; leave CodeQL alerts 24/25 unanswered."
   ],
-  "verification": "PR #39 is open and unmerged. Security auditor assessed alerts 24/25 as non-exploitable intended artifact writes. Engineer removed alert 26's unused POLL_MS; targeted strict TypeScript check, git diff --check, and Gate 3b re-review passed. New commit remains local.",
+  "verification": "PR #39 is open and unmerged. Security auditor assessed alerts 24/25 as non-exploitable intended artifact writes. Engineer removed alert 26's unused POLL_MS; targeted strict TypeScript check, git diff --check, and Gate 3b re-review passed. User authorized publication but no push has occurred yet.",
   "budget": "unknown",
-  "next_action": "Ask user whether to push the reviewed POLL_MS cleanup and whether to post an attributed explanation for CodeQL alerts 24/25; do not merge."
+  "next_action": "Run push preflights and push the reviewed branch to update PR #39; verify the PR head is synchronized, leave CodeQL alerts unanswered, and do not merge."
 }
