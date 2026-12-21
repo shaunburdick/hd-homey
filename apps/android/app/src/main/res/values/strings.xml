@@ -6,7 +6,7 @@
     <string name="servers_title">Your Servers</string>
     <string name="servers_empty_title">Welcome to HD Homey!</string>
     <string name="servers_empty_message">Get started by adding your first HD Homey server</string>
-    <string name="servers_empty_hint">Tap the + button below to add a server</string>
+    <string name="servers_empty_hint">Select the + button below to add a server</string>
     <string name="servers_add_button">Add Server</string>
     <string name="server_authenticated">● Authenticated</string>
     <string name="server_not_authenticated">● Not Authenticated</string>

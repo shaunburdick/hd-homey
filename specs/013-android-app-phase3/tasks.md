@@ -3,7 +3,7 @@
 **Feature**: `013-android-app` Phase 3  
 **Spec**: [`.specify/features/013-android-app.md`](../../.specify/features/013-android-app.md) v1.6  
 **Plan**: [`plan.md`](plan.md) | **Data model**: [`data-model.md`](data-model.md)  
-**Status**: All tasks complete; Gate 3 and PR pending. Task checkboxes are the live record.
+**Status**: All tasks complete; PR #51 merged as commit `24e63f9`. Task checkboxes are the live record.
 
 Every task below names the requirement/acceptance criterion it serves and the check that proves it.
 `[P]` marks tasks that are independent of other ready tasks, but all tasks in a dependency wave

@@ -1,5 +1,6 @@
 package com.hdhomey.app.ui.player
 
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -39,8 +40,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.style.TextAlign
@@ -377,16 +387,44 @@ private fun PlayerVideoContent(
     onBack: () -> Unit
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
+    val rootFocusRequester = remember { FocusRequester() }
+    val playPauseFocusRequester = remember { FocusRequester() }
+    val isTv = LocalConfiguration.current.uiMode and
+        Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
+    val hideDelayMs = if (isTv) 30_000L else CONTROLS_HIDE_DELAY_MS
 
-    // Auto-hide controls after the inactivity timeout.
     LaunchedEffect(controlsVisible) {
         if (controlsVisible) {
-            delay(CONTROLS_HIDE_DELAY_MS)
+            delay(hideDelayMs)
             controlsVisible = false
+        } else {
+            rootFocusRequester.requestFocus()
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .focusRequester(rootFocusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (controlsVisible || event.type != KeyEventType.KeyDown) {
+                    return@onPreviewKeyEvent false
+                }
+                val showsControls = event.key == Key.DirectionUp ||
+                    event.key == Key.DirectionDown ||
+                    event.key == Key.DirectionLeft ||
+                    event.key == Key.DirectionRight ||
+                    event.key == Key.DirectionCenter ||
+                    event.key == Key.Enter
+                if (showsControls) {
+                    controlsVisible = true
+                    true
+                } else {
+                    false
+                }
+            }
+    ) {
         // Layer 1: Video surface — ExoPlayer PlayerView via interop.
         AndroidView(
             factory = { ctx: android.content.Context ->
@@ -423,7 +461,8 @@ private fun PlayerVideoContent(
                 channelName = channelName,
                 isPlaying = isPlaying,
                 onPlayPause = onPlayPause,
-                onBack = onBack
+                onBack = onBack,
+                playPauseFocusRequester = playPauseFocusRequester
             )
         }
     }
@@ -452,8 +491,12 @@ private fun ControlsOverlayContent(
     channelName: String,
     isPlaying: Boolean,
     onPlayPause: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    playPauseFocusRequester: FocusRequester
 ) {
+    LaunchedEffect(Unit) {
+        playPauseFocusRequester.requestFocus()
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -499,6 +542,7 @@ private fun ControlsOverlayContent(
             modifier = Modifier
                 .align(Alignment.Center)
                 .size(80.dp)
+                .focusRequester(playPauseFocusRequester)
         ) {
             Icon(
                 imageVector = if (isPlaying) Icons.Default.Pause

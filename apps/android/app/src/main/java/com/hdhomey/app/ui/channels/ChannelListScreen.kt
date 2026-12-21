@@ -1,5 +1,6 @@
 package com.hdhomey.app.ui.channels
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -49,9 +50,13 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -66,6 +71,7 @@ import com.hdhomey.app.domain.model.ChannelWithMetadata
 import com.hdhomey.app.ui.components.AdaptiveValues
 import com.hdhomey.app.ui.components.ChannelCard
 import com.hdhomey.app.ui.components.adaptiveValues
+import com.hdhomey.app.ui.components.tvTextFieldFocusNavigation
 import com.hdhomey.app.ui.navigation.Account
 import com.hdhomey.app.ui.navigation.Player
 import com.hdhomey.app.ui.theme.HdHomeyBlue
@@ -97,6 +103,10 @@ fun ChannelListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val adaptive = adaptiveValues()
+    val isTv = LocalConfiguration.current.uiMode and
+        Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
+    val channelFocusRequesters = remember { mutableMapOf<Int, FocusRequester>() }
+    val showHiddenFocusRequester = remember { FocusRequester() }
     val isRefreshing = uiState is ChannelListUiState.Loading
 
     LaunchedEffect(Unit) {
@@ -178,6 +188,7 @@ fun ChannelListScreen(
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .tvTextFieldFocusNavigation()
                                 .padding(horizontal = adaptive.screenPadding)
                                 .testTag("channel_search_field")
                         )
@@ -185,6 +196,7 @@ fun ChannelListScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .focusRequester(showHiddenFocusRequester)
                                 .toggleable(
                                     value = state.showHidden,
                                     onValueChange = { viewModel.toggleShowHidden() },
@@ -234,13 +246,19 @@ fun ChannelListScreen(
                                 ChannelListNoResultsContent(adaptive)
                             }
                         } else {
-                            androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-                                isRefreshing = isRefreshing,
-                                onRefresh = { viewModel.retryLoad() },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
-                            ) {
+                            val onBeforeHideToggle: (ChannelWithMetadata, Boolean) -> Unit = { channel, isCurrentlyHidden ->
+                                if (isTv) {
+                                    val targetId = hideToggleFocusTarget(
+                                        channels = state.displayedChannels,
+                                        channelId = channel.channel.id,
+                                        isCurrentlyHidden = isCurrentlyHidden
+                                    )
+                                    val target = targetId?.let { channelFocusRequesters[it] }
+                                        ?: showHiddenFocusRequester
+                                    target.requestFocus()
+                                }
+                            }
+                            val channelListContent: @Composable () -> Unit = {
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize(),
                                     contentPadding = PaddingValues(
@@ -253,7 +271,9 @@ fun ChannelListScreen(
                                         channels = visibleChannels,
                                         isOffline = state.isOffline,
                                         viewModel = viewModel,
-                                        navController = navController
+                                        navController = navController,
+                                        focusRequesters = channelFocusRequesters,
+                                        onBeforeHideToggle = onBeforeHideToggle
                                     )
                                     if (hiddenChannels.isNotEmpty()) {
                                         item(key = "hidden_channels_header") {
@@ -271,9 +291,30 @@ fun ChannelListScreen(
                                             channels = hiddenChannels,
                                             isOffline = state.isOffline,
                                             viewModel = viewModel,
-                                            navController = navController
+                                            navController = navController,
+                                            focusRequesters = channelFocusRequesters,
+                                            onBeforeHideToggle = onBeforeHideToggle
                                         )
                                     }
+                                }
+                            }
+                            if (isTv) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                ) {
+                                    channelListContent()
+                                }
+                            } else {
+                                androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                                    isRefreshing = isRefreshing,
+                                    onRefresh = { viewModel.retryLoad() },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                ) {
+                                    channelListContent()
                                 }
                             }
                         }
@@ -286,13 +327,36 @@ fun ChannelListScreen(
 
 // ── Channel rows ─────────────────────────────────────────────────────────────
 
+private fun hideToggleFocusTarget(
+    channels: List<ChannelWithMetadata>,
+    channelId: Int,
+    isCurrentlyHidden: Boolean
+): Int? {
+    val visible = channels.filter { !it.isHidden }
+    if (isCurrentlyHidden) {
+        return visible.firstOrNull { it.channel.id != channelId }?.channel?.id
+    }
+    val index = visible.indexOfFirst { it.channel.id == channelId }
+    if (index == -1) {
+        return visible.firstOrNull()?.channel?.id
+    }
+    return visible.getOrNull(index + 1)?.channel?.id
+        ?: visible.getOrNull(index - 1)?.channel?.id
+}
+
 private fun LazyListScope.channelItems(
     channels: List<ChannelWithMetadata>,
     isOffline: Boolean,
     viewModel: ChannelListViewModel,
-    navController: NavController
+    navController: NavController,
+    focusRequesters: MutableMap<Int, FocusRequester>,
+    onBeforeHideToggle: (ChannelWithMetadata, Boolean) -> Unit
 ) {
     items(items = channels, key = { it.channel.id }) { channel ->
+        val channelId = channel.channel.id
+        val cardFocusRequester = remember(channelId) {
+            focusRequesters.getOrPut(channelId) { FocusRequester() }
+        }
         ChannelCard(
             channelNumber = channel.channel.number,
             channelName = channel.channel.name,
@@ -318,14 +382,16 @@ private fun LazyListScope.channelItems(
                 null
             } else {
                 {
+                    onBeforeHideToggle(channel, channel.isHidden)
                     if (channel.isHidden) {
-                        viewModel.unhideChannel(channel.channel.id)
+                        viewModel.unhideChannel(channelId)
                     } else {
-                        viewModel.hideChannel(channel.channel.id)
+                        viewModel.hideChannel(channelId)
                     }
                 }
             },
-            modifier = Modifier.testTag("channel_row_${channel.channel.id}")
+            modifier = Modifier.testTag("channel_row_$channelId"),
+            providedFocusRequester = cardFocusRequester
         )
     }
 }

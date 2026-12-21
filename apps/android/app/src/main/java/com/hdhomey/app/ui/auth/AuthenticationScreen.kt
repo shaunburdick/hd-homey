@@ -1,5 +1,6 @@
 package com.hdhomey.app.ui.auth
 
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +86,10 @@ fun AuthenticationScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val adaptive = adaptiveValues()
+    val isTv = LocalConfiguration.current.uiMode and
+        Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
+    val deviceCodeFontSize = if (isTv) 64.sp else 96.sp
+    val qrCodeSize = if (isTv) 140.dp else 250.dp
 
     // ── Countdown state ──────────────────────────────────────────────────────
     var remainingMillis by remember { mutableStateOf(0L) }
@@ -163,7 +169,7 @@ fun AuthenticationScreen(
                 Text(
                     text = uiState.deviceCode,
                     style = TextStyle(
-                        fontSize = 96.sp,
+                        fontSize = deviceCodeFontSize,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold
                     ),
@@ -181,7 +187,7 @@ fun AuthenticationScreen(
             Image(
                 painter = BitmapPainter(bitmap.asImageBitmap()),
                 contentDescription = "Pairing QR code",
-                modifier = Modifier.size(250.dp)
+                modifier = Modifier.size(qrCodeSize)
             )
 
             Spacer(modifier = Modifier.height(adaptive.contentSpacing))

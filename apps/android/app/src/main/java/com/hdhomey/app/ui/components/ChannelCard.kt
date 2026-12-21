@@ -31,8 +31,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +78,7 @@ import com.hdhomey.app.ui.theme.TextSecondary
  * @param isHidden       Whether the channel is currently hidden
  * @param isReadOnly     Whether preference controls are disabled (for example offline)
  * @param onHideToggle   Callback invoked when the hide/unhide control is tapped; null disables the control
+ * @param providedFocusRequester Optional requester for the card focus target when owned by a parent list
  */
 @Composable
 fun ChannelCard(
@@ -84,20 +92,35 @@ fun ChannelCard(
     modifier: Modifier = Modifier,
     isHidden: Boolean = false,
     isReadOnly: Boolean = false,
-    onHideToggle: (() -> Unit)? = null
+    onHideToggle: (() -> Unit)? = null,
+    providedFocusRequester: FocusRequester? = null
 ) {
     val isTv = LocalConfiguration.current.uiMode and
         Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
     val cornerRadius = if (isTv) 12.dp else 8.dp
     var isFocused by remember { mutableStateOf(false) }
+    val defaultCardFocusRequester = remember { FocusRequester() }
+    val cardFocusRequester = providedFocusRequester ?: defaultCardFocusRequester
+    val favoriteFocusRequester = remember { FocusRequester() }
+    val hideFocusRequester = remember { FocusRequester() }
 
     Card(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
+            .focusRequester(cardFocusRequester)
             .then(
                 if (isTv) {
-                    Modifier.onFocusChanged { isFocused = it.isFocused }
+                    Modifier
+                        .onFocusChanged { isFocused = it.isFocused }
+                        .onPreviewKeyEvent { event ->
+                            if (isFocused && event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight) {
+                                favoriteFocusRequester.requestFocus()
+                                true
+                            } else {
+                                false
+                            }
+                        }
                 } else {
                     Modifier
                 }
@@ -187,7 +210,31 @@ fun ChannelCard(
             val favoriteEnabled = !isReadOnly && onFavoriteToggle != null
             IconButton(
                 onClick = { onFavoriteToggle?.invoke() },
-                enabled = favoriteEnabled
+                enabled = favoriteEnabled,
+                modifier = Modifier
+                    .focusRequester(favoriteFocusRequester)
+                    .then(
+                        if (isTv) {
+                            Modifier.onPreviewKeyEvent { event ->
+                                if (event.type != KeyEventType.KeyDown) {
+                                    return@onPreviewKeyEvent false
+                                }
+                                when (event.key) {
+                                    Key.DirectionLeft -> {
+                                        cardFocusRequester.requestFocus()
+                                        true
+                                    }
+                                    Key.DirectionRight -> {
+                                        hideFocusRequester.requestFocus()
+                                        true
+                                    }
+                                    else -> false
+                                }
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
@@ -208,7 +255,31 @@ fun ChannelCard(
             val hideEnabled = !isReadOnly && onHideToggle != null
             IconButton(
                 onClick = { onHideToggle?.invoke() },
-                enabled = hideEnabled
+                enabled = hideEnabled,
+                modifier = Modifier
+                    .focusRequester(hideFocusRequester)
+                    .then(
+                        if (isTv) {
+                            Modifier.onPreviewKeyEvent { event ->
+                                if (event.type != KeyEventType.KeyDown) {
+                                    return@onPreviewKeyEvent false
+                                }
+                                when (event.key) {
+                                    Key.DirectionLeft -> {
+                                        favoriteFocusRequester.requestFocus()
+                                        true
+                                    }
+                                    Key.DirectionRight -> {
+                                        cardFocusRequester.requestFocus()
+                                        true
+                                    }
+                                    else -> false
+                                }
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
                 Icon(
                     imageVector = if (isHidden) {

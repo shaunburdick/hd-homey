@@ -36,7 +36,9 @@ class PlayerEventListener(
                 uiState.value = PlayerUiState.Buffering
             }
             Player.STATE_READY -> {
-                uiState.value = PlayerUiState.Playing(isPlaying = true)
+                val current = uiState.value
+                val isPlaying = (current as? PlayerUiState.Playing)?.isPlaying ?: true
+                uiState.value = PlayerUiState.Playing(isPlaying = isPlaying)
             }
             Player.STATE_ENDED -> {
                 onPlaybackEnded?.invoke()

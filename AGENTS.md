@@ -443,6 +443,12 @@ The environment has a pre-configured Android SDK at `/opt/android-sdk` and an AV
    adb emu kill
    ```
 
+#### TV Remote-Only Validation and Screenshot Review
+
+The local harness defaults to Android TV mode (`--mode tv`, TV Remote keyevents only, no touch or injected text) on the `hd_homey_tv_avd` Android TV AVD. Run the TV Remote-only pass before any touch-driven validation; the debug-app pass covers every applicable state including the debug-only `ServerList` loading/error fixtures, while `--apk` signed mode covers production-reachable flows/states only and must not contain the debug fixture or any test-only path.
+
+After every material Android UI change, run `cd apps/android && ANDROID_HOME=/opt/android-sdk ./gradlew :app:testDebugUnitTest --tests '*TvScreenshotCaptureTest*' --no-daemon` and the TV harness, then review every captured screenshot (outputs under ignored `apps/android/app/build/outputs/screenshots/tv/` and `apps/android/build/android-harness/runs/`) for visual correctness before publishing. Never commit screenshots, harness artifacts, APKs, keystores, or secrets. GitHub prerelease publication is gated on both TV Remote passes and assistant screenshot review via the protected `android-preview-release` environment; never bypass the workflow with a direct release creation.
+
 #### Pre-PR Requirement
 
 **Always run both Android unit tests and instrumentation tests before opening or updating a PR that touches Android code.** CI runs them anyway, but catching failures locally is much faster than waiting for a CI round-trip (1-2 min locally vs 5+ min on CI).

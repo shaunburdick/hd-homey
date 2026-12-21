@@ -370,28 +370,42 @@ git commit -m "feat(android): implement channel browsing UI"
 
 #### Agent-Runnable End-to-End Harness
 
-Use the harness to launch the real debug app on an emulator, drive it through the product flows, and inspect what the app displayed at every step. Run it from the repository root:
+Use the harness to run the real app on an Android TV emulator (TV Remote-only by default), drive the product flows and state scenarios, and inspect what the app displayed at every step. Run it from the repository root:
 
 ```bash
 apps/android/scripts/run-harness.sh
 ```
 
-By default it will:
+TV mode is the default (`--mode tv`) and uses the `hd_homey_tv_avd` Android TV AVD (created from the `tv_1080p` device profile and `system-images;android-36;android-tv;x86_64`). Create the AVD once:
 
-1. Use an already-connected adb device, or boot the `test_avd` AVD headless (requires `adb`/`emulator` from `ANDROID_HOME`, `ANDROID_SDK_ROOT`, or `/opt/android-sdk`).
-2. Build and install the debug APK (`./gradlew :app:installDebug`).
-3. Start a temporary HD Homey server on a random loopback port with a fresh SQLite database, a seeded admin user, and a fake tuner serving a tiny video fixture (no real tuner needed).
-4. Launch the real app, add the server, complete the device-code pairing screen, view channels, toggle a favorite, open/play a channel, and return to the channel list.
-5. Hide a channel and verify the server reports it hidden, open "Show hidden" to reveal it, unhide it and verify it returns to the visible list, search the tuner's channels by number and by name and clear the search after each, then open the account screen to verify the current server and signed-in user and navigate back without signing out.
-6. Stop the local HD Homey server, tap the channel-list refresh action, wait up to 45 seconds for the cached channel list to render with the "Offline - showing cached channels" notice and disabled favorite/hide controls that ignore taps, then open the account screen from the offline list, verify the server and user, tap Sign out, and verify the app returns to the server list with the server shown as Pending.
-7. Save a screenshot, UI hierarchy dump, and app logcat at every step—including the hidden-channel section, search results, account screen, restored channel list, offline notice with cached rows and disabled controls, and post-sign-out pending server list—and print `Result: PASS` or `Result: FAIL` (exit code 1 on failure).
+```bash
+export ANDROID_HOME=/opt/android-sdk
+/opt/android-sdk/cmdline-tools/latest/bin/sdkmanager "system-images;android-36;android-tv;x86_64"
+echo no | /opt/android-sdk/cmdline-tools/latest/bin/avdmanager create avd \
+  -n hd_homey_tv_avd -k "system-images;android-36;android-tv;x86_64" -d tv_1080p
+```
 
-The app reaches the local server through the emulator host alias `http://10.0.2.2:<port>`. Each run writes artifacts under `apps/android/build/android-harness/runs/<timestamp>/` (or `--run-dir <path>`) with per-step directories and top-level `report.txt` / `summary.json`. Run artifacts are ignored by git, and an emulator started by the harness is stopped at the end unless `--keep-emulator` is passed. The offline cache and final sign-out steps need the harness-managed local server; runs using `--server-url` skip them because the harness cannot stop an external server.
+In TV mode the harness verifies the target is an Android TV device (leanback/television UI mode and an enabled TV on-screen keyboard/IME) and drives the app with only TV Remote keyevents (D-pad, Center, Back). It never sends touch/tap events or injected `input text`; text entry is performed by operating the TV on-screen keyboard keys with D-pad/Center. The input command log is saved as `input.log`.
+
+By default the debug-app pass runs:
+
+1. `main`: fresh install server list, Add Server with validation error and connecting/loading state, TV on-screen-keyboard text entry, device-code pairing, success screen, channel list loading, favorite/hidden controls, TV Remote playback controls and exit dialog, search by number/name, account, offline cached list with disabled controls, and Sign out to the pending server list.
+2. Additional state scenarios: Add Server connection error (unreachable URL typed on the TV keyboard), empty tuner lineup, expired pairing code, pairing error, channel-list error without cache, failing stream player error, and player resolution error.
+3. Debug-only `ServerList` loading and error fixture scenarios (activated only by the `BuildConfig.DEBUG`-guarded launch extra). The signed release APK has no debug fixture path; `--apk` signed mode runs production-reachable scenarios only and verifies the debug fixture extra is ignored.
+
+Each scenario resets app data and uses a fresh local HD Homey server (temporary SQLite database, seeded admin user, fake tuner fixture) unless `--server-url` uses an existing server. The harness also pauses the local server briefly with `SIGSTOP`/`SIGCONT` to verify loading states. External `--server-url` mode skips server-controlled state scenarios with a notice. Every run saves a screenshot, UI hierarchy dump, and app logcat at each step, plus `report.txt`, `summary.json`, `server-<scenario>.log`, and `input.log`, and prints `Result: PASS` or `Result: FAIL` (exit code 1 on failure). Artifacts go under `apps/android/build/android-harness/runs/<timestamp>/` (or `--run-dir <path>`) and are ignored by git. An emulator started by the harness is stopped at the end unless `--keep-emulator` is passed.
 
 Options:
 
 ```bash
 apps/android/scripts/run-harness.sh --help
+
+# TV Remote-only mode is the default; touch mode is available only for later touch validation
+apps/android/scripts/run-harness.sh --mode tv
+apps/android/scripts/run-harness.sh --mode touch --avd test_avd
+
+# Install and test a supplied APK (production-reachable scenarios; used for the signed candidate/release APK)
+apps/android/scripts/run-harness.sh --mode tv --apk <path-to-apk>
 
 # Use an already-running HD Homey server (credentials authorize the pairing code)
 apps/android/scripts/run-harness.sh \
@@ -407,13 +421,41 @@ apps/android/scripts/run-harness.sh --real-tuner
 
 For `--real-tuner`, add `harness.tuner.address=http://<tuner-ip>` to the untracked `apps/android/local.properties` (for example alongside `sdk.dir`). The harness reads that local configuration, fetches the tuner lineup, probes the lineup for a channel that starts streaming so playback is verified on a receivable channel, and never commits or prints the address; keep `local.properties` out of git. When `ffmpeg` is on `PATH` (or `FFMPEG_PATH` is set), the temporary server enables HLS transcoding so emulators without an MPEG-2 decoder can use the app's raw-MPEG2 to HLS fallback; without FFmpeg, raw-only playback is required.
 
-### 3. Building Release APK
-```bash
-./gradlew assembleRelease
+#### TV Screenshot Capture and Review
 
-# APK location:
-# apps/android/app/build/outputs/apk/release/app-release.apk
+Capture deterministic TV-mode screenshots of every screen and applicable loading/empty/error/offline state:
+
+```bash
+cd apps/android
+ANDROID_HOME=/opt/android-sdk ./gradlew :app:testDebugUnitTest --tests '*TvScreenshotCaptureTest*' --no-daemon
 ```
+
+PNGs and `index.txt` are written to `apps/android/app/build/outputs/screenshots/tv/` (untracked). The harness run also saves live TV emulator screenshots, including real playback and player states, under its run directory. The assistant must review every screenshot for visual correctness for the initial preview candidate and after every material Android UI change, then fix and recapture any defects before publication. Screenshots and run artifacts are never committed.
+
+### 3. Versioning, Signing, and GitHub Prerelease
+
+Android app version is defined in `apps/android/version.properties` (`VERSION_NAME`, `VERSION_CODE`), independent of the web package version. Bump `VERSION_CODE` and `VERSION_NAME` for each preview; tags use `android-v<VERSION_NAME>`.
+
+Release signing is configured only when these environment variables are present:
+
+- `ANDROID_KEYSTORE_FILE` — path to the release keystore outside the repository
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+The release keystore is stored as repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), never committed. A signed local build can be produced with the same environment variables:
+
+```bash
+cd apps/android
+./gradlew :app:assembleRelease
+# APK: app/build/outputs/apk/release/app-release.apk
+```
+
+`.github/workflows/android-release.yml` runs candidate validation on pushes to `main` (never publishing on push): `test.yml` validation, signed candidate APK build and verification, debug-app TV Remote validation (all states including fixture-only ServerList states), and signed-candidate TV Remote validation (production-reachable flows/states only; signed APK verified to contain no debug fixture/test-only path). Both TV validation jobs upload screenshot/validation artifacts for assistant review.
+
+To publish the first tester preview, dispatch `android-release.yml` with `publish=true` from `main`. Only after both TV Remote passes and the assistant screenshot review are recorded does the protected GitHub Environment `android-preview-release` (required reviewer approval) release the `publish-prerelease` job, which verifies the exact candidate APK digest/signature and publishes the GitHub prerelease `android-v<VERSION_NAME>` with `hd-homey-android-<VERSION_NAME>.apk`. There is no direct `gh release create` bypass and no Google Play Store work in this preview.
+
+Testers install the prerelease APK by enabling unknown-source installation, downloading the APK from the GitHub prerelease, opening it, and launching HD Homey (Android 9+ and HD Homey 1.1.0+ server required).
 
 ## Project Phases
 

@@ -9,6 +9,25 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val versionProperties = Properties().apply {
+    rootProject.file("version.properties").inputStream().use { stream -> load(stream) }
+}
+val androidVersionName = requireNotNull(versionProperties.getProperty("VERSION_NAME")) {
+    "VERSION_NAME missing from apps/android/version.properties"
+}
+val androidVersionCode = requireNotNull(versionProperties.getProperty("VERSION_CODE")).toInt()
+
+val releaseKeyStorePath = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull
+val releaseKeyStorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
+val hasReleaseSigning = listOf(
+    releaseKeyStorePath,
+    releaseKeyStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { it != null }
+
 android {
     namespace = "com.hdhomey.app"
     compileSdk = 36
@@ -17,8 +36,8 @@ android {
         applicationId = "com.hdhomey.app"
         minSdk = 28  // Android 9.0 (Pie) - ~95% device coverage
         targetSdk = 36  // Android 16
-        versionCode = 1
-        versionName = "0.1.0-alpha"
+        versionCode = androidVersionCode
+        versionName = androidVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -41,6 +60,17 @@ android {
         resValue("string", "app_name", "HD Homey")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeyStorePath!!)
+                storePassword = releaseKeyStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -55,6 +85,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

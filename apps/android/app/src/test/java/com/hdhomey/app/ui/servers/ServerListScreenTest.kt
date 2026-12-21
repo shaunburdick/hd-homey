@@ -147,5 +147,6 @@ class ServerListScreenTest {
 
         // The empty content renders "Welcome to HD Homey" as the heading.
         composeTestRule.onNodeWithText("Welcome to HD Homey").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Select the + button below to begin.", substring = true).assertIsDisplayed()
     }
 }
