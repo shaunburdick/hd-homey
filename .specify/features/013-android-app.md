@@ -2,9 +2,9 @@
 
 **Feature ID**: `013-android-app`  
 **Created**: 2025-12-07  
-**Status**: Implemented (Phase 2) | 2026-06-29  
+**Status**: Implemented (Phase 2) | Phase 3 draft | 2026-12-20  
 **Owner**: HD Homey Core Team  
-**Version**: 1.5  
+**Version**: 1.6  
 **Dependencies**: Phase 0 (Repository Reorganization) - ✅ COMPLETE
 
 ## Overview
@@ -264,7 +264,7 @@ Phase 0 reorganized the repository into a monorepo (`apps/web/`, `apps/android/`
 - **FR-006**: App MUST support QR code pairing (TV shows QR, user scans with phone)
 - **FR-007**: App MUST support device code pairing (TV shows 6-char code, user enters on web)
 - **FR-008**: App MUST support username/password authentication as fallback
-- **FR-009**: App MUST store JWT session tokens securely using Android Keystore
+- **FR-009**: App MUST store JWT session tokens securely using Android Keystore, and MUST provide an account screen opened from the channel list toolbar that shows the current server and signed-in user; its Sign out action MUST clear the stored session and return the app to setup/sign-in
 - **FR-010**: App MUST auto-refresh expired sessions when possible
 
 #### Server Discovery
@@ -289,9 +289,21 @@ Phase 0 reorganized the repository into a monorepo (`apps/web/`, `apps/android/`
 
 #### Features (from Web UI)
 - **FR-025**: App SHOULD display channel favorites (starred channels) at top of list
-- **FR-026**: App SHOULD respect hidden channel preferences
-- **FR-027**: App SHOULD support channel search/filtering
+- **FR-026**: App MUST let a user hide a channel in the channel list, and MUST let a user reveal hidden channels and unhide them; hidden state MUST persist through the existing channel preferences API
+- **FR-027**: App MUST provide channel search that filters the channel list of the tuner currently shown, matching channel number and name, and MUST NOT include channels from other tuners
 - **FR-028**: App SHOULD organize channels by tuner with expand/collapse sections
+
+#### Phase 3 Deferred Capabilities
+- **FR-046**: App MUST display a channel logo on each channel card when the server supplies one for the channel, and MUST display a placeholder otherwise
+- **FR-047**: When the server is unreachable, App MUST show the last successfully loaded channel list for the tuner with a clear offline notice; while offline, favorites and hide MUST be read-only
+
+### Acceptance Criteria (Phase 3)
+
+- **AC-001 (FR-046 — channel logos)**: A channel whose server payload includes a logo renders that logo on its channel card; a channel whose payload has no logo renders the placeholder. Verify with `cd apps/android && ./gradlew testDebugUnitTest --tests "com.hdhomey.app.ui.channels.ChannelListScreenTest"` — passes.
+- **AC-002 (FR-009 — account and sign out)**: From the channel list toolbar, opening the account screen displays the current server and the signed-in user; tapping Sign out clears the stored session and returns the app to setup/sign-in. Verify with `cd apps/android && ./gradlew testDebugUnitTest --tests "com.hdhomey.app.ui.channels.ChannelListScreenTest" --tests "com.hdhomey.app.data.repository.TokenRepositoryTest"` — passes.
+- **AC-003 (FR-026 — hide and unhide)**: Hiding a channel removes it from the visible channel list; revealing hidden channels shows it; unhiding returns it to the visible list; hidden state persists through the channel preferences API. Verify with `cd apps/android && ./gradlew testDebugUnitTest --tests "com.hdhomey.app.ui.channels.ChannelListViewModelTest" --tests "com.hdhomey.app.data.repository.PreferencesRepositoryTest"` — passes.
+- **AC-004 (FR-027 — channel search)**: Typing a channel number or name filters the list to matching channels from the tuner currently shown only; a matching channel on another tuner does not appear; clearing the query restores the current tuner's list. Verify with `cd apps/android && ./gradlew testDebugUnitTest --tests "com.hdhomey.app.ui.channels.ChannelListViewModelTest" --tests "com.hdhomey.app.ui.channels.ChannelListScreenTest"` — passes.
+- **AC-005 (FR-047 — offline channel cache)**: After a successful load for a tuner, making the server unreachable and reloading shows the last loaded channels for that tuner with an offline notice; favorite and hide/unhide controls are read-only and no preference write is sent. Verify with `cd apps/android && ./gradlew testDebugUnitTest --tests "com.hdhomey.app.ui.channels.ChannelListViewModelTest" --tests "com.hdhomey.app.ui.channels.ChannelListScreenTest"` — passes.
 
 ### Non-Functional Requirements
 
@@ -608,7 +620,7 @@ Explicitly list what this feature does NOT include:
 - ❌ **Admin features on TV** - Tuner/user management (use web UI)
 - ❌ **Multiple audio tracks** - Use default audio track only
 - ❌ **Parental controls** - No content filtering
-- ❌ **Offline viewing** - Live streaming only
+- ❌ **Offline video playback** - Live streaming only; only the channel list is cached for offline browsing
 - ❌ **Channel up/down remote buttons** - Special TV remote button mapping
 
 ### Out of Scope Entirely
@@ -617,6 +629,19 @@ Explicitly list what this feature does NOT include:
 - ❌ **Roku app** - Different platform (BrightScript)
 - ❌ **Chromecast receiver** - HD Homey doesn't run on Chromecast hardware
 - ❌ **Android Auto** - Watching TV while driving is unsafe
+
+### Not Doing (Phase 3 Deferred Capabilities)
+These exclusions apply to the Phase 3 capabilities above; existing requirements elsewhere in this spec are unchanged.
+- ❌ Picture-in-picture (PiP)
+- ❌ Program guide (EPG)
+- ❌ Token refresh
+- ❌ Channel pre-buffering
+- ❌ Offline write queue or sync
+- ❌ Search across tuners
+- ❌ Cross-tuner channel grouping
+- ❌ Channel logo sources beyond HDHomeRun
+- ❌ Recording/DVR
+- ❌ Analytics
 
 ## Architecture Overview
 
@@ -1102,7 +1127,7 @@ updated as part of the alignment:
   **A**: Not in v1. User can manually switch server URL in settings. Future enhancement.
 
 - [x] **Q2**: Should app cache channel list for offline viewing of metadata?
-  **A**: Not in v1. App requires internet for live streaming anyway. Future optimization.
+  **A**: Yes. The last successfully loaded channel list for the tuner is shown when the server is unreachable, with a clear offline notice; favorites and hide are read-only offline, and live streaming still requires the server.
 
 - [x] **Q3**: Should app integrate with Android TV home screen (recommendations row)?
   **A**: Out of scope for v1. Complex integration, diminishing returns for niche app.
@@ -1282,6 +1307,6 @@ alignment plan.
 
 ---
 
-**Version**: 1.5 | **Created**: 2025-12-07 | **Last Updated**: 2026-06-29
+**Version**: 1.6 | **Created**: 2025-12-07 | **Last Updated**: 2026-12-20
 
 *Phase 1 merged to main! Phase 2 (channel browsing & streaming) ready to begin on branch `013-android-app-phase2`. Architecture: fully native MVVM — no WebView.*
