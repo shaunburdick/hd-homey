@@ -168,14 +168,8 @@ function updatePreference({
 
 /**
  * POST /api/preferences/channels
- * Set the favorite and/or hidden state for a channel.
- *
- * Request body:
- * { "channelId": 1, "isFavorite": true }
- * { "channelId": 1, "isHidden": true }
- *
- * Favoriting a hidden channel un-hides it; hiding a favorited channel un-favorites it;
- * un-favoriting preserves hidden state; un-hiding preserves favorite state.
+ * Set a channel's favorite and/or hidden state for the signed-in user; at least one flag is required.
+ * Favoriting un-hides, hiding un-favorites; unfavoriting and unhiding preserve the other flag.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
     try {
