@@ -54,7 +54,7 @@ should be verified before moving on.
   fail without the scoped storage.  
   **Dependencies**: none
 
-- [ ] **T004 — Fold unreachable classification and snapshot fallback into GetChannelsUseCase** (FR-047; AC-004; FR-026; AC-002)  
+- [x] **T004 — Fold unreachable classification and snapshot fallback into GetChannelsUseCase** (FR-047; AC-004; FR-026; AC-002)  
   **Files**: `data/exception/ServerUnreachableException.kt`, `data/repository/ChannelRepository.kt`,
   `data/repository/PreferencesRepository.kt`, `data/repository/PreferencesRepositoryTest.kt`,
   `domain/usecase/GetChannelsUseCase.kt`, `test/.../GetChannelsUseCaseTest.kt`,
@@ -104,7 +104,7 @@ should be verified before moving on.
   the changes.  
   **Dependencies**: T004
 
-- [ ] **T006 — Add account screen, sign-out clearing, and navigation** (FR-009, FR-047; AC-001, AC-004)  
+- [x] **T006 — Add account screen, sign-out clearing, and navigation** (FR-009, FR-047; AC-001, AC-004)  
   **Files**: `ui/navigation/Routes.kt`, `ui/navigation/NavGraph.kt`,
   new `ui/account/AccountViewModel.kt`, `ui/account/AccountScreen.kt`,
   `test/.../AccountViewModelTest.kt`, `test/.../AccountScreenTest.kt`  

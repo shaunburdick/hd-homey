@@ -1,7 +1,7 @@
 # Orchestration Log: Android Phase 3 Deferred Features
 
 ## Status
-- **Current Wave**: 3 — confirmed; dispatch pending
+- **Current Wave**: 3 — complete; awaiting user checkpoint
 - **Branch**: android-phase-3
 - **Last Updated**: 2026-12-20
 
@@ -17,11 +17,11 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 ### Wave 2 — Android hidden-state request and repository write — ✅ Complete
 - T002 — Add Android hidden-state request and repository write — ✅ done (b7ead39)
 
-### Wave 3 — Offline loading and account/sign-out foundations — 🔄 In Progress
-- T004 — Fold unreachable classification and snapshot fallback into GetChannelsUseCase — 🔄 in progress
-- T006 — Add account screen, sign-out clearing, and navigation — 🔄 in progress
+### Wave 3 — Offline loading and account/sign-out foundations — ✅ Complete
+- T004 — Fold unreachable classification and snapshot fallback into GetChannelsUseCase — ✅ done (6a2f743; KDoc fix 56df23f)
+- T006 — Add account screen, sign-out clearing, and navigation — ✅ done (43322d8; review fixes af768dc)
 
-### Wave 4 — Channel list state and ViewModel — ⏳ Pending
+### Wave 4 — Channel list state and ViewModel — ⏳ Pending user confirmation
 - T005 — Extend ChannelListUiState and ChannelListViewModel
 
 ### Wave 5 — Channel list UI — ⏳ Pending
@@ -46,11 +46,15 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - 2026-12-20: Authorized one compatibility-only update to the `GetChannelsUseCaseTest` setFavorite stub because the return type changed; no T004 behavior was added.
 - 2026-12-20: T002 acceptance command passed. Security review found no material findings; code-quality review found no blockers or unnecessary complexity.
 - 2026-12-20: User confirmed Wave 3. T004 and T006 are assigned in parallel because their approved file scopes are separate and their dependencies are complete.
+- 2026-12-20: T004 committed offline classification/snapshot fallback as 6a2f743. One compatibility-only `ChannelListViewModelTest` setFavorite stub update was retained because the use-case mutation now returns the confirmed response; no T005 implementation was added. T005 should use `GetChannelsUseCase.loadChannels(server, tunerId): ChannelsResult`.
+- 2026-12-20: T006 committed account/sign-out/navigation as 43322d8. Quality fixes were committed in 56df23f (KDoc cap) and af768dc (IO dispatch for synchronous clears, reliable JUnit assertion and awaited sign-out event).
+- 2026-12-20: Wave 3 quality and security reviews passed after recheck with no blockers or material security findings.
+- 2026-12-20: One full-suite run while T006 remediation was uncommitted failed in AccountViewModelTest and then reported an UncaughtExceptionsBeforeTest failure in ChannelListViewModelTest. The account test now awaits sign-out completion; debug review tied the latter to the leaked in-flight sign-out coroutine. A clean `cleanTestDebugUnitTest :app:testDebugUnitTest` run passed 289 tests with 0 failures.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint is required before each subsequent wave; no task starts before confirmation for its wave.
 
 ## Blockers & Escalations
-- None.
+- Wave 4 dispatch is waiting for user confirmation.
 
 ## New Tasks Discovered
 - None.
@@ -58,12 +62,14 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 ## Review Findings
 - Gate 1: PASS on final review; see `.specify/features/challenge-ledger.md`.
 - Gate 2: PASS on final review; see `.specify/features/challenge-ledger.md`.
+- Wave 3 quality findings: all three remediation items closed in 56df23f and af768dc; security recheck found no material findings.
+- Wave 3 non-blocking observations declined/deferred: the duplicate tuner lookup is expected to disappear when T005 switches to `GetChannelsUseCase.loadChannels`; direct NavGraph return-to-server-list assertion remains with T009 harness coverage rather than adding a new test here.
 - Non-blocking notes left out of scope: stale SPEC-012 technical-constraint wording and optional parsing of disabled semantics in the harness ADB helper.
 
 ## Verification
-- **Last gate result**: PASS — T002 Android unit-test acceptance command; security and quality reviews complete.
+- **Last gate result**: PASS — Wave 3 Android unit suite (289 tests, 0 failures); security and quality reviews complete.
 - **Failure classification**: none.
-- **Linked reports**: `.specify/features/challenge-ledger.md`; T002 full Android unit suite via `harness verify` (BUILD SUCCESSFUL); security audit (no material findings); code-quality review (no blockers); T001/T003 evidence remains linked in prior wave.
+- **Linked reports**: `.specify/features/challenge-ledger.md`; T004/T006 focused suites passed; clean full Android unit suite passed (289 tests/0 failures); quality recheck confirmed all three fixes; security recheck found no material findings; debug specialist classified the earlier red run as a leaked sign-out coroutine from the uncommitted T006 state, fixed by af768dc.
 
 ## Budget
 - **Token limit**: 250,000 input tokens per wave
@@ -73,4 +79,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-Dispatch one engineer each for T004 and T006 with the approved disjoint scopes; integrate after both report and run the wave verification before the next checkpoint.
+Ask the user to confirm Wave 4 T005. After confirmation, implement ChannelListUiState and ChannelListViewModel using the `loadChannels` result contract, run focused Android tests, and checkpoint before Wave 5.
