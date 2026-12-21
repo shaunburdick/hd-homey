@@ -1,0 +1,37 @@
+{
+  "phase": "Phase 2 — amendment draft",
+  "feature": "Android TV validation and preview distribution",
+  "branch": "android-testing-publishing",
+  "wave": 0,
+  "completed": [
+    "PR #51 merged as commit 24e63f9.",
+    "Reviewed current Android manifest, harness documentation, release configuration, and Phase 3 handoff. The manifest declares optional Leanback and touchscreen features plus a LEANBACK_LAUNCHER entry; the current harness runs an emulator and does not document remote-driven acceptance coverage.",
+    "The Phase 3 handoff reports 17 screenshots, but the untracked screenshot directory is not present in this checkout, so visual review remains outstanding.",
+    "User selected a versioned GitHub prerelease APK as the first tester distribution channel."
+  ],
+  "in_progress": [
+    "Amend the existing Android app spec for TV remote validation and a public preview APK, then pass Gate 1 before planning."
+  ],
+  "blocked": [],
+  "decisions": [
+    "Spec contract change: public installable preview distribution is a new consumer-facing capability and belongs in the existing Android app spec; update in place rather than create a new feature spec.",
+    "Open plan decisions: TV-mode harness and remote-input validation approach, screenshot-review coverage, release signing/versioning and GitHub prerelease automation.",
+    "Distribution decision: GitHub prerelease APK, not a temporary Actions artifact.",
+    "Hop count: 0 specialist artifact handoffs in this delivery."
+  ],
+  "evidence": [
+    ".specify/features/013-android-app.md",
+    "specs/013-android-app-phase3/plan.md",
+    "specs/013-android-app-phase3/tasks.md",
+    "specs/013-android-app-phase3/pm-handoff.json",
+    "apps/android/README.md",
+    "apps/android/scripts/android-harness.ts",
+    "apps/android/app/src/main/AndroidManifest.xml",
+    "apps/android/app/build.gradle.kts",
+    ".github/workflows/test.yml",
+    ".github/workflows/release.yml"
+  ],
+  "verification": "Intake review only; implementation and full screenshot review have not been run in this delivery.",
+  "budget": "unknown",
+  "next_action": "Dispatch spec-driven-planner to amend the existing Android app spec for the user-requested TV validation, screenshot review, and GitHub prerelease outcome; stop for Gate 1."
+}
