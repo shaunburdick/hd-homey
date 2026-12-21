@@ -1,5 +1,5 @@
 {
-  "phase": "CodeQL security triage",
+  "phase": "CodeQL comment remediation",
   "feature": "Agent-runnable Android app testing",
   "branch": "android-app-phase-2",
   "wave": 0,
@@ -24,13 +24,15 @@
     "Engineer refreshed PR #39's body with the verified reports, spec link, removed CI job, declined cleanup, limitations, and Generated-By attribution; PR remains open and unmerged.",
     "User-authorized push completed; PR #39 is open and unmerged.",
     "GitHub Advanced Security added two medium CodeQL `js/http-to-file-access` comments on summary/report writes and one `js/unused-local-variable` note for POLL_MS.",
-    "User authorized security review of the two dataflow warnings and fixes only for confirmed issues."
+    "User authorized security review of the two dataflow warnings and fixes only for confirmed issues.",
+    "Security auditor found no material vulnerability in the two dataflow warnings; the fixed output paths are generated artifacts and network data cannot select or traverse them.",
+    "Security auditor confirmed POLL_MS is an unused-variable note, not a security issue; remove this dead constant under the user's authorization."
   ],
   "in_progress": [
-    "Security auditor to assess the two network-data-to-file alerts; then engineer to fix only confirmed findings and remove the confirmed unused POLL_MS constant."
+    "Engineer to remove only unused POLL_MS, run a focused verification, and commit; then code-quality-reviewer re-review."
   ],
   "blocked": [
-    "No code changes, GitHub replies, push, or merge until the security assessment is complete and any confirmed fix is reviewed; user authorization is still required to publish new changes."
+    "Do not reply to GitHub or push/merge new changes without user authorization; the two security alerts have no confirmed code fix."
   ],
   "decisions": [
     "User's goal: agent-runnable harness that launches the real Android app on the emulator, drives its screens, and captures screenshots/UI state/logs so the agent can verify it works.",
@@ -45,8 +47,8 @@
     "PR #39 is open and has been refreshed with the reviewed branch and updated description; no merge has occurred.",
     "User authorized fixing the two code-quality findings and syncing latest main; do not address the unverified KDoc count or unrelated whitespace during this remediation.",
     "No contract change: remove the CI workflow edits to restore the existing workflow behavior required by Feature 018.",
-    "No contract change: security triage concerns generated harness artifacts; user authorized audit and correction only for confirmed findings.",
-    "No decision remains open: user authorized the security auditor to assess the alerts and fix confirmed issues.",
+    "No contract change: the audit found no unsafe behavior in the specified artifact writes; removing unused POLL_MS changes no behavior.",
+    "No decision remains open: user authorized audit and fixes for confirmed issues; the unused constant is confirmed dead code.",
     "Hop count exceeded four; user checkpoint obtained for the CI scope correction. Do not add any unrelated implementation work.",
     "Gate 3b finding: `.github/workflows/test.yml` changes CI, which Feature 018 explicitly excludes. User chose removal from this PR.",
     "Gate 3b re-review after commit 210256d passed with no blockers.",
@@ -80,9 +82,11 @@
     "Final handoff push: commit 1662ea2 was pushed normally; `git rev-list --left-right --count HEAD...@{upstream}` returned 0/0; PR #39 is OPEN and unmerged.",
     "GitHub review comments: alerts 24/25 (`js/http-to-file-access`, medium) flow from `apps/android/scripts/harness/server.ts:418` to `android-harness.ts:1044` and `:1057`; alert 26 (`js/unused-local-variable`, note) flags POLL_MS at `android-harness.ts:36`.",
     "CodeQL alert details retrieved via GitHub API; untrusted source noted at real-tuner lineup fetch, sinks are fixed artifact files summary.json and report.txt. No changes or replies made.",
-    "User authorization: security-auditor to assess alerts and fix only confirmed issues."
+    "User authorization: security-auditor to assess alerts and fix only confirmed issues.",
+    "Security-auditor report: no material finding; fixed JSON/text artifact paths cannot be selected by network data, and output is intended by the spec.",
+    "Security-auditor confirmed POLL_MS at android-harness.ts:36 is unused and non-security."
   ],
-  "verification": "PR #39 is open and unmerged. Prior security audit found no material vulnerabilities and Gate 3b passed before new comments. Current CodeQL comments are two medium dataflow warnings and one unused-variable note; audit pending and working tree remains clean.",
+  "verification": "PR #39 is open and unmerged. Security auditor assessed alerts 24/25 as non-exploitable intended artifact writes and confirmed alert 26's unused POLL_MS; removal and quality re-review pending.",
   "budget": "unknown",
-  "next_action": "Dispatch security-auditor to inspect the two CodeQL dataflow alerts against the feature criteria and source paths; report findings before any edits or replies."
+  "next_action": "Dispatch engineer to remove only the unused POLL_MS constant and verify; then run Gate 3b quality review. Leave security alert code unchanged and do not reply to GitHub without permission."
 }
