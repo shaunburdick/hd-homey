@@ -1,4 +1,4 @@
-Pass 2
+Pass 4
 
 ## Pass 1 — Gate 1: spec amendment (commit 5a7e8db, 013-android-app v1.6)
 
@@ -131,3 +131,100 @@ Fewer than three credible candidates. Pass 1's three cuts are all resolved: Not 
 ## Verdict
 
 **PASS.** All five pass-1 findings are resolved with file evidence: FR-026 delegates to an explicitly amended SPEC-012 contract (FR-015), logos are dropped per the user's decision, the Not Doing list holds only applicable exclusions, Sign out and its criterion target the active server's stored authentication, and the offline cache is scoped per server and user and cleared on sign out. FR-027's scope, the account/hide/offline behaviours, and the amendment shape are DEFENDED. One non-blocking documentation inconsistency remains in `012-channel-favorites.md` (Technical Constraint line 219 versus Implementation Notes lines 234-237); reconcile it when 012 is next edited, or fold the wording fix into the implementation plan. No constitution conflict found.
+
+## Pass 3 — Gate 2: plan and tasks (commit 6055eeb)
+
+Reviewed `specs/013-android-app-phase3/plan.md`, `tasks.md`, and `data-model.md` against 013 v1.6 (FR-009, FR-026, FR-027, FR-047; AC-001…AC-004), 012 v1.2 (FR-015, FR-002a/FR-002b/FR-003), and the pass-2 ledger.
+
+## Open findings
+
+### Finding 1 — T009's offline harness checks cannot be executed or observed with the plan's fixture
+
+`tasks.md:153-166` (T009) requires the harness to stop the local backend, then verify "no preference write reaches the server", "offline reload after Sign out shows no cached list or previous marks", and "switching to a server with no cache shows no previous server's list". The fixture and navigation do not support those observations as written:
+
+- `apps/android/scripts/harness/server.ts:635-736` starts one backend with one seeded user and one tuner (`seedDatabase`, lines 505-600). Its `stop()` (`:719-733`) kills Next, stops the fake tuner, sets `app = null`, and deletes the temp directory; `logs()` (`:718`) then returns an empty string and the DB is gone. A stopped backend therefore cannot observe or read back an attempted preference write.
+- After Sign out (`plan.md:140-152`) active authentication is cleared and the app is sent to `ServerList`; an unauthenticated server goes to `Authentication` (`ServerListScreen.kt:170-179`), whose device-code pairing needs a reachable server. With the backend already stopped there is no path back to a channel list for an "offline reload after Sign out", and no second user is seeded to expose "previous marks".
+- "Switching to a server with no cache" needs a second configured, authenticated app server. T008 (`tasks.md:137-151`) seeds a second tuner, not a second server, and no task sets one up.
+
+**Ruling: CONCEDED** (blocking). Rewrite T009 so every harness assertion is reachable: either keep the harness step to the offline fallback the stopped-server sequence can show (notice, cached rows, disabled favourite/hide/unhide controls) and point sign-out clearing, cross-user/scope isolation and server-switch isolation at the unit/Compose tests already specified in T003/T005/T006, or specify the extra setup and observation method (pre-authenticate a second server online, seed a second user, and keep the temp DB or process readable after stop if a read-back is wanted). T008's cross-tuner search check is feasible only because the client loads one tuner; confirm the fixture change does not break the existing `open-channels` and `toggle-favorite` steps.
+
+## Cut list
+
+1. **The standalone `LoadChannelListUseCase` (`plan.md:200-202, 258`; `tasks.md:57-75`).** `GetChannelsUseCase` already owns channel+preference loading and is the only loader the ViewModel uses today; after T005 it keeps `setFavorite`/new `setHidden` while its `invoke` has no production caller (`plan.md:268-270` even says its test may be superseded). The plan rejects only "cache logic across the ViewModel" (`plan.md:221-223`), not folding the orchestration into the existing use case. Keeping both for a year leaves two load paths and two test suites to keep in step. Nobody asked for a second use case; removing it changes nothing users get. Fold the load/snapshot/fallback logic into `GetChannelsUseCase` (or keep `GetChannelsUseCase` for writes only and delete its unused `invoke` and test).
+2. **The second-tuner fixture and search-isolation harness step in T008 (`tasks.md:137-151`).** Cross-tuner exclusion is already proven deterministically by the T005 ViewModel test ("channels from another tuner are never in the filtered state") and by the ViewModel holding only one tuner's list. Keeping a second seeded tuner for a harness assertion costs fixture and step maintenance for no user-visible behaviour the unit test does not already retire. The author added it; 018's harness contract (`018-android-test-harness.md` FR-002) covers Phase 2 flows only.
+3. **The hidden-channel count in the "Show hidden" toggle (`plan.md:120-122`).** FR-026/AC-002 require revealing hidden channels and unhiding, not a count. Keeping it adds a UI state/assertion surface and harness text coupling; nobody asked for it. The toggle and hidden section still meet the requirement without the count.
+
+## Decisions under challenge
+
+### Channel-preferences API extension (`plan.md:76-98`; `data-model.md:12-48`): DEFENDED
+
+Traces to FR-026 and SPEC-012 FR-015/FR-002a/FR-002b/FR-003; optional `isFavorite`/`isHidden` with at-least-one and both-true rejection matches the existing `setPreferenceSchema` (`apps/web/src/app/api/preferences/channels/route.ts:83-86`) and the transition rules in `preferences.ts:189-214`; set-style writes are idempotent; existing Android favourite body and response shape stay valid. Alternative rejected with reason.
+
+### Offline cache storage, scope, and retention (`plan.md:173-196`; `data-model.md:52-116`): DEFENDED
+
+Dedicated DataStore Preferences file plus kotlinx-serialization JSON matches the existing `AppPreferences`/`TokenDataStore` pattern (`storage/AppPreferences.kt`, `storage/TokenDataStore.kt`), needs no new dependency, and is scoped by `(serverId, username)` with `username` required, satisfying FR-047 and pass-2 Finding 5. Retention rule is explicit (one snapshot per tuner per scope, no TTL, clear all on Sign out, server switch reads only its scope). Room and file-store alternatives are weighed. The harness verification gap is Finding 1, not the storage decision.
+
+### Account screen and sign-out sequence (`plan.md:134-158`): DEFENDED
+
+FR-009/AC-001 require server + signed-in user and clearing the active server's stored authentication; `ServerRepository.clearServerAuthentication` (`ServerRepository.kt:184-188`) clears JWT, expiry, username and role, and the plan also clears the active selection, legacy token, preference/API caches and channel cache. `popUpTo<ServerList> { inclusive = true }` resolves "setup/sign-in", and its alternative (straight to pairing) is rejected with a multi-server reason. Minor: plan lines 148-149 leave `invalidate(server.url)` versus `invalidateAll()` — pick one in the task; either clears the active server's client.
+
+### Current-tuner search and hidden presentation (`plan.md:118-132, 160-171`): DEFENDED
+
+FR-027 and the user's "current tuner only" decision are matched by filtering the loaded ViewModel list; client-side search also works on the offline cached list. Hidden presentation reflects FR-026/AC-002 and 012's section/transition model, with local optimistic transitions mirroring the API (`plan.md:108-112`). Unrequested extras are cut-list items, not requirement violations.
+
+### Verification approach (`plan.md:236-250`): DEFERRED except Finding 1
+
+Web route tests, repository/usecase/ViewModel/Compose tests trace to the ACs and include premise checks (tests fail without the change). The harness portion needs the T009 rewrite above before implementation. No constitution conflict: no new dependency, tests for new business logic, auth checked server-side, cache scoped and cleared.
+
+### Minor finding (non-blocking) — preferences failure signalling and 012 stale note
+
+`plan.md:206-208` keeps `PreferencesRepository.getPreferences` "degrade to empty on failure (existing behaviour)" while T004 (`tasks.md:63-66`) requires a preferences-only failure to "leave the existing snapshot unchanged". `getPreferences` currently swallows the exception and returns `ChannelPreferences.EMPTY` (`PreferencesRepository.kt:64-85`), so the use case cannot distinguish failure from a legitimate empty preference set unless the repository exposes success/failure. Name that change in T002/T004 files or plan Decision 7. Separately, 012 `Technical Constraints` line 219 ("Must use the existing channel-preferences API for preference mutations") still contradicts 012 Implementation Notes 2 (`012:234-237`) which the plan keeps using (`plan.md:91`); reconcile the 012 wording when convenient (pass-2 cut item 1), no implementation change needed.
+
+## Verdict
+
+**HOLD.** The plan's capabilities trace to the approved FRs and ACs, dependencies are ordered with the API/contract work first, nothing from Not Doing has a task, and the material decisions (API extension, cache storage/scope/retention, account/sign-out, single-tuner search, hidden transitions) are DEFENDED with alternatives considered; no constitution conflict. But T009's offline harness acceptance includes checks that cannot be executed or observed with the described fixture and navigation (Finding 1) — the planning acceptance criterion requires executable acceptance checks per FR/AC. Before Gate 2 passes: rewrite T009 (and its fixture/observation method if the extra checks are kept) so every check is reachable, and resolve the duplicate loader in cut item 1 (fold into `GetChannelsUseCase` or justify keeping both and drop the "or superseded" ambiguity). Cut items 2-3 are recommended removals; the minor finding should be named in the plan/task files.
+
+## Pass 4 — Gate 2 re-review (commit f223a74; final pass for this artifact)
+
+Reviewed `specs/013-android-app-phase3/plan.md`, `tasks.md`, and `data-model.md` together against 013 v1.6, 012 v1.2, and the pass-3 ledger. Working tree has only this ledger modified; no implementation files changed.
+
+### Pass 3 Finding 1 — T009 offline harness checks: RESOLVED
+
+`tasks.md:164-183` (T009) now limits the harness to what the single-server fixture can reach: after T008's authenticated load it stops the backend, uses the existing refresh action with a bounded wait, verifies the cached tuner rows, offline notice and disabled favorite/hide/unhide controls (tapping them leaves the list/marks unchanged), then opens the account screen from the offline list, signs out and verifies the server list shows the server as pending. It explicitly does not read the stopped backend's logs/temp DB, does not assert a server-side "no write", and does not claim an offline reload after sign-out/server switch; `plan.md:262-269` states the same. `tasks.md:101-103` (T005 acceptance) now owns the "offline load after cache clear or for an uncached server/user scope emits `Error` and never shows the previous list or marks" check, with T003/T006/T007 covering clearing and isolation. The sequence is executable: `ChannelListScreen.kt:139-149` refresh calls `retryLoad()` (bounded by the plan's timeout), the account action is local and works offline, and sign-out navigates to `ServerList` (`plan.md:142-151`; `ServerListScreen.kt:170-179` shows the pending/unauthenticated state). No fixture change is required (T008 `tasks.md:148-155` keeps the single tuner).
+
+### Pass 3 cut item 1 — standalone `LoadChannelListUseCase`: RESOLVED
+
+Folded into the existing `GetChannelsUseCase` (`plan.md:199-201, 234-235`; `tasks.md:57-81`). The files lists no longer add `LoadChannelListUseCase` or `LoadChannelListUseCaseTest` (`plan.md:274-287, 293-307`), the "or superseded" ambiguity is gone (`GetChannelsUseCaseTest` is extended), and `ChannelListViewModel` calls one injected use case for loads and mutations (`plan.md:225-227`; `tasks.md:87-94`).
+
+### Pass 3 cut item 2 — second-tuner fixture/search harness step: RESOLVED
+
+`tasks.md:146-161` keeps the existing single seeded server/tuner fixture, seeds no second tuner, and assigns cross-tuner exclusion to T005's ViewModel test (`tasks.md:96-98`). `plan.md:262-269` matches. Existing `open-channels` and `toggle-favorite` steps stay intact (`tasks.md:148-149`).
+
+### Pass 3 cut item 3 — hidden-channel count: RESOLVED
+
+Removed from plan Decision 3 (`plan.md:120-121`) and T007 (`tasks.md:131-132`); the toggle still reveals the hidden section as FR-026/AC-002 require.
+
+### Pass 3 minor finding — preferences failure signalling: RESOLVED
+
+Plan Decision 7 now specifies `PreferencesResult` (`Success`/`Failure`) and `getPreferencesResult`, keeping `getPreferences` as a compatibility wrapper (`plan.md:209-217`); `tasks.md:63-73` and `plan.md:296` name the change in `PreferencesRepository` and its test, and T004 acceptance (`tasks.md:75-81`) proves the empty-vs-failure distinction and the snapshot-preservation rule. Sign-out step 5 is also resolved to `HdHomeyApiServiceProvider.invalidateAll()` (`plan.md:147-148`; `tasks.md:116-117`).
+
+### Minor notes (non-blocking)
+
+- 012's stale guidance (`012-channel-favorites.md:219` "Must use the existing channel-preferences API for preference mutations" against Implementation Notes 2 `012:234-237`) is unchanged; plan line 91 keeps web Server Actions. This is a documentation reconciliation in 012, not a plan/task defect and not a Gate 2 blocker.
+- `apps/android/scripts/harness/adb.ts:4-9, 67-89` exposes `clickable`/`focused` from the UI dump but not `enabled`. T009's "UI dump shows disabled semantics" can be satisfied by the tap-unchanged assertion or by adding `enabled` to `UiNode`/`parseUiXml` at implementation; `tasks.md:165` lists `android-harness.ts`/README, so if the assertion needs the parsed attribute, add `harness/adb.ts` to T009's files. Not a requirement or gate failure.
+
+## Decisions under challenge
+
+- **Channel-preferences API extension** (`plan.md:76-98`; `data-model.md:12-48`): DEFENDED. Traces to FR-026/012 FR-015/FR-002a/FR-002b/FR-003; optional flags with neither/both-true rejection and idempotent set-style writes; existing favourite request/response preserved. Alternatives rejected with reasons.
+- **Offline cache storage, scope, retention** (`plan.md:172-195`; `data-model.md:52-116`): DEFENDED. DataStore Preferences + kotlinx-serialization matches existing storage patterns, no new dependency; scope `(serverId, username)` with username required satisfies FR-047 and pass-2 Finding 5; retention rule explicit; Room/file/in-memory alternatives weighed.
+- **Account screen and sign-out** (`plan.md:133-157`; `tasks.md:107-125`): DEFENDED. `clearServerAuthentication` clears JWT/expiry/username/role (`ServerRepository.kt:184-188`); clears active selection, legacy token, channel cache, preference cache, `invalidateAll()`; `popUpTo<ServerList> { inclusive = true }` resolves setup/sign-in; straight-to-pairing alternative rejected for multi-server.
+- **Current-tuner search and hidden presentation** (`plan.md:118-131, 159-170`): DEFENDED. Single-tuner ViewModel filtering matches FR-027 and the user decision; hidden section/toggle, hide/unhide, local transition mirroring and read-only offline controls match FR-026/AC-002.
+- **Verification approach** (`plan.md:250-269`; `tasks.md`): DEFENDED. Web route tests, Android repository/usecase/ViewModel/Compose tests and the narrowed harness steps trace to the ACs with executable checks and premise checks; unit/Compose tests own sign-out clearing, no-write and scope isolation. No constitution conflict: no new dependency, tests for new business logic, auth server-side, cache scoped and cleared.
+
+## Cut list
+
+Fewer than three credible candidates. All three pass-3 cut items are resolved: `LoadChannelListUseCase` is folded into `GetChannelsUseCase`, the second-tuner harness fixture/step is removed, and the hidden-channel count is removed. Nothing new in the revised artifacts is unrequested or removable without lessening a requirement or an executable check.
+
+## Verdict
+
+**PASS.** All pass-3 findings and cut items are resolved with file evidence: T009 is executable with the single-server fixture and no longer claims unobservable checks; the loader duplication is gone; the unrequested harness fixture and hidden count are removed; preferences success/failure signalling and `invalidateAll()` are resolved in the plan and tasks. Dependencies remain acyclic and ordered (T001→T002/T003→T004→T005→T007, with T006 after T002/T003 and T008→T009→T010), every FR/AC in 013 is represented with an executable check, the riskiest API/storage/fallback work is early, nothing from Not Doing has a task, and no constitution conflict was found. Non-blocking notes: 012's stale Technical Constraint line and the optional `enabled` parse addition in the harness helper. No findings remain; this is the final review pass for the plan/task artifact and no third pass is run.
