@@ -22,11 +22,13 @@ interface PlaylistParams {
 
 interface TokenVerificationResult {
     tokenData: StreamTokenData;
+    token: string;
     error?: never;
 }
 
 interface TokenVerificationError {
     tokenData?: never;
+    token?: never;
     error: Response;
 }
 
@@ -41,7 +43,7 @@ interface SessionError {
 }
 
 interface VerifyTokenOptions {
-    token: string;
+    token: string | null;
     tunerId: string;
     channelId: string;
 }
@@ -53,12 +55,17 @@ interface SessionOptions {
 }
 
 /**
- * Verify the stream token exists and matches the requested resource.
+ * Validate the stream token exists and matches the requested resource.
  * Returns the token data or a Response error.
  */
-async function verifyAndMatchToken(
+async function validatePlaylistToken(
     { token, tunerId, channelId }: VerifyTokenOptions
 ): Promise<TokenVerificationResult | TokenVerificationError> {
+    if (token === null || token === '') {
+        Logger.warn({ tunerId, channelId }, 'Playlist request missing token');
+        return { error: new Response('Missing token', { status: 401 }) };
+    }
+
     const tokenData = await verifyStreamToken(token);
     if (tokenData === null) {
         Logger.warn({ tunerId, channelId }, 'Invalid or expired stream token');
@@ -75,7 +82,7 @@ async function verifyAndMatchToken(
         return { error: new Response('Token does not match resource', { status: 403 }) };
     }
 
-    return { tokenData };
+    return { tokenData, token };
 }
 
 /**
@@ -140,12 +147,7 @@ export async function GET(
         const { tunerId, channelId } = await context.params;
         const token = req.nextUrl.searchParams.get('token');
 
-        if (token === null || token === '') {
-            Logger.warn({ tunerId, channelId }, 'Playlist request missing token');
-            return new Response('Missing token', { status: 401 });
-        }
-
-        const tokenResult = await verifyAndMatchToken({ token, tunerId, channelId });
+        const tokenResult = await validatePlaylistToken({ token, tunerId, channelId });
         if (tokenResult.error !== undefined) {
             return tokenResult.error;
         }
@@ -167,7 +169,7 @@ export async function GET(
 
         return await servePlaylist({
             outputDir: sessionResult.session.outputDir,
-            token,
+            token: tokenResult.token,
             viewerId,
         });
     } catch (error) {

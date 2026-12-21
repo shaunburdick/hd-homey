@@ -1,0 +1,4 @@
+name: "HD Homey CodeQL configuration"
+
+paths-ignore:
+    - "apps/android/app/build/**"
