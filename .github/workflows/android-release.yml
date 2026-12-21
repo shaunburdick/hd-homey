@@ -176,11 +176,31 @@ jobs:
                   "$SDKMANAGER" "emulator" "system-images;android-36;android-tv;x86_64" >/dev/null
                   echo no | "$AVDMANAGER" create avd -n hd_homey_tv_avd \
                     -k "system-images;android-36;android-tv;x86_64" -d tv_1080p --force
+                  echo "DIAG install: user=$(whoami) HOME=$HOME passwd_home=$(getent passwd "$(whoami)" | cut -d: -f6)"
+                  env | grep -iE '^(ANDROID|HOME=)' | sort || true
+                  echo "DIAG install: find hd_homey_tv_avd.ini:"
+                  find /home/runner "$ANDROID_SDK_ROOT" -name 'hd_homey_tv_avd.ini' 2>/dev/null || true
+                  echo "DIAG install: ls HOME/.android/avd:"
+                  ls -la "$HOME/.android/avd" 2>&1 || true
+                  echo "DIAG install: ls SDK/.android/avd:"
+                  ls -la "$ANDROID_SDK_ROOT/.android/avd" 2>&1 || true
+                  echo "DIAG install: avdmanager list avd:"
+                  "$AVDMANAGER" list avd 2>&1 || true
+                  echo "DIAG install: emulator -list-avds stdout:"
+                  "$ANDROID_SDK_ROOT/emulator/emulator" -list-avds 2>/tmp/diag-emulator-stderr.txt || true
+                  echo "DIAG install: emulator -list-avds stderr:"
+                  cat /tmp/diag-emulator-stderr.txt 2>/dev/null || true
 
             - name: Run debug-app TV Remote validation
               env:
                   ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
               run: |
+                  echo "DIAG run: user=$(whoami) HOME=$HOME passwd_home=$(getent passwd "$(whoami)" | cut -d: -f6)"
+                  env | grep -iE '^(ANDROID|HOME=)' | sort || true
+                  echo "DIAG run: bash emulator -list-avds:"
+                  "$ANDROID_SDK_ROOT/emulator/emulator" -list-avds 2>&1 || true
+                  echo "DIAG run: find hd_homey_tv_avd.ini:"
+                  find /home/runner "$ANDROID_SDK_ROOT" -name 'hd_homey_tv_avd.ini' 2>/dev/null || true
                   apps/android/scripts/run-harness.sh \
                     --mode tv --run-dir apps/android/build/android-harness/ci/debug-tv
 
@@ -237,6 +257,20 @@ jobs:
                   "$SDKMANAGER" "emulator" "system-images;android-36;android-tv;x86_64" >/dev/null
                   echo no | "$AVDMANAGER" create avd -n hd_homey_tv_avd \
                     -k "system-images;android-36;android-tv;x86_64" -d tv_1080p --force
+                  echo "DIAG install: user=$(whoami) HOME=$HOME passwd_home=$(getent passwd "$(whoami)" | cut -d: -f6)"
+                  env | grep -iE '^(ANDROID|HOME=)' | sort || true
+                  echo "DIAG install: find hd_homey_tv_avd.ini:"
+                  find /home/runner "$ANDROID_SDK_ROOT" -name 'hd_homey_tv_avd.ini' 2>/dev/null || true
+                  echo "DIAG install: ls HOME/.android/avd:"
+                  ls -la "$HOME/.android/avd" 2>&1 || true
+                  echo "DIAG install: ls SDK/.android/avd:"
+                  ls -la "$ANDROID_SDK_ROOT/.android/avd" 2>&1 || true
+                  echo "DIAG install: avdmanager list avd:"
+                  "$AVDMANAGER" list avd 2>&1 || true
+                  echo "DIAG install: emulator -list-avds stdout:"
+                  "$ANDROID_SDK_ROOT/emulator/emulator" -list-avds 2>/tmp/diag-emulator-stderr.txt || true
+                  echo "DIAG install: emulator -list-avds stderr:"
+                  cat /tmp/diag-emulator-stderr.txt 2>/dev/null || true
 
             - name: Verify candidate contains no debug fixture
               env:
@@ -256,6 +290,12 @@ jobs:
                   APK="candidate/hd-homey-android-${VERSION}.apk"
                   APKSIGNER="$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner | sort -V | tail -1)"
                   "$APKSIGNER" verify --print-certs "$APK"
+                  echo "DIAG run: user=$(whoami) HOME=$HOME passwd_home=$(getent passwd "$(whoami)" | cut -d: -f6)"
+                  env | grep -iE '^(ANDROID|HOME=)' | sort || true
+                  echo "DIAG run: bash emulator -list-avds:"
+                  "$ANDROID_SDK_ROOT/emulator/emulator" -list-avds 2>&1 || true
+                  echo "DIAG run: find hd_homey_tv_avd.ini:"
+                  find /home/runner "$ANDROID_SDK_ROOT" -name 'hd_homey_tv_avd.ini' 2>/dev/null || true
                   apps/android/scripts/run-harness.sh \
                     --mode tv --apk "$APK" \
                     --run-dir apps/android/build/android-harness/ci/signed-candidate
