@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 4/5 — Gate 2 final HOLD; awaiting user approval decision",
+  "phase": "Phase 4/5 — applying user-selected coverage split",
   "feature": "Android TV validation and preview distribution",
   "branch": "android-testing-publishing",
   "wave": 0,
@@ -16,14 +16,13 @@
     "Modern-architect-engineer produced plan.md (343 lines) and tasks.md (T001–T011, 212 lines) in one handoff, committed as 6c9377f; no implementation or supporting artifacts were created.",
     "Gate 2 pass 1 returned HOLD in specs/013-android-app-tv-preview-release/challenge-ledger.md: TV Remote input and state coverage gaps, publication could precede validation, and two cut-list candidates; findings were routed to modern-architect-engineer.",
     "Modern-architect-engineer revised plan.md (407 lines) and tasks.md (T001–T012, 276 lines) in 789a76d: on-screen keyboard and all applicable states are TV Remote-only, publication gates on validation and assistant review, and both cut-list items were removed.",
-    "Gate 2 pass 2 (final pass) returned HOLD: the two prior findings and cuts are resolved, but T007's signed-candidate TV Remote pass cannot exercise the ServerList loading/error states that only the BuildConfig.DEBUG-only fixture can produce. The pass-2 stop notice and remaining finding are in challenge-ledger.md."
+    "Gate 2 pass 2 (final pass) returned HOLD: the two prior findings and cuts are resolved, but T007's signed-candidate TV Remote pass cannot exercise the ServerList loading/error states that only the BuildConfig.DEBUG-only fixture can produce. The pass-2 stop notice and remaining finding are in challenge-ledger.md.",
+    "Product owner chose 'Split the checks' via the chat card: debug-build TV Remote pass covers all states including the two fixture-only ServerList states; signed-candidate TV Remote pass covers every production-reachable state; both required before publication."
   ],
   "in_progress": [
-    "Awaiting the product owner's decision on the ServerList debug-fixture/signed-candidate coverage split and Gate 2 approval."
+    "Modern-architect-engineer is updating plan.md and tasks.md to make the split-coverage rule consistent before user approval."
   ],
-  "blocked": [
-    "Gate 2 final HOLD: clarify which APK covers the debug-fixture-only ServerList loading/error states, and require both that TV Remote coverage and the production-reachable signed-candidate pass before publication. The two-pass cap is exhausted; user approval closes the gate."
-  ],
+  "blocked": [],
   "decisions": [
     "Spec contract change: public installable preview distribution is a new consumer-facing capability and belongs in the existing Android app spec; update in place rather than create a new feature spec.",
     "TV Remote testing covers all user-facing flows: pairing/connection, server list, channel browsing and controls, account/sign-out, and playback, including relevant loading, empty, error, and offline states.",
@@ -32,6 +31,7 @@
     "Distribution decision: GitHub prerelease APK, not a temporary Actions artifact.",
     "Hop count: 4 specialist artifact handoffs completed (spec draft to planner, Gate 1 spec-challenger, plan/tasks to modern-architect-engineer, Gate 2 spec-challenger); revisions and re-reads add none. Any further specialist dispatch requires a user checkpoint under the four-hop limit.",
     "Gate 2 two-pass cap exhausted; open finding and stop notice go to the user as the approval request, and the user's approval closes the gate.",
+    "ServerList debug-fixture coverage decision: split the checks — T004 debug-app TV Remote pass covers the two fixture-only states; T007 signed-candidate TV Remote pass covers all production-reachable flows/states; both results plus T008 screenshot review are prerequisites before publication.",
     "Screenshot reviewer is the assistant, per the user's explicit request."
   ],
   "evidence": [
@@ -51,7 +51,7 @@
     "plan/tasks commit: 6c9377f",
     "plan/tasks revision commit: 789a76d"
   ],
-  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. User approved the spec amendment via chat card after Gate 1. Plan/tasks draft committed in 6c9377f; Gate 2 pass 1 HOLD. Revision committed in 789a76d; Gate 2 pass 2 HOLD on the remaining ServerList debug-fixture/signed-candidate contradiction. No implementation, harness, screenshot, or release verification has run for these tasks.",
+  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. User approved the spec amendment via chat card after Gate 1. Plan/tasks draft committed in 6c9377f; Gate 2 pass 1 HOLD. Revision committed in 789a76d; Gate 2 pass 2 HOLD on the remaining ServerList debug-fixture/signed-candidate contradiction. Product owner selected split coverage; architect revision pending. No implementation, harness, screenshot, or release verification has run for these tasks.",
   "budget": "unknown",
-  "next_action": "Present the Gate 2 open finding and stop notice to the user and ask whether to approve a split-coverage clarification (debug-app TV Remote pass covers fixture-only ServerList states; signed-candidate TV Remote pass covers production-reachable states; both required before publication) or choose another direction; do not dispatch another review pass."
+  "next_action": "When the architect returns the split-coverage revision, present plan.md and tasks.md to the user for final plan approval and an explicit user checkpoint before any implementation dispatch (the four-hop cap has been reached)."
 }
