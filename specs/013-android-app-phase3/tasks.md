@@ -3,7 +3,7 @@
 **Feature**: `013-android-app` Phase 3  
 **Spec**: [`.specify/features/013-android-app.md`](../../.specify/features/013-android-app.md) v1.6  
 **Plan**: [`plan.md`](plan.md) | **Data model**: [`data-model.md`](data-model.md)  
-**Status**: Approved for implementation; T001 and T003 are complete. Task checkboxes are the live record.
+**Status**: All tasks complete; Gate 3 and PR pending. Task checkboxes are the live record.
 
 Every task below names the requirement/acceptance criterion it serves and the check that proves it.
 `[P]` marks tasks that are independent of other ready tasks, but all tasks in a dependency wave
@@ -182,7 +182,7 @@ should be verified before moving on.
   exit non-zero. `apps/android/scripts/run-harness.sh --skip-build` still works for a rerun.  
   **Dependencies**: T008
 
-- [ ] **T010 — Full verification and scope guard** (AC-001, AC-002, AC-003, AC-004; FR-009, FR-026, FR-027, FR-047)  
+- [x] **T010 — Full verification and scope guard** (AC-001, AC-002, AC-003, AC-004; FR-009, FR-026, FR-027, FR-047)  
   **Description**: Run all checks after T001–T009; verify no out-of-scope feature (logos, EPG, PiP,
   token refresh, pre-buffering, offline write queue/sync, cross-tuner search/grouping, DVR,
   analytics, release work) was added; confirm generated/run artifacts are not tracked and no

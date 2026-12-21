@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 6 \u2014 Wave 8 in progress (T010 verification)",
+  "phase": "Phase 6 \u2014 implementation complete; Gate 3 pending",
   "feature": "Android deferred features",
   "branch": "android-phase-3",
   "wave": 8,
@@ -14,10 +14,11 @@
     "Wave 4 completed: T005 committed as 7a7bdb1; focused ChannelListViewModelTest passed 24/24 and the combined full Android unit suite passed.",
     "Wave 5 completed: T007 committed as a3665b1; focused ChannelListScreenTest 10/10; combined full Android unit suite passed.",
     "Wave 6 completed: T008 committed as 02b2798; run-harness.sh passed all 15 steps (existing plus hide/reveal/unhide, search, account) and a --skip-build rerun passed; README updated.",
-    "Wave 7 completed: T009 committed as 1bc11d3; full harness run and --skip-build rerun passed 17/17 steps including offline cache reload and final sign-out; artifacts inspected."
+    "Wave 7 completed: T009 committed as 1bc11d3; full harness run and --skip-build rerun passed 17/17 steps including offline cache reload and final sign-out; artifacts inspected.",
+    "Wave 8 completed: T010 full verification passed \u2014 web npm test 48 files/650 tests, Android testDebugUnitTest/assembleDebug/lintDebug 304 unit tests 0 failures, run-harness.sh 17/17 PASS, scope guard clean, git status clean."
   ],
   "in_progress": [
-    "Wave 8: T010 runs full verification and scope guard; dispatch is the next action."
+    "Gate 3 final branch review; then harness state --end and open the PR."
   ],
   "blocked": [],
   "decisions": [
@@ -63,9 +64,11 @@
     "Wave 6 commit: 02b2798",
     "Wave 6 verification: run-harness.sh 15/15 PASS (runs/20261221-002643); --skip-build rerun PASS (runs/20261221-002624); Android unit suite passed",
     "Wave 7 commit: 1bc11d3",
-    "Wave 7 verification: run-harness.sh 17/17 PASS (runs/t009-first, t009-skip-build, t009-verify)"
+    "Wave 7 verification: run-harness.sh 17/17 PASS (runs/t009-first, t009-skip-build, t009-verify)",
+    "T010 verification: apps/web npm test (48 files/650 tests); Android testDebugUnitTest+assembleDebug+lintDebug (304 tests, 0 failures); run-harness.sh 17/17 PASS at runs/20261221-010300; scope guard clean",
+    "Local review screenshots (untracked, not committed): apps/android/build/android-harness/pr-screens/ with INDEX.md (17 screens)"
   ],
-  "verification": "Wave 7 T009 full harness run and --skip-build rerun passed 17/17 steps; offline notice, cached rows, disabled controls unchanged after taps, and post-sign-out pending server list captured in artifacts. No separate review dispatched; Gate 3 covers the full branch diff.",
+  "verification": "T010 passed: web npm test exited 0 (48 files/650 tests); Android testDebugUnitTest + assembleDebug + lintDebug exited 0 (304 unit tests, 0 failures); run-harness.sh Result PASS 17/17 steps; scope guard found no out-of-scope work or leaked private config; git status clean.",
   "budget": "unknown",
-  "next_action": "Dispatch T010 full verification and scope guard; then collect untracked screen screenshots from a full harness run, run Gate 3, and open the PR."
+  "next_action": "Dispatch Gate 3 final branch review (code-quality-reviewer covering all acceptance criteria; security-auditor on the full diff). Address findings, run harness verify + harness state --end, then open the PR with the untracked screenshots folder ready for local review."
 }
