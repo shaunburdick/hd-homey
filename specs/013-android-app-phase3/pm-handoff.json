@@ -1,8 +1,8 @@
 {
-  "phase": "Phase 6 \u2014 Wave 5 in progress",
+  "phase": "Phase 6 \u2014 Wave 6 in progress",
   "feature": "Android deferred features",
   "branch": "android-phase-3",
-  "wave": 5,
+  "wave": 6,
   "completed": [
     "User approved the revised Phase 3 spec amendment in chat on 2026-12-20.",
     "Gate 1 passed on the second and final review pass. The reviewer confirmed the four approved capabilities and the SPEC-012 API amendment are represented; channel logos are excluded per the user's decision.",
@@ -11,10 +11,11 @@
     "Hop count: six planning artifact handoffs (spec draft, Gate 1 review, spec revision, Gate 1 final review, plan/task handoff, Gate 2 review). User checkpoints approved the spec and plan.",
     "Wave 1 completed: T001 committed as 43f45bd, with its review-comment fix in b48e712; T003 committed as efb7024. Web/API and Android cache changes verified and reviewed.",
     "Wave 2 completed: T002 committed as b7ead39. Full Android unit-test acceptance command passed; security and quality reviews completed with no blockers.",
-    "Wave 4 completed: T005 committed as 7a7bdb1; focused ChannelListViewModelTest passed 24/24 and the combined full Android unit suite passed."
+    "Wave 4 completed: T005 committed as 7a7bdb1; focused ChannelListViewModelTest passed 24/24 and the combined full Android unit suite passed.",
+    "Wave 5 completed: T007 committed as a3665b1; focused ChannelListScreenTest 10/10; combined full Android unit suite passed."
   ],
   "in_progress": [
-    "Wave 5: T007 updates the channel list UI for search, hidden controls, offline mode, and account entry; dispatch is the next action."
+    "Wave 6: T008 extends android-harness.ts and README for hide/unhide, search, and account display; dispatch is the next action."
   ],
   "blocked": [],
   "decisions": [
@@ -54,9 +55,11 @@
     "Wave 3 verification: clean Android unit-test run passed 289 tests with 0 failures; focused repository/use-case/account suites passed",
     "Wave 3 reviews: security and quality rechecks passed; debug review classified the earlier failure as a transient sign-out coroutine leak fixed in af768dc",
     "Wave 4 commit: 7a7bdb1",
-    "Wave 4 verification: ChannelListViewModelTest 24/24; combined Android unit suite passed"
+    "Wave 4 verification: ChannelListViewModelTest 24/24; combined Android unit suite passed",
+    "Wave 5 commit: a3665b1",
+    "Wave 5 verification: ChannelListScreenTest 10/10; combined Android unit suite passed"
   ],
-  "verification": "Wave 4 T005 focused ChannelListViewModelTest 24/24 passed; combined full Android unit suite passed after merge with T004/T006. No review dispatched for this contained green wave; Gate 3 covers the full branch diff.",
+  "verification": "Wave 5 T007 focused ChannelListScreenTest 10/10 passed; combined full Android unit suite passed. No review dispatched for this contained green wave; Gate 3 covers the full branch diff.",
   "budget": "unknown",
-  "next_action": "Dispatch T007 (channel list UI). After T007, continue T008 (hidden/search/account harness), T009 (offline/sign-out harness), T010 full verification, the full local harness with untracked screenshots, Gate 3, and the PR."
+  "next_action": "Dispatch T008 (hidden/search/account harness), then T009, T010, full local harness with untracked screenshots, Gate 3, and the PR."
 }

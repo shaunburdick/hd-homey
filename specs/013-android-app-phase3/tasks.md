@@ -125,7 +125,7 @@ should be verified before moving on.
   **Dependencies**: T002, T003
 
 
-- [ ] **T007 — Update channel list UI for search, hidden controls, offline mode, and account entry** (FR-026, FR-027, FR-047, FR-009; AC-001, AC-002, AC-003, AC-004)  
+- [x] **T007 — Update channel list UI for search, hidden controls, offline mode, and account entry** (FR-026, FR-027, FR-047, FR-009; AC-001, AC-002, AC-003, AC-004)  
   **Files**: `ui/components/ChannelCard.kt`, `ui/channels/ChannelListScreen.kt`,
   `test/.../ChannelListScreenTest.kt`  
   **Description**: Add a search `OutlinedTextField` under the top app bar bound to the ViewModel
