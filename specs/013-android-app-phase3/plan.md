@@ -5,7 +5,7 @@
 **Date**: 2026-12-20  
 **Spec**: [`.specify/features/013-android-app.md`](../../.specify/features/013-android-app.md) v1.6  
 **Related spec**: [`.specify/features/012-channel-favorites.md`](../../.specify/features/012-channel-favorites.md) v1.2 (FR-015 channel-preferences API)  
-**Status**: Implementation complete (T001–T010). Pending Gate 3 review and PR merge; execution history is in `orchestration.md`.
+**Status**: Merged in PR #51 as commit `24e63f9`; implementation complete (T001–T010). Execution history is in `orchestration.md`.
 
 ## Summary
 

@@ -1,10 +1,10 @@
 # Orchestration Log: Android Phase 3 Deferred Features
 
 ## Status
-- **Current Wave**: Complete — PR open
+- **Current Wave**: Complete — PR #51 merged as commit 24e63f9
 - **Branch**: android-phase-3
 - **Last Updated**: 2026-12-21
-- **PR**: https://github.com/shaunburdick/hd-homey/pull/51
+- **PR**: https://github.com/shaunburdick/hd-homey/pull/51 (merged as `24e63f9`)
 
 ## Plan Summary
 Implement the approved Android account/sign-out, hidden-channel, current-tuner search, and scoped offline-cache capabilities, including the SPEC-012 preferences API extension. Follow the approved `plan.md` and `tasks.md`; make no changes outside their task scopes and do not push or merge.
@@ -96,4 +96,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-PR #51 is open against main; merging is the user's decision. Local review screenshots are untracked at apps/android/build/android-harness/pr-screens/.
+PR #51 merged as commit `24e63f9`. Local review screenshots remain untracked at apps/android/build/android-harness/pr-screens/.

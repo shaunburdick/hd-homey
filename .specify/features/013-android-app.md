@@ -2,14 +2,19 @@
 
 **Feature ID**: `013-android-app`  
 **Created**: 2025-12-07  
-**Status**: Implemented (Phase 2) | Phase 3 implemented (PR pending) | 2026-12-21  
+**Status**: Implemented (Phase 2) | Phase 3 merged (PR #51, 24e63f9) | TV preview amendment draft | 2026-12-21
+
 **Owner**: HD Homey Core Team  
-**Version**: 1.6  
+
+**Version**: 1.7
+
 **Dependencies**: Phase 0 (Repository Reorganization) - ✅ COMPLETE
 
 ## Overview
 
 The HD Homey Android app brings live TV streaming to Android TV devices, phones, and tablets through a universal native application. The app is built with a fully native MVVM architecture: Phase 1 delivered native fragments for server management and device pairing, and Phase 2 adds native channel browsing (RecyclerView), ViewModels for state management, and AndroidX Media3 ExoPlayer for video playback. The app supports multiple authentication methods (QR code, device code, username/password), automatic server discovery, and graceful fallback from MPEG-2 to HLS transcoding based on device capabilities.
+
+**Done when**: TV-mode harness validation uses remote input before touch-based validation, screenshots of every app screen are reviewed, and testers can install the first preview from a versioned GitHub prerelease APK.
 
 **NOTE**: Phase 0 (Repository Reorganization) is ✅ COMPLETE. The monorepo structure (`apps/web/`, `apps/android/`, `apps/docs/`) is live on `main`.
 
@@ -296,12 +301,23 @@ Phase 0 reorganized the repository into a monorepo (`apps/web/`, `apps/android/`
 #### Phase 3 Deferred Capabilities
 - **FR-047**: When the server is unreachable, App MUST show the last successfully loaded channel list for the tuner with a clear offline notice; while offline, favorites and hide MUST be read-only. The cached channel list and preference snapshot MUST be scoped per server and per signed-in user; Sign out MUST clear them, and switching servers MUST show only the selected server's cache
 
+#### TV Validation, Visual Review, and Preview Distribution
+- **FR-048**: The local Android testing harness MUST support viewing the app in Android TV mode and validating its supported interactions with remote input before touch-based validation.
+- **FR-049**: Screenshots MUST be captured and reviewed for visual correctness for every Android app screen.
+- **FR-050**: The first tester distribution MUST be an installable Android APK published as a versioned GitHub prerelease.
+
 ### Acceptance Criteria (Phase 3)
 
 - **AC-001 (FR-009 — account and sign out)**: From the channel list toolbar, opening the account screen displays the current server and the signed-in user; tapping Sign out clears the active server's stored authentication (JWT, username, and role) and returns the app to setup/sign-in.
 - **AC-002 (FR-026 — hide and unhide)**: Hiding a channel removes it from the visible channel list; revealing hidden channels shows it; unhiding returns it to the visible list; hidden state persists per user across app restarts and matches the hidden state stored by the web app through the channel-preferences API.
 - **AC-003 (FR-027 — channel search)**: Typing a channel number or name filters the list to matching channels from the tuner currently shown only; a matching channel on another tuner does not appear; clearing the query restores the current tuner's list.
 - **AC-004 (FR-047 — offline channel cache)**: After a successful load for a tuner, making the server unreachable and reloading shows the last loaded channels for that tuner with an offline notice; favorite and hide/unhide controls are read-only and no preference write is sent. An offline reload after Sign out, or after switching to another server with no cache, shows neither the previous server's list nor the previous user's favorite/hidden marks; Sign out clears the cached channel list and preference snapshot.
+
+### Acceptance Criteria (TV Preview Release)
+
+- **AC-005 (FR-048 — TV remote validation)**: A local harness run displays the app in Android TV mode and validates supported app interactions with remote input before touch-based validation.
+- **AC-006 (FR-049 — screenshot review)**: Screenshots of every Android app screen are available and have been reviewed for visual correctness.
+- **AC-007 (FR-050 — first tester distribution)**: Testers can download and install the app from a versioned GitHub prerelease APK before Google Play Store publication work begins.
 
 ### Non-Functional Requirements
 
@@ -571,6 +587,9 @@ player.addListener(object : Player.Listener {
 - [ ] HLS fallback works on devices without MPEG-2
 - [ ] Remote access works over HTTPS
 - [ ] App recovers gracefully from network interruptions
+- [ ] Local harness presents the app in Android TV mode and validates remote input before touch-based validation
+- [ ] Screenshots of every Android app screen are reviewed for visual correctness
+- [ ] Testers can install the first preview from a versioned GitHub prerelease APK
 
 ### Performance Validation
 - [ ] App launches in < 2 seconds (cold start)
@@ -603,7 +622,7 @@ player.addListener(object : Player.Listener {
 - **SPEC-004**: UI/UX Guidelines (app should follow accessibility principles)
 - Future: Fire TV app (similar architecture, different platform)
 
-## Out of Scope
+## Not doing
 
 Explicitly list what this feature does NOT include:
 
@@ -620,6 +639,7 @@ Explicitly list what this feature does NOT include:
 - ❌ **Parental controls** - No content filtering
 - ❌ **Offline video playback** - Live streaming only; only the channel list is cached for offline browsing
 - ❌ **Channel up/down remote buttons** - Special TV remote button mapping
+- ❌ **Google Play Store preparation or publishing for the initial tester preview** - The first tester distribution is the versioned GitHub prerelease APK
 
 ### Out of Scope Entirely
 - ❌ **Fire TV app** - Different platform (requires separate project)
@@ -853,7 +873,7 @@ fun detectDeviceType(context: Context): DeviceType {
 - **Status**: All tests passing, Docker working, CI/CD updated
 
 ### Phase 1: Alpha Testing (v0.1-alpha)
-- **Distribution**: GitHub Releases (APK download)
+- **Distribution**: Versioned GitHub prerelease (APK download)
 - **Target Audience**: Early adopters, developers, testers
 - **Goal**: Validate core functionality, gather initial feedback
 - **Timeline**: 2-4 weeks of development, 2 weeks of testing
