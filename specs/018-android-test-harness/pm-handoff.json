@@ -1,5 +1,5 @@
 {
-  "phase": "CI scope remediation",
+  "phase": "Gate 3b: Re-review",
   "feature": "Agent-runnable Android app testing",
   "branch": "android-app-phase-2",
   "wave": 0,
@@ -17,19 +17,21 @@
     "User authorized remediation of the two quality findings and synchronization of latest main into the feature branch.",
     "Engineer completed fixes and merged origin/main in commits dbd49bf and 8819bcf; the CHANGELOG conflict was resolved and requested checks passed.",
     "Gate 3b reviewer returned HOLD: .github/workflows/test.yml changes the CI workflow despite Feature 018 Not doing; specifically removes SKIP_INSTRUMENTATION and adds an Android instrumentation job.",
-    "User chose to remove the CI workflow change from PR #39 because they do not want CI to run for up to 25 minutes."
+    "User chose to remove the CI workflow change from PR #39 because they do not want CI to run for up to 25 minutes.",
+    "Engineer restored .github/workflows/test.yml to origin/main in commit 210256d; the workflow has no remaining branch diff."
   ],
   "in_progress": [
-    "Engineer to restore .github/workflows/test.yml to origin/main, removing only the branch's CI workflow changes; verify the file has no diff from origin/main, commit, and report."
+    "Required Gate 3b quality re-review after removing the CI workflow changes."
   ],
   "blocked": [
-    "Do not push or merge until the workflow change is removed, Gate 3b re-review passes, and publication is authorized."
+    "Do not push or merge until Gate 3b re-review passes and publication is authorized."
   ],
   "decisions": [
     "User's goal: agent-runnable harness that launches the real Android app on the emulator, drives its screens, and captures screenshots/UI state/logs so the agent can verify it works.",
     "Run command: apps/android/scripts/run-harness.sh from repo root; optional --real-tuner with untracked apps/android/local.properties harness.tuner.address.",
     "Mock backend as a spec goal and repeat-run Gradle comparison were removed per user correction.",
     "Gate 3b found .github/workflows/test.yml changed CI against Feature 018's Not doing item; user selected removal from PR #39 to avoid CI runs up to 25 minutes.",
+    "Engineer commit 210256d restores the workflow to origin/main; no workflow changes remain in the branch diff.",
     "Security review: no material exploitable findings; traced harness config/logging, device auth, and preference authorization.",
     "Code-quality review: ADB selects the first online device without verifying emulator identity before clearing app data/installing; CurrentServerProvider.switchToServer performs blocking DataStore operations from a UI callback.",
     "Code-quality KDoc-volume count was not verified; do not treat the reported count as confirmed.",
@@ -60,9 +62,10 @@
     "Engineer verification: npm test (48 files, 645 tests), npm run lint, Android unit/lint/build, instrumentation (1 test), and fake harness (8 steps) passed",
     "Engineer report: working tree clean; no push or PR merge; Android emulator stopped",
     "Gate 3b code-quality-reviewer report: blocked on CI workflow scope conflict at .github/workflows/test.yml:178; reviewed saved AC evidence and reported key checks passed.",
-    "User decision: remove the CI workflow change from PR #39; user does not want CI to run for up to 25 minutes."
+    "User decision: remove the CI workflow change from PR #39; user does not want CI to run for up to 25 minutes.",
+    "Engineer report: commit 210256d changes only .github/workflows/test.yml; `git diff --quiet origin/main...HEAD -- .github/workflows/test.yml` exit 0; working tree clean."
   ],
-  "verification": "Original security review found no material vulnerabilities. Remediation checks reported passing: npm test (48 files/645 tests), npm run lint, Android unit/lint/build, instrumentation (1 test), and fake harness (8 steps). Gate 3b HOLD on CI scope; user chose removal. Follow-up diff verification and review pending.",
+  "verification": "Original security review found no material vulnerabilities. Remediation checks reported passing: npm test (48 files/645 tests), npm run lint, Android unit/lint/build, instrumentation (1 test), and fake harness (8 steps). CI workflow diff removal verified; Gate 3b re-review pending.",
   "budget": "unknown",
-  "next_action": "Dispatch engineer to remove only .github/workflows/test.yml changes from the PR, restoring origin/main content; then rerun Gate 3b quality review."
+  "next_action": "Dispatch code-quality-reviewer on the branch diff, with the feature acceptance criteria and verification evidence; if it passes, run harness state --end and ask the user before pushing the updated PR branch."
 }
