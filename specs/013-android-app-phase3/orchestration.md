@@ -1,7 +1,7 @@
 # Orchestration Log: Android Phase 3 Deferred Features
 
 ## Status
-- **Current Wave**: 0 — awaiting user confirmation for Wave 1
+- **Current Wave**: 1 — confirmed; dispatch pending
 - **Branch**: android-phase-3
 - **Last Updated**: 2026-12-20
 
@@ -10,9 +10,9 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 
 ## Task Wave Progress
 
-### Wave 1 — Preferences API and offline cache storage — ⏳ Pending user confirmation
-- T001 — Extend channel-preferences POST route for hidden-state updates — ⏳ pending
-- T003 — Add scoped offline channel cache storage — ⏳ pending
+### Wave 1 — Preferences API and offline cache storage — 🔄 In Progress
+- T001 — Extend channel-preferences POST route for hidden-state updates — 🔄 in progress
+- T003 — Add scoped offline channel cache storage — 🔄 in progress
 
 ### Wave 2 — Android hidden-state request and repository write — ⏳ Pending
 - T002 — Add Android hidden-state request and repository write
@@ -38,12 +38,12 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 
 ## Decisions & Rationale
 - 2026-12-20: User approved the four-feature plan and tasks. Logos remain excluded.
-- 2026-12-20: Wave 1 proposes T001 and T003 in parallel because they have no dependency on each other and touch separate web/API and Android-storage files.
+- 2026-12-20: User confirmed Wave 1. T001 and T003 run in parallel because they have no dependency on each other and touch separate web/API and Android-storage files.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint is required before each subsequent wave; no task starts before confirmation for its wave.
 
 ## Blockers & Escalations
-- 2026-12-20: Wave 1 is waiting for user confirmation.
+- None.
 
 ## New Tasks Discovered
 - None.
@@ -66,4 +66,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-Ask the user to confirm Wave 1 (T001 and T003). After confirmation, dispatch one engineer per task with disjoint file scopes, then run focused checks and integrate before the wave checkpoint.
+Dispatch one engineer per task in Wave 1 with disjoint file scopes; after both commit, inspect reports, integrate, and run the wave verification before the user checkpoint.
