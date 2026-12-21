@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 2 — Gate 1 review",
+  "phase": "Phase 2 — Gate 1 HOLD; awaiting product clarification",
   "feature": "Android TV validation and preview distribution",
   "branch": "android-testing-publishing",
   "wave": 0,
@@ -8,20 +8,22 @@
     "Reviewed current Android manifest, harness documentation, release configuration, and Phase 3 handoff. The manifest declares optional Leanback and touchscreen features plus a LEANBACK_LAUNCHER entry; the current harness runs an emulator and does not document remote-driven acceptance coverage.",
     "The Phase 3 handoff reports 17 screenshots, but the untracked screenshot directory is not present in this checkout, so visual review remains outstanding.",
     "User selected a versioned GitHub prerelease APK as the first tester distribution channel.",
-    "Spec-driven-planner drafted FR-048–FR-050 and AC-005–AC-007, updated the Phase 3 status to merged at 24e63f9, and committed as 170ca84."
+    "Spec-driven-planner drafted FR-048–FR-050 and AC-005–AC-007, updated the Phase 3 status to merged at 24e63f9, and committed as 170ca84.",
+    "Gate 1 first pass returned HOLD in specs/013-android-app-tv-preview-release/challenge-ledger.md; findings and cut list were routed to the planner."
   ],
   "in_progress": [
-    "Gate 1 review of the Android app spec amendment before user approval and planning."
+    "Awaiting product-owner clarification before the planner revises the same spec artifact."
   ],
   "blocked": [
-    "Planner flagged unresolved scope: what interactions and app states count as “everything” for remote-first validation, and whether “first” means before all touch validation or before touch within each flow.",
-    "Planner flagged unresolved screenshot scope: what counts as every app screen, and who reviews the screenshots."
+    "Gate 1 HOLD: clarify which flows, states, and interactions remote validation covers and whether remote input is tested before all touch validation or before touch within each flow.",
+    "Gate 1 HOLD: clarify screenshot coverage (normal screen only or key UI states too) and whether review is for this preview only or recurring."
   ],
   "decisions": [
     "Spec contract change: public installable preview distribution is a new consumer-facing capability and belongs in the existing Android app spec; update in place rather than create a new feature spec.",
     "Open plan decisions: TV-mode harness and remote-input validation approach, screenshot-review coverage, release signing/versioning and GitHub prerelease automation.",
     "Distribution decision: GitHub prerelease APK, not a temporary Actions artifact.",
-    "Hop count: 1 specialist artifact handoff in this delivery (spec-driven-planner)."
+    "Hop count: 3 specialist artifact handoffs in this delivery (spec-driven-planner, Gate 1 spec-challenger, findings routed to spec-driven-planner).",
+    "Screenshot reviewer is the assistant, per the user's explicit request."
   ],
   "evidence": [
     ".specify/features/013-android-app.md",
@@ -33,9 +35,10 @@
     "apps/android/app/src/main/AndroidManifest.xml",
     "apps/android/app/build.gradle.kts",
     ".github/workflows/test.yml",
-    ".github/workflows/release.yml"
+    ".github/workflows/release.yml",
+    "specs/013-android-app-tv-preview-release/challenge-ledger.md"
   ],
   "verification": "Spec amendment draft checks passed: git diff --check; updated Phase 3 handoff JSON parsed with python3 -m json.tool. Implementation and full screenshot review have not been run in this delivery.",
   "budget": "unknown",
-  "next_action": "Dispatch spec-challenger to review the amended existing Android app spec and changelog against the user's verbatim outcome, then route Gate 1 findings and cut list to the planner."
+  "next_action": "After the user's product choices arrive, send them to the planner to revise AC-005/AC-006 and address the Gate 1 cut list; then run Gate 1's second and final pass."
 }
