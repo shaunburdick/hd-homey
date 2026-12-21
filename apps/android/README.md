@@ -381,8 +381,9 @@ By default it will:
 1. Use an already-connected adb device, or boot the `test_avd` AVD headless (requires `adb`/`emulator` from `ANDROID_HOME`, `ANDROID_SDK_ROOT`, or `/opt/android-sdk`).
 2. Build and install the debug APK (`./gradlew :app:installDebug`).
 3. Start a temporary HD Homey server on a random loopback port with a fresh SQLite database, a seeded admin user, and a fake tuner serving a tiny video fixture (no real tuner needed).
-4. Launch the real app, add the server, complete the device-code pairing screen, view channels, toggle a favorite, and open/play a channel.
-5. Save a screenshot, UI hierarchy dump, and app logcat at every step and print `Result: PASS` or `Result: FAIL` (exit code 1 on failure).
+4. Launch the real app, add the server, complete the device-code pairing screen, view channels, toggle a favorite, open/play a channel, and return to the channel list.
+5. Hide a channel and verify the server reports it hidden, open "Show hidden" to reveal it, unhide it and verify it returns to the visible list, search the tuner's channels by number and by name and clear the search after each, then open the account screen to verify the current server and signed-in user and navigate back without signing out.
+6. Save a screenshot, UI hierarchy dump, and app logcat at every step—including the hidden-channel section, search results, account screen, and restored channel list—and print `Result: PASS` or `Result: FAIL` (exit code 1 on failure).
 
 The app reaches the local server through the emulator host alias `http://10.0.2.2:<port>`. Each run writes artifacts under `apps/android/build/android-harness/runs/<timestamp>/` (or `--run-dir <path>`) with per-step directories and top-level `report.txt` / `summary.json`. Run artifacts are ignored by git, and an emulator started by the harness is stopped at the end unless `--keep-emulator` is passed.
 
