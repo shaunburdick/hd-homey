@@ -1,8 +1,8 @@
 {
-  "phase": "Phase 5 — plan/tasks revised; awaiting user approval checkpoint",
+  "phase": "Phase 6 — implementation (single engineer)",
   "feature": "Android TV validation and preview distribution",
   "branch": "android-testing-publishing",
-  "wave": 0,
+  "wave": 1,
   "completed": [
     "PR #51 merged as commit 24e63f9.",
     "Reviewed current Android manifest, harness documentation, release configuration, and Phase 3 handoff. The manifest declares optional Leanback and touchscreen features plus a LEANBACK_LAUNCHER entry; the current harness runs an emulator and does not document TV Remote-driven acceptance coverage.",
@@ -18,10 +18,11 @@
     "Modern-architect-engineer revised plan.md (407 lines) and tasks.md (T001–T012, 276 lines) in 789a76d: on-screen keyboard and all applicable states are TV Remote-only, publication gates on validation and assistant review, and both cut-list items were removed.",
     "Gate 2 pass 2 (final pass) returned HOLD: the two prior findings and cuts are resolved, but T007's signed-candidate TV Remote pass cannot exercise the ServerList loading/error states that only the BuildConfig.DEBUG-only fixture can produce. The pass-2 stop notice and remaining finding are in challenge-ledger.md.",
     "Product owner chose 'Split the checks' via the chat card: debug-build TV Remote pass covers all states including the two fixture-only ServerList states; signed-candidate TV Remote pass covers every production-reachable state; both required before publication.",
-    "Modern-architect-engineer updated plan.md and tasks.md in d902dc0 to make the split explicit: T004/debug-app-tv-validation covers every state including fixture-only ServerList loading/error; T007/tv-candidate-validation covers production-reachable flows/states only; T009 publication requires both passes plus T008 assistant review; cut-list results and TV Remote terminology preserved."
+    "Modern-architect-engineer updated plan.md and tasks.md in d902dc0 to make the split explicit: T004/debug-app-tv-validation covers every state including fixture-only ServerList loading/error; T007/tv-candidate-validation covers production-reachable flows/states only; T009 publication requires both passes plus T008 assistant review; cut-list results and TV Remote terminology preserved.",
+    "Product owner approved plan.md and tasks.md at the four-handoff checkpoint and chose 'Approve and start' via the chat card. Implementation approach: one modern-architect-engineer for the 12 tasks, then the required final PR review and PR opening."
   ],
   "in_progress": [
-    "Presenting plan.md and tasks.md to the user for plan approval at the four-handoff checkpoint; no implementation dispatch yet."
+    "Modern-architect-engineer is implementing T001–T012 on the feature branch from the approved plan/tasks."
   ],
   "blocked": [],
   "decisions": [
@@ -30,10 +31,10 @@
     "Remote-first means a TV Remote-only pass through the chosen scope before any touch-driven validation.",
     "Screenshot review covers every screen plus applicable loading, empty, error, and offline states, and repeats on every material UI update.",
     "Distribution decision: GitHub prerelease APK, not a temporary Actions artifact.",
-    "Hop count: 4 specialist artifact handoffs completed (spec draft to planner, Gate 1 spec-challenger, plan/tasks to modern-architect-engineer, Gate 2 spec-challenger); revisions and re-reads add none. Any further specialist dispatch requires a user checkpoint under the four-hop limit.",
+    "Hop count: 4 specialist artifact handoffs completed before implementation (spec draft to planner, Gate 1 spec-challenger, plan/tasks to modern-architect-engineer, Gate 2 spec-challenger); revisions and re-reads add none. User checkpoint was taken at plan approval; implementation proceeds with one engineer.",
     "Gate 2 two-pass cap exhausted; open finding and stop notice go to the user as the approval request, and the user's approval closes the gate.",
     "ServerList debug-fixture coverage decision: split the checks — T004 debug-app TV Remote pass covers the two fixture-only states; T007 signed-candidate TV Remote pass covers all production-reachable flows/states; both results plus T008 screenshot review are prerequisites before publication.",
-    "Screenshot reviewer is the assistant, per the user's explicit request."
+    "Screenshot reviewer is the assistant, per the user's explicit request; T008 review happens before publication and is reported to the PM."
   ],
   "evidence": [
     ".specify/features/013-android-app.md",
@@ -52,7 +53,7 @@
     "plan/tasks commit: 6c9377f",
     "plan/tasks revisions: 789a76d, d902dc0"
   ],
-  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. User approved the spec amendment via chat card after Gate 1. Plan/tasks draft committed in 6c9377f; Gate 2 pass 1 HOLD; revision 789a76d; Gate 2 pass 2 HOLD on the remaining ServerList debug-fixture/signed-candidate contradiction; product owner chose split coverage; final revision d902dc0 makes the split explicit in plan.md and tasks.md. No implementation, harness, screenshot, or release verification has run for these tasks.",
+  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. User approved the spec amendment via chat card after Gate 1. Plan/tasks draft committed in 6c9377f; Gate 2 pass 1 HOLD; revision 789a76d; Gate 2 pass 2 HOLD on the remaining ServerList debug-fixture/signed-candidate contradiction; product owner chose split coverage; final revision d902dc0 makes the split explicit in plan.md and tasks.md; product owner approved the plan/tasks. No implementation, harness, screenshot, or release verification has run yet for these tasks.",
   "budget": "unknown",
-  "next_action": "Get product-owner approval of plan.md and tasks.md at the four-handoff user checkpoint, and confirm the implementation approach (one engineer for the 12 tasks, with required final PR review). On approval, dispatch Phase 6 implementation from that checkpoint."
+  "next_action": "Receive the implementation report: check tasks.md status, commits, tests/harness/release evidence, and blockers. Then run Gate 3a conformance review (diff, AC-005–AC-007, verify result) before opening a PR; Gate 3b if triggered. Do not push or merge to main."
 }
