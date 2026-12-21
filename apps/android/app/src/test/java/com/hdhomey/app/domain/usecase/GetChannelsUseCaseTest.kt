@@ -162,6 +162,29 @@ class GetChannelsUseCaseTest {
         }
     }
 
+    @Test
+    fun `loadChannels sorts non-favorites by numeric channel number`() = runTest {
+        val tunerId = 2
+        val channels = listOf(
+            buildChannel(id = 1, tunerId = tunerId, number = "11.1"),
+            buildChannel(id = 2, tunerId = tunerId, number = "2.1"),
+            buildChannel(id = 3, tunerId = tunerId, number = "4.1")
+        )
+
+        coEvery { channelRepository.getTuners(testServer) } returns listOf(tunerId to "Living Room")
+        coEvery { channelRepository.getChannels(testServer, tunerId) } returns channels
+        coEvery {
+            preferencesRepository.getPreferencesResult(testServer, tunerId)
+        } returns PreferencesResult.Success(ChannelPreferences.EMPTY)
+        coEvery {
+            channelCacheRepository.saveSnapshot(testServer, tunerId, "Living Room", any(), any())
+        } returns Unit
+
+        val result = useCase.loadChannels(testServer, tunerId) as ChannelsResult.Success
+
+        assertEquals(listOf("2.1", "4.1", "11.1"), result.channels.map { it.channel.number })
+    }
+
     // ========== Offline fallback ==========
 
     @Test

@@ -3,11 +3,8 @@ package com.hdhomey.app.data.repository
 import com.hdhomey.app.api.HdHomeyApiServiceProvider
 import com.hdhomey.app.data.exception.ServerUnreachableException
 import com.hdhomey.app.data.mapper.toDomainChannels
-import com.hdhomey.app.data.mapper.withMetadata
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.domain.model.Channel
-import com.hdhomey.app.domain.model.ChannelPreferences
-import com.hdhomey.app.domain.model.ChannelWithMetadata
 import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
@@ -43,30 +40,6 @@ class ChannelRepository @Inject constructor(
             val response = apiService.getChannels(tunerId)
             response.data.toDomainChannels()
         }
-
-    /**
-     * Fetch channels merged with user preferences for display.
-     *
-     * Channels are sorted favorites-first, then by natural channel number order.
-     *
-     * @param server The server to query (provides URL and JWT).
-     * @param tunerId ID of the tuner.
-     * @param preferences User's channel preferences; defaults to [ChannelPreferences.EMPTY].
-     * @return List of [ChannelWithMetadata] sorted: favorites first, then by channel number.
-     */
-    suspend fun getChannelsWithMetadata(
-        server: Server,
-        tunerId: Int,
-        preferences: ChannelPreferences = ChannelPreferences.EMPTY
-    ): List<ChannelWithMetadata> {
-        val channels = getChannels(server, tunerId)
-        return channels
-            .map { it.withMetadata(preferences) }
-            .sortedWith(
-                compareByDescending<ChannelWithMetadata> { it.isFavorite }
-                    .thenBy { it.channel.sortKey }
-            )
-    }
 
     /**
      * Fetch all active tuners.

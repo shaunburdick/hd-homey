@@ -387,6 +387,62 @@ class ChannelListViewModelTest {
         }
     }
 
+    @Test
+    fun `retryLoad after auto-detect error auto-detects again`() = runTest {
+        val channels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS", tunerId = 3)
+        )
+        coEvery {
+            getChannelsUseCase.loadChannels(testServer, null)
+        } returns ChannelsResult.Error("No tuners available") andThen success(channels)
+
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            awaitItem() // Initial Loading
+
+            viewModel.loadChannels()
+            assertTrue(awaitItem() is ChannelListUiState.Error)
+
+            viewModel.retryLoad()
+            assertEquals(ChannelListUiState.Loading, awaitItem())
+
+            val successState = awaitItem()
+            assertTrue(successState is ChannelListUiState.Success)
+            if (successState is ChannelListUiState.Success) {
+                assertEquals(1, successState.channels.size)
+            }
+        }
+    }
+
+    @Test
+    fun `retryLoad after auto-detect Empty auto-detects again`() = runTest {
+        val channels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS", tunerId = 3)
+        )
+        coEvery {
+            getChannelsUseCase.loadChannels(testServer, null)
+        } returns success(emptyList()) andThen success(channels)
+
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            awaitItem() // Initial Loading
+
+            viewModel.loadChannels()
+            assertEquals(ChannelListUiState.Empty, awaitItem())
+
+            viewModel.retryLoad()
+            assertEquals(ChannelListUiState.Loading, awaitItem())
+
+            val successState = awaitItem()
+            assertTrue(successState is ChannelListUiState.Success)
+            if (successState is ChannelListUiState.Success) {
+                assertEquals(1, successState.channels.size)
+            }
+        }
+    }
+
     // ========== search ==========
 
     @Test

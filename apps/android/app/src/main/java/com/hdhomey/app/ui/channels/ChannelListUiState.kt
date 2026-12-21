@@ -32,10 +32,7 @@ sealed interface ChannelListUiState {
     ) : ChannelListUiState {
 
         /**
-         * Channels after applying search, hidden visibility, and display ordering.
-         *
-         * Visible channels are favorites-first then numeric channel number; hidden
-         * channels are appended by channel number when [showHidden] is enabled.
+         * Visible channels favorites-first then numeric; hidden channels appended by number when [showHidden].
          */
         val displayedChannels: List<ChannelWithMetadata>
             get() {

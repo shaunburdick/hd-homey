@@ -146,21 +146,21 @@ class ChannelListViewModel @Inject constructor(
     }
 
     /**
-     * Retry loading channels after an error.
-     *
-     * Re-uses the last [activeTunerId] recorded by [loadChannels].
-     * No-ops if [loadChannels] has never been called (tunerId <= 0).
+     * Retries the last load using its tuner, or auto-detects again if none was resolved.
+     * No-ops if [loadChannels] has never been called.
      */
     fun retryLoad() {
+        if (loadGeneration == 0L) return
         if (activeTunerId > 0) {
             loadChannels(activeTunerId)
+        } else {
+            loadChannels()
         }
     }
 
     /**
-     * Update the current-tuner search query.
-     *
-     * @param query Search text matched case-insensitively on channel number or name.
+     * Update the current-tuner search query matched case-insensitively on number or name.
+     * @param query Search text.
      */
     fun setSearchQuery(query: String) {
         val current = _uiState.value as? ChannelListUiState.Success ?: return
@@ -198,11 +198,7 @@ class ChannelListViewModel @Inject constructor(
     }
 
     /**
-     * Optimistically hide a channel and persist it to the server.
-     *
-     * Hiding clears the favorite flag (latest action wins) and is reverted if
-     * the server update fails.
-     *
+     * Optimistically hide a channel (clears favorite) and persist it; reverts on failure.
      * @param channelId ID of the channel to hide.
      */
     fun hideChannel(channelId: Int) {
@@ -217,7 +213,6 @@ class ChannelListViewModel @Inject constructor(
 
     /**
      * Optimistically unhide a channel and persist it to the server.
-     *
      * @param channelId ID of the channel to reveal in the visible list.
      */
     fun unhideChannel(channelId: Int) {

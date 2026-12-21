@@ -34,12 +34,6 @@ class GetChannelsUseCase @Inject constructor(
     private val channelCacheRepository: ChannelCacheRepository
 ) {
 
-    suspend operator fun invoke(server: Server, tunerId: Int): List<ChannelWithMetadata> =
-        when (val result = loadChannels(server, tunerId)) {
-            is ChannelsResult.Success -> result.channels
-            is ChannelsResult.Error -> throw result.cause ?: IllegalStateException(result.message)
-        }
-
     suspend fun loadChannels(server: Server, tunerId: Int? = null): ChannelsResult {
         val resolvedTuner = try {
             resolveTuner(server, tunerId)
