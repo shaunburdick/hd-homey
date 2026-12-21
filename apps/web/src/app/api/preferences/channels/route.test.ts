@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { POST } from './route';
+import { GET, POST } from './route';
 import type { DB } from '@/lib/database/db';
 import { setupTestDatabase } from '@/test-utils/setup-test-db';
 import { AuthRoles } from '@/lib/auth-roles';
@@ -125,6 +125,62 @@ describe('POST /api/preferences/channels', () => {
         expect(json).toMatchObject({ success: true, isFavorite: false, isHidden: true });
     });
 
+    it('un-favorites a channel when hiding it and persists both flags', async () => {
+        const channelId = await firstChannelId();
+        const { userChannelPreferences } = await import('@/lib/database/schema');
+        testDb.insert(userChannelPreferences).values({
+            userId: TEST_USER_ID,
+            channelId,
+            isFavorite: true,
+            isHidden: false,
+        }).run();
+
+        const response = await POST(postRequest({ channelId, isHidden: true }));
+        const json = await response.json();
+
+        expect(response.status).toBe(200);
+        expect(json).toMatchObject({ success: true, channelId, isFavorite: false, isHidden: true });
+
+        const preference = await testDb.query.userChannelPreferences.findFirst();
+        expect(preference?.isFavorite).toBe(false);
+        expect(preference?.isHidden).toBe(true);
+    });
+
+    it('clears hidden state when unhiding a channel', async () => {
+        const channelId = await firstChannelId();
+        const { userChannelPreferences } = await import('@/lib/database/schema');
+        testDb.insert(userChannelPreferences).values({
+            userId: TEST_USER_ID,
+            channelId,
+            isFavorite: false,
+            isHidden: true,
+        }).run();
+
+        const response = await POST(postRequest({ channelId, isHidden: false }));
+        const json = await response.json();
+
+        expect(response.status).toBe(200);
+        expect(json).toMatchObject({ success: true, channelId, isFavorite: false, isHidden: false });
+    });
+
+    it('rejects a request that is both favorite and hidden', async () => {
+        const channelId = await firstChannelId();
+
+        const response = await POST(
+            postRequest({ channelId, isFavorite: true, isHidden: true })
+        );
+
+        expect(response.status).toBe(400);
+    });
+
+    it('rejects a request with neither flag', async () => {
+        const channelId = await firstChannelId();
+
+        const response = await POST(postRequest({ channelId }));
+
+        expect(response.status).toBe(400);
+    });
+
     it('returns 401 when not authenticated', async () => {
         mockGetSessionImpl.mockResolvedValue(null);
         const channelId = await firstChannelId();
@@ -138,5 +194,39 @@ describe('POST /api/preferences/channels', () => {
         const response = await POST(postRequest({ channelId: 999_999, isFavorite: true }));
 
         expect(response.status).toBe(404);
+    });
+});
+
+describe('GET /api/preferences/channels', () => {
+    beforeEach(async () => {
+        testDb = await testDatabase.refreshDb({ seed: true });
+        vi.clearAllMocks();
+        mockGetSessionImpl.mockResolvedValue(createMockSession());
+    });
+
+    it('reads back a hidden channel after hiding it', async () => {
+        const channelId = await firstChannelId();
+        const { userChannelPreferences } = await import('@/lib/database/schema');
+        testDb.insert(userChannelPreferences).values({
+            userId: TEST_USER_ID,
+            channelId,
+            isFavorite: true,
+            isHidden: false,
+        }).run();
+
+        const postResponse = await POST(postRequest({ channelId, isHidden: true }));
+        expect(postResponse.status).toBe(200);
+
+        const response = await GET(new NextRequest(TEST_URL));
+        const json = await response.json();
+
+        expect(response.status).toBe(200);
+        expect(json.data).toContainEqual(
+            expect.objectContaining({
+                channelId,
+                isFavorite: false,
+                isHidden: true,
+            })
+        );
     });
 });

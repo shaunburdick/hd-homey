@@ -45,6 +45,9 @@ const PAIRING_ERROR_PATTERN = /(could not generate device code|failed to generat
 const AUTH_ERROR_PATTERN = /(authorization denied|code has expired|pairing error|polling error)/i;
 const CHANNEL_LIST_ERROR_PATTERN = /(no server selected|no tuners available|failed to discover|failed to load channels|network error)/i;
 const FAVORITE_DESC_PATTERN = /^(Add|Remove) (.+) (?:to|from) favorites$/;
+const HIDE_DESC_PATTERN = /^(Hide|Unhide) /;
+const OFFLINE_NOTICE_TEXT = 'Offline - showing cached channels';
+const OFFLINE_RELOAD_TIMEOUT_MS = 45_000;
 
 interface CliOptions {
     serverUrl?: string;
@@ -584,12 +587,14 @@ async function waitForServerPreferences({
     cookie,
     channelName,
     expectedFavorite,
+    expectedHidden,
     timeoutMs = API_WAIT_MS,
 }: {
     hostUrl: string;
     cookie: string;
     channelName: string;
-    expectedFavorite: boolean;
+    expectedFavorite?: boolean;
+    expectedHidden?: boolean;
     timeoutMs?: number;
 }): Promise<void> {
     const deadline = Date.now() + timeoutMs;
@@ -597,10 +602,11 @@ async function waitForServerPreferences({
     while (Date.now() < deadline) {
         lastPreferences = await fetchChannelPreferences({ hostUrl, cookie });
         const preference = lastPreferences.find((item) => item.guideName === channelName);
-        const matches = expectedFavorite
-            ? preference?.isFavorite === true
-            : preference?.isFavorite !== true;
-        if (matches) {
+        const favoriteMatches = expectedFavorite === undefined
+            || (expectedFavorite ? preference?.isFavorite === true : preference?.isFavorite !== true);
+        const hiddenMatches = expectedHidden === undefined
+            || (expectedHidden ? preference?.isHidden === true : preference?.isHidden !== true);
+        if (favoriteMatches && hiddenMatches) {
             return;
         }
         await sleep(API_POLL_MS);
@@ -608,9 +614,150 @@ async function waitForServerPreferences({
     const summary = lastPreferences
         .map((item) => `${item.guideName}:favorite=${String(item.isFavorite)},hidden=${String(item.isHidden)}`)
         .join(', ') || 'none';
+    const expected = [
+        ...(expectedFavorite === undefined ? [] : [`favorite=${String(expectedFavorite)}`]),
+        ...(expectedHidden === undefined ? [] : [`hidden=${String(expectedHidden)}`]),
+    ].join(' ');
     throw new Error(
-        `Server preferences did not persist favorite=${String(expectedFavorite)} for "${channelName}" (preferences: ${summary})`
+        `Server preferences did not persist ${expected} for "${channelName}" (preferences: ${summary})`
     );
+}
+
+function visibleChannelNames(nodes: UiNode[]): string[] {
+    const names: string[] = [];
+    for (const node of nodes) {
+        const match = /^Hide (.+)$/.exec(node.desc);
+        if (match !== null && !names.includes(match[1])) {
+            names.push(match[1]);
+        }
+    }
+    return names;
+}
+
+function findChannelNumberInNodes(nodes: UiNode[], channelName: string): string {
+    const nameIndex = nodes.findIndex((node) => node.text === channelName);
+    if (nameIndex === -1) {
+        return '';
+    }
+    for (let index = nameIndex - 1; index >= 0; index -= 1) {
+        const text = nodes[index].text.trim();
+        if (/^\d+(?:\.\d+)?$/.test(text)) {
+            return text;
+        }
+    }
+    return '';
+}
+
+async function enterSearchQuery(driver: AndroidDriver, query: string): Promise<void> {
+    const snapshot = await driver.dumpUi();
+    const field = editTexts(snapshot.nodes)[0] ?? null;
+    if (field === null) {
+        throw new Error('Search field was not found on the channel list');
+    }
+    driver.tapNode(field);
+    driver.typeText(query);
+    await driver.waitFor(
+        (nodes) => findNode(nodes, (node) => node.className.endsWith('EditText') && node.text === query),
+        { description: `search field to contain "${query}"`, timeoutMs: 5_000, intervalMs: 200 }
+    );
+}
+
+async function clearSearchQuery(driver: AndroidDriver, query: string): Promise<void> {
+    const snapshot = await driver.dumpUi();
+    const field = findFieldByText(snapshot.nodes, query) ?? editTexts(snapshot.nodes)[0] ?? null;
+    if (field === null) {
+        throw new Error('Search field was not found while clearing the query');
+    }
+    driver.tapNode(field);
+    driver.keyevent('KEYCODE_MOVE_END');
+    for (let index = 0; index < query.length; index += 1) {
+        driver.keyevent('KEYCODE_DEL');
+    }
+}
+
+interface DumpElement {
+    attributes: Record<string, string>;
+    children: DumpElement[];
+    parent: DumpElement | null;
+}
+
+function decodeXmlEntities(value: string): string {
+    return value
+        .replace(/&#x([0-9a-fA-F]+);/g, (_match, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
+        .replace(/&#(\d+);/g, (_match, decimal: string) => String.fromCodePoint(Number.parseInt(decimal, 10)))
+        .replace(/&quot;/g, '"')
+        .replace(/&apos;/g, "'")
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&');
+}
+
+function parseDumpElements(xml: string): DumpElement[] {
+    const roots: DumpElement[] = [];
+    const stack: DumpElement[] = [];
+    const tokenPattern = /<node\b([^>]*?)(\/?)>|<\/node>/g;
+    let token = tokenPattern.exec(xml);
+    while (token !== null) {
+        if (token[0] === '</node>') {
+            stack.pop();
+        } else {
+            const attributes: Record<string, string> = {};
+            const attributePattern = /([\w-]+)="([^"]*)"/g;
+            let attribute = attributePattern.exec(token[1]);
+            while (attribute !== null) {
+                attributes[attribute[1]] = decodeXmlEntities(attribute[2]);
+                attribute = attributePattern.exec(token[1]);
+            }
+            const parent = stack[stack.length - 1] ?? null;
+            const element: DumpElement = { attributes, children: [], parent };
+            if (parent === null) {
+                roots.push(element);
+            } else {
+                parent.children.push(element);
+            }
+            if (token[2] !== '/') {
+                stack.push(element);
+            }
+        }
+        token = tokenPattern.exec(xml);
+    }
+    return roots;
+}
+
+function controlMarkedDisabled(xml: string, desc: string): boolean {
+    const matches: DumpElement[] = [];
+    const visit = (element: DumpElement): void => {
+        if (element.attributes['content-desc'] === desc) {
+            matches.push(element);
+        }
+        for (const child of element.children) {
+            visit(child);
+        }
+    };
+    for (const root of parseDumpElements(xml)) {
+        visit(root);
+    }
+    if (matches.length === 0) {
+        return false;
+    }
+    return matches.every((element) => {
+        let current: DumpElement | null = element;
+        while (current !== null) {
+            if (current.attributes.enabled === 'false') {
+                return true;
+            }
+            current = current.parent;
+        }
+        return false;
+    });
+}
+
+function preferenceControlNodes(nodes: UiNode[]): UiNode[] {
+    return nodes.filter((node) => FAVORITE_DESC_PATTERN.test(node.desc) || HIDE_DESC_PATTERN.test(node.desc));
+}
+
+function preferenceControlSignature(nodes: UiNode[]): string {
+    return preferenceControlNodes(nodes).map((node) => node.desc).join('|');
 }
 
 async function runSteps({ harness, driver, backend, component, runDir }: RunContext): Promise<void> {
@@ -907,6 +1054,362 @@ async function runSteps({ harness, driver, backend, component, runDir }: RunCont
                     `Fake tuner did not receive stream request ${expectedPath}; requests: ${backend.tunerRequests.join(', ') || 'none'}`
                 );
             }
+        }
+    });
+
+    await harness.step('return-to-channel-list', async () => {
+        driver.keyevent('KEYCODE_BACK');
+        const exit = await driver.waitFor(
+            (nodes) => findNodeByText(nodes, 'Stop') ?? findNodeByText(nodes, 'Show hidden'),
+            { description: 'player exit dialog or channel list', timeoutMs: 10_000 }
+        );
+        if (exit.node.text === 'Stop') {
+            driver.tapNode(exit.node);
+        }
+        await driver.waitFor(
+            (nodes) => findNodeByText(nodes, 'Show hidden'),
+            { description: 'channel list after leaving the player', timeoutMs: 15_000 }
+        );
+        if (favoriteChannelName === '') {
+            throw new Error('No channel name was captured in the favorite toggle step');
+        }
+        const snapshot = await driver.dumpUi();
+        if (findNodeByDesc(snapshot.nodes, `Hide ${favoriteChannelName}`) === null) {
+            throw new Error(`Channel list did not restore "${favoriteChannelName}" after leaving the player`);
+        }
+    });
+
+    await harness.step('hide-channel', async () => {
+        if (favoriteChannelName === '') {
+            throw new Error('No channel name was captured in the favorite toggle step');
+        }
+        const { node: hideButton } = await driver.waitFor(
+            (nodes) => findNodeByDesc(nodes, `Hide ${favoriteChannelName}`),
+            { description: `hide button for "${favoriteChannelName}"` }
+        );
+        driver.tapNode(hideButton);
+        await driver.waitFor(
+            (nodes) => {
+                if (findNodeByDesc(nodes, `Hide ${favoriteChannelName}`) !== null
+                    || findNodeByDesc(nodes, `Unhide ${favoriteChannelName}`) !== null
+                    || findNode(nodes, (node) => node.text === favoriteChannelName) !== null) {
+                    return null;
+                }
+                return findNodeByText(nodes, 'Show hidden');
+            },
+            { description: `"${favoriteChannelName}" to leave the visible channel list`, timeoutMs: 10_000 }
+        );
+        await waitForServerPreferences({
+            hostUrl: backend.hostUrl,
+            cookie: sessionCookie,
+            channelName: favoriteChannelName,
+            expectedHidden: true,
+        });
+        const snapshot = await driver.dumpUi();
+        if (findNodeByDesc(snapshot.nodes, `Unhide ${favoriteChannelName}`) !== null
+            || findNode(snapshot.nodes, (node) => node.text === favoriteChannelName) !== null) {
+            throw new Error(`Hidden channel "${favoriteChannelName}" stayed in the visible list`);
+        }
+    });
+
+    await harness.step('reveal-hidden-channel', async (ctx) => {
+        const { node: showHidden } = await driver.waitFor(
+            (nodes) => findNodeByText(nodes, 'Show hidden'),
+            { description: 'Show hidden toggle' }
+        );
+        driver.tapNode(showHidden);
+        await driver.waitFor(
+            (nodes) => {
+                if (findNodeByDesc(nodes, `Unhide ${favoriteChannelName}`) === null
+                    || findNodeByText(nodes, 'Hidden channels') === null) {
+                    return null;
+                }
+                return findNode(nodes, (node) => node.text === favoriteChannelName);
+            },
+            { description: `hidden channels section to show "${favoriteChannelName}"`, timeoutMs: 10_000 }
+        );
+        await ctx.capture('hidden-section');
+    });
+
+    await harness.step('unhide-channel', async (ctx) => {
+        const { node: unhideButton } = await driver.waitFor(
+            (nodes) => findNodeByDesc(nodes, `Unhide ${favoriteChannelName}`),
+            { description: `unhide button for "${favoriteChannelName}"` }
+        );
+        driver.tapNode(unhideButton);
+        await driver.waitFor(
+            (nodes) => {
+                if (findNodeByDesc(nodes, `Unhide ${favoriteChannelName}`) !== null
+                    || findNodeByDesc(nodes, `Hide ${favoriteChannelName}`) === null) {
+                    return null;
+                }
+                return findNode(nodes, (node) => node.text === favoriteChannelName);
+            },
+            { description: `"${favoriteChannelName}" to return to the visible channel list`, timeoutMs: 10_000 }
+        );
+        await waitForServerPreferences({
+            hostUrl: backend.hostUrl,
+            cookie: sessionCookie,
+            channelName: favoriteChannelName,
+            expectedHidden: false,
+        });
+        const snapshot = await driver.dumpUi();
+        if (findNodeByDesc(snapshot.nodes, `Hide ${favoriteChannelName}`) === null) {
+            throw new Error(`Unhidden channel "${favoriteChannelName}" did not stay in the visible list`);
+        }
+        await ctx.capture('restored-visible-list');
+    });
+
+    await harness.step('search-channel-by-number', async (ctx) => {
+        const before = await driver.dumpUi();
+        const channelNames = visibleChannelNames(before.nodes);
+        if (channelNames.length === 0) {
+            throw new Error('No visible channel rows were found before searching by number');
+        }
+        const fixture = backend.channels.find((channel) => channel.guideName === favoriteChannelName);
+        const searchNumber = fixture?.guideNumber
+            ?? findChannelNumberInNodes(before.nodes, favoriteChannelName);
+        if (searchNumber === '') {
+            throw new Error(`Could not determine the channel number for "${favoriteChannelName}"`);
+        }
+        await enterSearchQuery(driver, searchNumber);
+        await driver.waitFor(
+            (nodes) => findNodeByDesc(nodes, `Hide ${favoriteChannelName}`),
+            {
+                description: `search result for "${favoriteChannelName}" by number "${searchNumber}"`,
+                timeoutMs: 10_000,
+            }
+        );
+        await ctx.capture('search-by-number');
+        await clearSearchQuery(driver, searchNumber);
+        await driver.waitFor(
+            (nodes) => channelNames.every((name) => findNodeByDesc(nodes, `Hide ${name}`) !== null)
+                ? findNodeByText(nodes, 'Show hidden')
+                : null,
+            { description: 'full channel list after clearing the number search', timeoutMs: 10_000 }
+        );
+        await ctx.capture('restored-after-number-search');
+    });
+
+    await harness.step('search-channel-by-name', async (ctx) => {
+        const before = await driver.dumpUi();
+        const channelNames = visibleChannelNames(before.nodes);
+        if (channelNames.length === 0) {
+            throw new Error('No visible channel rows were found before searching by name');
+        }
+        await enterSearchQuery(driver, favoriteChannelName);
+        await driver.waitFor(
+            (nodes) => findNodeByDesc(nodes, `Hide ${favoriteChannelName}`),
+            {
+                description: `search result for "${favoriteChannelName}" by name`,
+                timeoutMs: 10_000,
+            }
+        );
+        await ctx.capture('search-by-name');
+        await clearSearchQuery(driver, favoriteChannelName);
+        await driver.waitFor(
+            (nodes) => channelNames.every((name) => findNodeByDesc(nodes, `Hide ${name}`) !== null)
+                ? findNodeByText(nodes, 'Show hidden')
+                : null,
+            { description: 'full channel list after clearing the name search', timeoutMs: 10_000 }
+        );
+        await ctx.capture('restored-after-name-search');
+    });
+
+    await harness.step('account-display', async (ctx) => {
+        const { node: accountButton } = await driver.waitFor(
+            (nodes) => findNodeByDesc(nodes, 'Account'),
+            { description: 'Account toolbar action' }
+        );
+        driver.tapNode(accountButton);
+        await driver.waitFor(
+            (nodes) => {
+                const serverName = findNodeByText(nodes, SERVER_NAME);
+                const serverUrl = findNodeByText(nodes, backend.appUrl);
+                const username = findNodeByText(nodes, backend.username);
+                return serverName !== null && serverUrl !== null && username !== null
+                    ? username
+                    : null;
+            },
+            {
+                description: `account screen showing "${SERVER_NAME}", "${backend.appUrl}", and "${backend.username}"`,
+                timeoutMs: 10_000,
+            }
+        );
+        await ctx.capture('account-screen');
+        const { node: backButton } = await driver.waitFor(
+            (nodes) => findNodeByDesc(nodes, 'Navigate back'),
+            { description: 'account screen back button' }
+        );
+        driver.tapNode(backButton);
+        await driver.waitFor(
+            (nodes) => {
+                if (findNodeByText(nodes, 'Your Servers') !== null) {
+                    return null;
+                }
+                return findNodeByDesc(nodes, `Hide ${favoriteChannelName}`);
+            },
+            { description: 'channel list after returning from the account screen', timeoutMs: 10_000 }
+        );
+        await ctx.capture('back-to-channel-list');
+    });
+
+    if (backend.mode === 'external-server') {
+        process.stdout.write(
+            'Skipping offline cache and final sign-out steps: the harness cannot stop an external '
+            + '--server-url server to trigger the offline reload.\n'
+        );
+        return;
+    }
+
+    await harness.step('offline-cache-reload', async (ctx) => {
+        if (favoriteChannelName === '') {
+            throw new Error('No channel name was captured in the favorite toggle step');
+        }
+        const before = await driver.dumpUi();
+        const cachedChannelNames = visibleChannelNames(before.nodes);
+        if (cachedChannelNames.length === 0) {
+            throw new Error('No channel rows were visible before stopping the server');
+        }
+        const favoriteControl = findNode(
+            before.nodes,
+            (node) => node.desc === `Add ${favoriteChannelName} to favorites`
+                || node.desc === `Remove ${favoriteChannelName} from favorites`
+        );
+        if (favoriteControl === null) {
+            throw new Error(`Favorite control for "${favoriteChannelName}" was not visible before going offline`);
+        }
+        const favoriteControlDesc = favoriteControl.desc;
+        const hideControlDesc = `Hide ${favoriteChannelName}`;
+        if (findNodeByDesc(before.nodes, hideControlDesc) === null) {
+            throw new Error(`Hide control for "${favoriteChannelName}" was not visible before going offline`);
+        }
+
+        await backend.stop();
+
+        const { node: refreshButton } = await driver.waitFor(
+            (nodes) => findNodeByDesc(nodes, 'Refresh channels'),
+            { description: 'Refresh channels action' }
+        );
+        driver.tapNode(refreshButton);
+
+        const { snapshot: offlineSnapshot } = await driver.waitFor(
+            (nodes) => {
+                const notice = findNodeByText(nodes, OFFLINE_NOTICE_TEXT);
+                if (notice === null) {
+                    return null;
+                }
+                return cachedChannelNames.every(
+                    (name) => findNode(nodes, (node) => node.text === name) !== null
+                )
+                    ? notice
+                    : null;
+            },
+            {
+                description: `offline notice with cached channels (${cachedChannelNames.join(', ')})`,
+                timeoutMs: OFFLINE_RELOAD_TIMEOUT_MS,
+            }
+        );
+
+        const controlDescs = [
+            ...new Set(preferenceControlNodes(offlineSnapshot.nodes).map((node) => node.desc)),
+        ];
+        if (!controlDescs.includes(favoriteControlDesc) || !controlDescs.includes(hideControlDesc)) {
+            throw new Error(
+                `Offline channel list did not show the expected controls for "${favoriteChannelName}" `
+                + `(found: ${controlDescs.join(', ') || 'none'})`
+            );
+        }
+        const enabledControls = controlDescs.filter(
+            (desc) => !controlMarkedDisabled(offlineSnapshot.xml, desc)
+        );
+        if (enabledControls.length > 0) {
+            throw new Error(
+                `Offline preference controls were not marked disabled: ${enabledControls.join(', ')}`
+            );
+        }
+
+        await ctx.capture('offline-cached-channels');
+
+        const beforeTapNames = visibleChannelNames(offlineSnapshot.nodes);
+        const beforeTapSignature = preferenceControlSignature(offlineSnapshot.nodes);
+        const favoriteTarget = findNodeByDesc(offlineSnapshot.nodes, favoriteControlDesc);
+        const hideTarget = findNodeByDesc(offlineSnapshot.nodes, hideControlDesc);
+        if (favoriteTarget === null || hideTarget === null) {
+            throw new Error('Offline preference controls disappeared before the tap check');
+        }
+        driver.tapNode(favoriteTarget);
+        await sleep(250);
+        driver.tapNode(hideTarget);
+        await sleep(750);
+        const afterTap = await driver.dumpUi();
+        if (findNodeByText(afterTap.nodes, OFFLINE_NOTICE_TEXT) === null) {
+            throw new Error('Offline channel list was not shown after tapping disabled preference controls');
+        }
+        if (visibleChannelNames(afterTap.nodes).join('|') !== beforeTapNames.join('|')) {
+            throw new Error('Tapping disabled preference controls changed the offline channel list');
+        }
+        if (preferenceControlSignature(afterTap.nodes) !== beforeTapSignature) {
+            throw new Error('Tapping disabled preference controls changed favorite/hidden marks');
+        }
+        await ctx.capture('offline-controls-unchanged');
+    });
+
+    await harness.step('final-sign-out-navigation', async (ctx) => {
+        const { node: accountButton } = await driver.waitFor(
+            (nodes) => findNodeByDesc(nodes, 'Account'),
+            { description: 'Account toolbar action on the offline channel list' }
+        );
+        driver.tapNode(accountButton);
+        const { node: signOutButton } = await driver.waitFor(
+            (nodes) => {
+                const serverName = findNodeByText(nodes, SERVER_NAME);
+                const serverUrl = findNodeByText(nodes, backend.appUrl);
+                const username = findNodeByText(nodes, backend.username);
+                const signOut = findNodeByText(nodes, 'Sign out');
+                return serverName !== null && serverUrl !== null && username !== null && signOut !== null
+                    ? signOut
+                    : null;
+            },
+            {
+                description: `account screen showing "${SERVER_NAME}", "${backend.appUrl}", and "${backend.username}" with Sign out`,
+                timeoutMs: 10_000,
+            }
+        );
+        await ctx.capture('offline-account-screen');
+        driver.tapNode(signOutButton);
+
+        const { snapshot: serverListSnapshot } = await driver.waitFor(
+            (nodes) => {
+                if (findNodeByText(nodes, 'Your Servers') === null) {
+                    return null;
+                }
+                if (findNodeByText(nodes, OFFLINE_NOTICE_TEXT) !== null
+                    || findNodeByText(nodes, 'Show hidden') !== null) {
+                    return null;
+                }
+                const serverCard = findNode(nodes, (node) => node.text === SERVER_NAME);
+                const serverUrl = findNodeByText(nodes, backend.appUrl);
+                const pending = findNodeByText(nodes, 'Pending');
+                if (serverCard === null || serverUrl === null || pending === null) {
+                    return null;
+                }
+                if (findNodeByText(nodes, 'Authenticated') !== null) {
+                    return null;
+                }
+                if (findNode(nodes, (node) => node.text.includes(backend.username)) !== null) {
+                    return null;
+                }
+                return pending;
+            },
+            {
+                description: `server list showing "${SERVER_NAME}" as Pending after Sign out`,
+                timeoutMs: 15_000,
+            }
+        );
+        await ctx.capture('post-sign-out-server-list');
+        if (findNodeByText(serverListSnapshot.nodes, 'Pending') === null) {
+            throw new Error(`Server "${SERVER_NAME}" was not shown as Pending after Sign out`);
         }
     });
 }

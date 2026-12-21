@@ -5,8 +5,8 @@ import com.hdhomey.app.api.HdHomeyApiServiceProvider
 import com.hdhomey.app.api.models.ChannelDto
 import com.hdhomey.app.api.models.DataResponse
 import com.hdhomey.app.api.models.TunerDto
+import com.hdhomey.app.data.exception.ServerUnreachableException
 import com.hdhomey.app.data.model.Server
-import com.hdhomey.app.domain.model.ChannelPreferences
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -14,9 +14,11 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.HttpException
+import java.io.IOException
 
 /**
  * Unit tests for [ChannelRepository].
@@ -141,140 +143,61 @@ class ChannelRepositoryTest {
         repository.getChannels(testServer, tunerId)
     }
 
-    // ========== getChannelsWithMetadata ==========
-
     @Test
-    fun `getChannelsWithMetadata returns channels combined with preferences`() = runTest {
-        val tunerId = 1
-        val dtos = listOf(
-            channelDto(id = 10, fkTuner = tunerId, guideNumber = "2.1", guideName = "CBS"),
-            channelDto(id = 20, fkTuner = tunerId, guideNumber = "4.1", guideName = "NBC")
-        )
-        val preferences = ChannelPreferences(favorites = setOf(10))
+    fun `getChannels classifies IOException as ServerUnreachableException`() = runTest {
+        val ioException = IOException("Connection refused")
         val apiService: HdHomeyApiService = mockk()
-        coEvery { apiService.getChannels(tunerId) } returns DataResponse(dtos)
+        coEvery { apiService.getChannels(1) } throws ioException
         every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
 
-        val result = repository.getChannelsWithMetadata(testServer, tunerId, preferences)
+        var thrown: Throwable? = null
+        try {
+            repository.getChannels(testServer, 1)
+        } catch (e: Throwable) {
+            thrown = e
+        }
 
-        assertEquals(2, result.size)
-        // Channel 10 is a favorite and should sort first
-        val cbsEntry = result.first { it.channel.id == 10 }
-        assertTrue(cbsEntry.isFavorite)
-        assertFalse(cbsEntry.isHidden)
-
-        val nbcEntry = result.first { it.channel.id == 20 }
-        assertFalse(nbcEntry.isFavorite)
-        assertFalse(nbcEntry.isHidden)
+        assertTrue(thrown is ServerUnreachableException)
+        assertSame(ioException, thrown?.cause)
     }
 
     @Test
-    fun `getChannelsWithMetadata forwards favorite preference to each channel`() = runTest {
-        val tunerId = 1
-        val dtos = listOf(
-            channelDto(id = 5, fkTuner = tunerId),
-            channelDto(id = 6, fkTuner = tunerId)
-        )
-        val preferences = ChannelPreferences(favorites = setOf(5))
+    fun `getChannels classifies HTTP 5xx as ServerUnreachableException`() = runTest {
+        val httpException = mockk<HttpException>(relaxed = true)
+        every { httpException.code() } returns 503
         val apiService: HdHomeyApiService = mockk()
-        coEvery { apiService.getChannels(tunerId) } returns DataResponse(dtos)
+        coEvery { apiService.getChannels(1) } throws httpException
         every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
 
-        val result = repository.getChannelsWithMetadata(testServer, tunerId, preferences)
+        var thrown: Throwable? = null
+        try {
+            repository.getChannels(testServer, 1)
+        } catch (e: Throwable) {
+            thrown = e
+        }
 
-        val channel5 = result.first { it.channel.id == 5 }
-        val channel6 = result.first { it.channel.id == 6 }
-        assertTrue("Channel 5 should be a favourite", channel5.isFavorite)
-        assertFalse("Channel 6 should not be a favourite", channel6.isFavorite)
+        assertTrue(thrown is ServerUnreachableException)
+        assertSame(httpException, thrown?.cause)
     }
 
     @Test
-    fun `getChannelsWithMetadata forwards hidden preference to each channel`() = runTest {
-        val tunerId = 1
-        val dtos = listOf(
-            channelDto(id = 7, fkTuner = tunerId),
-            channelDto(id = 8, fkTuner = tunerId)
-        )
-        val preferences = ChannelPreferences(hidden = setOf(7))
-        val apiService: HdHomeyApiService = mockk()
-        coEvery { apiService.getChannels(tunerId) } returns DataResponse(dtos)
-        every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
+    fun `getChannels leaves 401, 403, and 404 as ordinary HttpExceptions`() = runTest {
+        for (code in listOf(401, 403, 404)) {
+            val httpException = mockk<HttpException>(relaxed = true)
+            every { httpException.code() } returns code
+            val apiService: HdHomeyApiService = mockk()
+            coEvery { apiService.getChannels(7) } throws httpException
+            every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
 
-        val result = repository.getChannelsWithMetadata(testServer, tunerId, preferences)
+            var thrown: Throwable? = null
+            try {
+                repository.getChannels(testServer, 7)
+            } catch (e: Throwable) {
+                thrown = e
+            }
 
-        val channel7 = result.first { it.channel.id == 7 }
-        val channel8 = result.first { it.channel.id == 8 }
-        assertTrue("Channel 7 should be hidden", channel7.isHidden)
-        assertFalse("Channel 8 should not be hidden", channel8.isHidden)
-    }
-
-    @Test
-    fun `getChannelsWithMetadata defaults to EMPTY preferences`() = runTest {
-        val tunerId = 1
-        val dtos = listOf(channelDto(id = 9, fkTuner = tunerId))
-        val apiService: HdHomeyApiService = mockk()
-        coEvery { apiService.getChannels(tunerId) } returns DataResponse(dtos)
-        every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
-
-        // Call without explicit preferences — default is ChannelPreferences.EMPTY
-        val result = repository.getChannelsWithMetadata(testServer, tunerId)
-
-        assertEquals(1, result.size)
-        assertFalse(result[0].isFavorite)
-        assertFalse(result[0].isHidden)
-    }
-
-    @Test
-    fun `getChannelsWithMetadata sorts favorites before non-favorites`() = runTest {
-        val tunerId = 1
-        val dtos = listOf(
-            channelDto(id = 100, fkTuner = tunerId, guideNumber = "2.1"),
-            channelDto(id = 200, fkTuner = tunerId, guideNumber = "4.1"),
-            channelDto(id = 300, fkTuner = tunerId, guideNumber = "7.1")
-        )
-        // Mark the last channel (300) as favorite; it should appear first in the result.
-        val preferences = ChannelPreferences(favorites = setOf(300))
-        val apiService: HdHomeyApiService = mockk()
-        coEvery { apiService.getChannels(tunerId) } returns DataResponse(dtos)
-        every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
-
-        val result = repository.getChannelsWithMetadata(testServer, tunerId, preferences)
-
-        assertEquals(300, result[0].channel.id)
-        assertTrue(result[0].isFavorite)
-        // Remaining channels are sorted by channel number (2.1 < 4.1)
-        assertEquals(100, result[1].channel.id)
-        assertEquals(200, result[2].channel.id)
-    }
-
-    @Test
-    fun `getChannelsWithMetadata sorts non-favorites by channel number`() = runTest {
-        val tunerId = 1
-        // Deliberately out-of-order guide numbers to verify numeric sort.
-        val dtos = listOf(
-            channelDto(id = 1, fkTuner = tunerId, guideNumber = "11.1"),
-            channelDto(id = 2, fkTuner = tunerId, guideNumber = "2.1"),
-            channelDto(id = 3, fkTuner = tunerId, guideNumber = "4.1")
-        )
-        val apiService: HdHomeyApiService = mockk()
-        coEvery { apiService.getChannels(tunerId) } returns DataResponse(dtos)
-        every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
-
-        val result = repository.getChannelsWithMetadata(testServer, tunerId, ChannelPreferences.EMPTY)
-
-        assertEquals("2.1", result[0].channel.number)
-        assertEquals("4.1", result[1].channel.number)
-        assertEquals("11.1", result[2].channel.number)
-    }
-
-    @Test(expected = RuntimeException::class)
-    fun `getChannelsWithMetadata propagates API exception`() = runTest {
-        val tunerId = 5
-        val apiService: HdHomeyApiService = mockk()
-        coEvery { apiService.getChannels(tunerId) } throws RuntimeException("Timeout")
-        every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
-
-        repository.getChannelsWithMetadata(testServer, tunerId)
+            assertSame("HTTP $code should stay an ordinary error", httpException, thrown)
+        }
     }
 
     // ========== getTuners ==========
@@ -340,6 +263,43 @@ class ChannelRepositoryTest {
         every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
 
         repository.getTuners(testServer)
+    }
+
+    @Test
+    fun `getTuners classifies IOException as ServerUnreachableException`() = runTest {
+        val ioException = IOException("Connection refused")
+        val apiService: HdHomeyApiService = mockk()
+        coEvery { apiService.getTuners() } throws ioException
+        every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
+
+        var thrown: Throwable? = null
+        try {
+            repository.getTuners(testServer)
+        } catch (e: Throwable) {
+            thrown = e
+        }
+
+        assertTrue(thrown is ServerUnreachableException)
+        assertSame(ioException, thrown?.cause)
+    }
+
+    @Test
+    fun `getTuners classifies HTTP 5xx as ServerUnreachableException`() = runTest {
+        val httpException = mockk<HttpException>(relaxed = true)
+        every { httpException.code() } returns 500
+        val apiService: HdHomeyApiService = mockk()
+        coEvery { apiService.getTuners() } throws httpException
+        every { apiServiceProvider.getService(testServer.url, testServer.jwt) } returns apiService
+
+        var thrown: Throwable? = null
+        try {
+            repository.getTuners(testServer)
+        } catch (e: Throwable) {
+            thrown = e
+        }
+
+        assertTrue(thrown is ServerUnreachableException)
+        assertSame(httpException, thrown?.cause)
     }
 
     // ─── helpers ────────────────────────────────────────────────────────────────

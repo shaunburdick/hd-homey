@@ -14,6 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.hdhomey.app.ui.theme.HdHomeyBlue
 import com.hdhomey.app.ui.theme.SurfaceDark
+import com.hdhomey.app.ui.theme.TextDisabled
 import com.hdhomey.app.ui.theme.TextPrimary
 import com.hdhomey.app.ui.theme.TextSecondary
 
@@ -62,9 +65,12 @@ import com.hdhomey.app.ui.theme.TextSecondary
  * @param isHd           Whether the channel broadcasts in HD
  * @param isFavorite     Whether the user has favourited this channel
  * @param logoUrl        Optional URL for the channel logo image
- * @param onFavoriteToggle  Callback invoked when the favourite star is tapped
+ * @param onFavoriteToggle  Callback invoked when the favourite star is tapped; null disables the control
  * @param onClick        Callback invoked when the card body is tapped
  * @param modifier       Optional [Modifier] applied to the root card
+ * @param isHidden       Whether the channel is currently hidden
+ * @param isReadOnly     Whether preference controls are disabled (for example offline)
+ * @param onHideToggle   Callback invoked when the hide/unhide control is tapped; null disables the control
  */
 @Composable
 fun ChannelCard(
@@ -73,9 +79,12 @@ fun ChannelCard(
     isHd: Boolean,
     isFavorite: Boolean,
     logoUrl: String?,
-    onFavoriteToggle: () -> Unit,
+    onFavoriteToggle: (() -> Unit)?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHidden: Boolean = false,
+    isReadOnly: Boolean = false,
+    onHideToggle: (() -> Unit)? = null
 ) {
     val isTv = LocalConfiguration.current.uiMode and
         Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
@@ -175,7 +184,11 @@ fun ChannelCard(
             }
 
             // 5. Favorite star toggle
-            IconButton(onClick = onFavoriteToggle) {
+            val favoriteEnabled = !isReadOnly && onFavoriteToggle != null
+            IconButton(
+                onClick = { onFavoriteToggle?.invoke() },
+                enabled = favoriteEnabled
+            ) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
                     contentDescription = if (isFavorite) {
@@ -183,7 +196,32 @@ fun ChannelCard(
                     } else {
                         "Add $channelName to favorites"
                     },
-                    tint = if (isFavorite) HdHomeyBlue else TextSecondary
+                    tint = when {
+                        !favoriteEnabled -> TextDisabled
+                        isFavorite -> HdHomeyBlue
+                        else -> TextSecondary
+                    }
+                )
+            }
+
+            // 6. Hide/unhide toggle
+            val hideEnabled = !isReadOnly && onHideToggle != null
+            IconButton(
+                onClick = { onHideToggle?.invoke() },
+                enabled = hideEnabled
+            ) {
+                Icon(
+                    imageVector = if (isHidden) {
+                        Icons.Default.Visibility
+                    } else {
+                        Icons.Default.VisibilityOff
+                    },
+                    contentDescription = if (isHidden) {
+                        "Unhide $channelName"
+                    } else {
+                        "Hide $channelName"
+                    },
+                    tint = if (hideEnabled) TextSecondary else TextDisabled
                 )
             }
         }

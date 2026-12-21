@@ -39,3 +39,7 @@ data class Player(val channelId: String, val channelName: String)
  */
 @Serializable
 data class Success(val serverId: String, val serverName: String)
+
+/** Account screen showing the active server, signed-in user, and Sign out action. */
+@Serializable
+object Account

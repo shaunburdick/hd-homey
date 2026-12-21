@@ -1,37 +1,45 @@
 package com.hdhomey.app.domain.usecase
 
+import com.hdhomey.app.api.models.ChannelPreferenceUpdateResponse
+import com.hdhomey.app.data.exception.ServerUnreachableException
 import com.hdhomey.app.data.model.Server
+import com.hdhomey.app.data.repository.ChannelCacheRepository
 import com.hdhomey.app.data.repository.ChannelRepository
 import com.hdhomey.app.data.repository.PreferencesRepository
+import com.hdhomey.app.data.repository.PreferencesResult
 import com.hdhomey.app.domain.model.Channel
 import com.hdhomey.app.domain.model.ChannelPreferences
 import com.hdhomey.app.domain.model.ChannelWithMetadata
+import com.hdhomey.app.storage.CachedChannel
+import com.hdhomey.app.storage.CachedChannelList
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import retrofit2.HttpException
 
 /**
  * Unit tests for [GetChannelsUseCase].
- *
- * Verifies that the use case correctly orchestrates [ChannelRepository] and
- * [PreferencesRepository]: fetching preferences first, then passing both the
- * [tunerId] and the returned preferences object on to the channel repository.
- *
- * Uses MockK for suspend-function mocking and [runTest] from
- * [kotlinx.coroutines.test] to drive coroutine execution deterministically.
  */
 class GetChannelsUseCaseTest {
 
     private val channelRepository: ChannelRepository = mockk()
     private val preferencesRepository: PreferencesRepository = mockk()
+    private val channelCacheRepository: ChannelCacheRepository = mockk()
 
     /** System under test — constructed directly (no DI framework needed in unit tests). */
-    private val useCase = GetChannelsUseCase(channelRepository, preferencesRepository)
+    private val useCase = GetChannelsUseCase(
+        channelRepository,
+        preferencesRepository,
+        channelCacheRepository
+    )
 
     /** Test server fixture — used by all tests that need a server reference. */
     private val testServer = Server(
@@ -44,133 +52,285 @@ class GetChannelsUseCaseTest {
         username = "testuser"
     )
 
-    // ========== Helpers ==========
-
-    /** Convenience builder for a minimal [Channel] domain entity. */
-    private fun buildChannel(id: Int, tunerId: Int = 1, number: String = "$id.1") =
-        Channel(id = id, tunerId = tunerId, number = number, name = "Channel $id", isHd = true)
-
-    /** Convenience builder for a [ChannelWithMetadata] with sensible defaults. */
-    private fun buildChannelWithMetadata(
+    private fun buildChannel(
         id: Int,
         tunerId: Int = 1,
+        number: String = "$id.1",
+        name: String = "Channel $id"
+    ) = Channel(id = id, tunerId = tunerId, number = number, name = name, isHd = true)
+
+    private fun cachedSnapshot(
+        tunerId: Int = 2,
+        tunerName: String = "Cached Tuner",
+        savedAtEpochMs: Long = 100L,
+        channelId: Int = 10,
         isFavorite: Boolean = false,
         isHidden: Boolean = false
-    ) = ChannelWithMetadata(
-        channel = buildChannel(id = id, tunerId = tunerId),
-        isFavorite = isFavorite,
-        isHidden = isHidden
+    ) = CachedChannelList(
+        tunerId = tunerId,
+        tunerName = tunerName,
+        savedAtEpochMs = savedAtEpochMs,
+        channels = listOf(
+            CachedChannel(
+                id = channelId,
+                tunerId = tunerId,
+                number = "2.1",
+                name = "Cached Channel",
+                isHd = true,
+                isFavorite = isFavorite,
+                isHidden = isHidden
+            )
+        )
     )
 
-    // ========== Returns channels with preferences merged ==========
+    // ========== Online load ==========
 
     @Test
-    fun `returns channels from channelRepository getChannelsWithMetadata`() = runTest {
-        val tunerId = 1
-        val preferences = ChannelPreferences.EMPTY
-        val expectedChannels = listOf(
-            buildChannelWithMetadata(id = 10, tunerId = tunerId),
-            buildChannelWithMetadata(id = 20, tunerId = tunerId, isFavorite = true)
+    fun `loadChannels resolves tuner name and saves snapshot with merged preferences`() = runTest {
+        val tunerId = 2
+        val channels = listOf(
+            buildChannel(id = 10, tunerId = tunerId, number = "4.1"),
+            buildChannel(id = 20, tunerId = tunerId, number = "2.1")
+        )
+        val preferences = ChannelPreferences(favorites = setOf(20), hidden = setOf(10))
+        val savedChannels = slot<List<ChannelWithMetadata>>()
+
+        coEvery { channelRepository.getTuners(testServer) } returns listOf(tunerId to "Living Room")
+        coEvery { channelRepository.getChannels(testServer, tunerId) } returns channels
+        coEvery {
+            preferencesRepository.getPreferencesResult(testServer, tunerId)
+        } returns PreferencesResult.Success(preferences)
+        coEvery {
+            channelCacheRepository.saveSnapshot(testServer, tunerId, "Living Room", capture(savedChannels), any())
+        } returns Unit
+
+        val result = useCase.loadChannels(testServer, tunerId)
+
+        assertTrue(result is ChannelsResult.Success)
+        result as ChannelsResult.Success
+        assertEquals("Living Room", result.tunerName)
+        assertFalse(result.isOffline)
+        assertEquals(listOf(20, 10), result.channels.map { it.channel.id })
+        assertTrue(result.channels.first { it.channel.id == 20 }.isFavorite)
+        assertTrue(result.channels.first { it.channel.id == 10 }.isHidden)
+        assertEquals(result.channels, savedChannels.captured)
+        coVerify(exactly = 1) {
+            channelCacheRepository.saveSnapshot(testServer, tunerId, "Living Room", any(), any())
+        }
+    }
+
+    @Test
+    fun `loadChannels picks first discovered tuner when tuner id is absent`() = runTest {
+        coEvery { channelRepository.getTuners(testServer) } returns listOf(
+            3 to "Bedroom",
+            4 to "Den"
+        )
+        coEvery { channelRepository.getChannels(testServer, 3) } returns emptyList()
+        coEvery {
+            preferencesRepository.getPreferencesResult(testServer, 3)
+        } returns PreferencesResult.Success(ChannelPreferences.EMPTY)
+        coEvery {
+            channelCacheRepository.saveSnapshot(testServer, 3, "Bedroom", emptyList(), any())
+        } returns Unit
+
+        val result = useCase.loadChannels(testServer)
+
+        assertTrue(result is ChannelsResult.Success)
+        result as ChannelsResult.Success
+        assertEquals("Bedroom", result.tunerName)
+        assertFalse(result.isOffline)
+        coVerify(exactly = 1) { channelRepository.getChannels(testServer, 3) }
+    }
+
+    @Test
+    fun `loadChannels fetches channels before preferences`() = runTest {
+        coEvery { channelRepository.getTuners(testServer) } returns listOf(2 to "Living Room")
+        coEvery { channelRepository.getChannels(testServer, 2) } returns emptyList()
+        coEvery {
+            preferencesRepository.getPreferencesResult(testServer, 2)
+        } returns PreferencesResult.Success(ChannelPreferences.EMPTY)
+        coEvery {
+            channelCacheRepository.saveSnapshot(testServer, 2, "Living Room", emptyList(), any())
+        } returns Unit
+
+        useCase.loadChannels(testServer, 2)
+
+        coVerifyOrder {
+            channelRepository.getTuners(testServer)
+            channelRepository.getChannels(testServer, 2)
+            preferencesRepository.getPreferencesResult(testServer, 2)
+        }
+    }
+
+    @Test
+    fun `loadChannels sorts non-favorites by numeric channel number`() = runTest {
+        val tunerId = 2
+        val channels = listOf(
+            buildChannel(id = 1, tunerId = tunerId, number = "11.1"),
+            buildChannel(id = 2, tunerId = tunerId, number = "2.1"),
+            buildChannel(id = 3, tunerId = tunerId, number = "4.1")
         )
 
-        coEvery { preferencesRepository.getPreferences(any(), any()) } returns preferences
-        coEvery { channelRepository.getChannelsWithMetadata(any(), any(), any()) } returns expectedChannels
-
-        val result = useCase(testServer, tunerId)
-
-        assertEquals(expectedChannels, result)
-    }
-
-    // ========== Passes tunerId to both repositories ==========
-
-    @Test
-    fun `passes tunerId to preferencesRepository`() = runTest {
-        val tunerId = 42
-
-        coEvery { preferencesRepository.getPreferences(any(), any()) } returns ChannelPreferences.EMPTY
-        coEvery { channelRepository.getChannelsWithMetadata(any(), any(), any()) } returns emptyList()
-
-        useCase(testServer, tunerId)
-
-        coVerify(exactly = 1) { preferencesRepository.getPreferences(testServer, tunerId) }
-    }
-
-    @Test
-    fun `passes tunerId to channelRepository`() = runTest {
-        val tunerId = 7
-
-        coEvery { preferencesRepository.getPreferences(any(), any()) } returns ChannelPreferences.EMPTY
-        coEvery { channelRepository.getChannelsWithMetadata(any(), any(), any()) } returns emptyList()
-
-        useCase(testServer, tunerId)
-
-        coVerify(exactly = 1) { channelRepository.getChannelsWithMetadata(testServer, tunerId, any()) }
-    }
-
-    // ========== Passes preferences to channelRepository ==========
-
-    @Test
-    fun `passes the exact preferences object returned by preferencesRepository to channelRepository`() = runTest {
-        val tunerId = 3
-        val preferences = ChannelPreferences(favorites = setOf(1, 2), hidden = setOf(5))
-        val preferencesSlot = slot<ChannelPreferences>()
-
-        coEvery { preferencesRepository.getPreferences(any(), any()) } returns preferences
+        coEvery { channelRepository.getTuners(testServer) } returns listOf(tunerId to "Living Room")
+        coEvery { channelRepository.getChannels(testServer, tunerId) } returns channels
         coEvery {
-            channelRepository.getChannelsWithMetadata(any(), any(), capture(preferencesSlot))
-        } returns emptyList()
+            preferencesRepository.getPreferencesResult(testServer, tunerId)
+        } returns PreferencesResult.Success(ChannelPreferences.EMPTY)
+        coEvery {
+            channelCacheRepository.saveSnapshot(testServer, tunerId, "Living Room", any(), any())
+        } returns Unit
 
-        useCase(testServer, tunerId)
+        val result = useCase.loadChannels(testServer, tunerId) as ChannelsResult.Success
 
-        // assertSame checks reference equality — the exact object was forwarded, not a copy.
-        assertSame(preferences, preferencesSlot.captured)
+        assertEquals(listOf("2.1", "4.1", "11.1"), result.channels.map { it.channel.number })
     }
 
-    // ========== Returns empty list when repository returns empty ==========
+    // ========== Offline fallback ==========
 
     @Test
-    fun `returns empty list when channelRepository returns empty list`() = runTest {
-        val tunerId = 1
+    fun `unreachable channel load returns exact-tuner snapshot offline`() = runTest {
+        val snapshot = cachedSnapshot(tunerId = 2, tunerName = "Living Room", isFavorite = true)
 
-        coEvery { preferencesRepository.getPreferences(any(), any()) } returns ChannelPreferences.EMPTY
-        coEvery { channelRepository.getChannelsWithMetadata(any(), any(), any()) } returns emptyList()
+        coEvery { channelRepository.getTuners(testServer) } returns listOf(2 to "Living Room")
+        coEvery {
+            channelRepository.getChannels(testServer, 2)
+        } throws ServerUnreachableException("offline")
+        coEvery { channelCacheRepository.getSnapshot(testServer, 2) } returns snapshot
 
-        val result = useCase(testServer, tunerId)
+        val result = useCase.loadChannels(testServer, 2)
 
-        assertEquals(emptyList<ChannelWithMetadata>(), result)
-    }
-
-    // ========== Forwards exceptions from preferencesRepository ==========
-
-    @Test(expected = RuntimeException::class)
-    fun `propagates exception thrown by preferencesRepository`() = runTest {
-        val tunerId = 1
-
-        coEvery { preferencesRepository.getPreferences(any(), any()) } throws RuntimeException("Preferences unavailable")
-
-        // channelRepository should never be reached — no stub needed
-        useCase(testServer, tunerId)
+        assertTrue(result is ChannelsResult.Success)
+        result as ChannelsResult.Success
+        assertTrue(result.isOffline)
+        assertEquals("Living Room", result.tunerName)
+        assertEquals(snapshot.toChannelsWithMetadata(), result.channels)
+        coVerify(exactly = 0) { channelCacheRepository.getLatestSnapshot(any()) }
+        coVerify(exactly = 0) { channelCacheRepository.saveSnapshot(any(), any(), any(), any(), any()) }
     }
 
     @Test
-    fun `does not call channelRepository when preferencesRepository throws`() = runTest {
-        val tunerId = 1
+    fun `unreachable tuner discovery returns newest snapshot offline`() = runTest {
+        val newest = cachedSnapshot(tunerId = 9, tunerName = "Newest Tuner")
 
-        coEvery { preferencesRepository.getPreferences(any(), any()) } throws RuntimeException("Network error")
+        coEvery {
+            channelRepository.getTuners(testServer)
+        } throws ServerUnreachableException("offline")
+        coEvery { channelCacheRepository.getLatestSnapshot(testServer) } returns newest
 
-        runCatching { useCase(testServer, tunerId) }
+        val result = useCase.loadChannels(testServer)
 
-        coVerify(exactly = 0) { channelRepository.getChannelsWithMetadata(any(), any(), any()) }
+        assertTrue(result is ChannelsResult.Success)
+        result as ChannelsResult.Success
+        assertTrue(result.isOffline)
+        assertEquals(9, result.channels.single().channel.tunerId)
+        assertEquals("Newest Tuner", result.tunerName)
+        coVerify(exactly = 0) { channelCacheRepository.getSnapshot(any(), any()) }
     }
 
-    // ========== setFavorite delegation ==========
+    @Test
+    fun `unreachable failure with no cached snapshot returns error`() = runTest {
+        val unreachable = ServerUnreachableException("offline")
+
+        coEvery { channelRepository.getTuners(testServer) } returns listOf(2 to "Living Room")
+        coEvery { channelRepository.getChannels(testServer, 2) } throws unreachable
+        coEvery { channelCacheRepository.getSnapshot(testServer, 2) } returns null
+
+        val result = useCase.loadChannels(testServer, 2)
+
+        assertTrue(result is ChannelsResult.Error)
+        result as ChannelsResult.Error
+        assertSame(unreachable, result.cause)
+        assertEquals("offline", result.message)
+        coVerify(exactly = 0) { channelCacheRepository.saveSnapshot(any(), any(), any(), any(), any()) }
+    }
 
     @Test
-    fun `setFavorite delegates to preferencesRepository`() = runTest {
-        coEvery { preferencesRepository.setFavorite(testServer, 7, true) } returns Unit
+    fun `401 channel failure returns error without reading cache`() = runTest {
+        val unauthorized = mockk<HttpException>(relaxed = true)
 
-        useCase.setFavorite(testServer, 7, true)
+        coEvery { channelRepository.getTuners(testServer) } returns listOf(2 to "Living Room")
+        coEvery { channelRepository.getChannels(testServer, 2) } throws unauthorized
 
+        val result = useCase.loadChannels(testServer, 2)
+
+        assertTrue(result is ChannelsResult.Error)
+        assertSame(unauthorized, (result as ChannelsResult.Error).cause)
+        coVerify(exactly = 0) { channelCacheRepository.getSnapshot(any(), any()) }
+        coVerify(exactly = 0) { channelCacheRepository.getLatestSnapshot(any()) }
+    }
+
+    @Test
+    fun `404 tuner discovery failure returns error without reading cache`() = runTest {
+        val notFound = mockk<HttpException>(relaxed = true)
+
+        coEvery { channelRepository.getTuners(testServer) } throws notFound
+
+        val result = useCase.loadChannels(testServer)
+
+        assertTrue(result is ChannelsResult.Error)
+        assertSame(notFound, (result as ChannelsResult.Error).cause)
+        coVerify(exactly = 0) { channelCacheRepository.getSnapshot(any(), any()) }
+        coVerify(exactly = 0) { channelCacheRepository.getLatestSnapshot(any()) }
+    }
+
+    // ========== Preferences-only failure ==========
+
+    @Test
+    fun `preferences failure returns online channels with empty preferences and leaves snapshot unchanged`() = runTest {
+        val channels = listOf(
+            buildChannel(id = 10, tunerId = 2, number = "4.1"),
+            buildChannel(id = 20, tunerId = 2, number = "2.1")
+        )
+
+        coEvery { channelRepository.getTuners(testServer) } returns listOf(2 to "Living Room")
+        coEvery { channelRepository.getChannels(testServer, 2) } returns channels
+        coEvery {
+            preferencesRepository.getPreferencesResult(testServer, 2)
+        } returns PreferencesResult.Failure(RuntimeException("Preferences unavailable"))
+
+        val result = useCase.loadChannels(testServer, 2)
+
+        assertTrue(result is ChannelsResult.Success)
+        result as ChannelsResult.Success
+        assertFalse(result.isOffline)
+        assertEquals(listOf(20, 10), result.channels.map { it.channel.id })
+        assertTrue(result.channels.none { it.isFavorite || it.isHidden })
+        coVerify(exactly = 0) {
+            channelCacheRepository.saveSnapshot(any(), any(), any(), any(), any())
+        }
+    }
+
+    // ========== setFavorite / setHidden delegation ==========
+
+    @Test
+    fun `setFavorite delegates to preferencesRepository and returns confirmed response`() = runTest {
+        val response = ChannelPreferenceUpdateResponse(
+            success = true,
+            channelId = 7,
+            isFavorite = true,
+            isHidden = false
+        )
+        coEvery { preferencesRepository.setFavorite(testServer, 7, true) } returns response
+
+        val result = useCase.setFavorite(testServer, 7, true)
+
+        assertEquals(response, result)
         coVerify(exactly = 1) { preferencesRepository.setFavorite(testServer, 7, true) }
+    }
+
+    @Test
+    fun `setHidden delegates to preferencesRepository and returns confirmed response`() = runTest {
+        val response = ChannelPreferenceUpdateResponse(
+            success = true,
+            channelId = 7,
+            isFavorite = false,
+            isHidden = true
+        )
+        coEvery { preferencesRepository.setHidden(testServer, 7, true) } returns response
+
+        val result = useCase.setHidden(testServer, 7, true)
+
+        assertEquals(response, result)
+        coVerify(exactly = 1) { preferencesRepository.setHidden(testServer, 7, true) }
     }
 }

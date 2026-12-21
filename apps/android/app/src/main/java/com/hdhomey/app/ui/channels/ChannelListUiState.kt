@@ -17,13 +17,47 @@ sealed interface ChannelListUiState {
     /**
      * Channels loaded successfully.
      *
-     * @property channels Ordered list of channels with user preference metadata
+     * @property channels All channels loaded for the shown tuner (visible + hidden)
      * @property tunerName Human-readable label for the tuner shown in the toolbar
+     * @property isOffline Whether the list came from the offline cache and writes are read-only
+     * @property searchQuery Current-tuner search text
+     * @property showHidden Whether hidden channels are revealed
      */
     data class Success(
         val channels: List<ChannelWithMetadata>,
-        val tunerName: String
-    ) : ChannelListUiState
+        val tunerName: String,
+        val isOffline: Boolean = false,
+        val searchQuery: String = "",
+        val showHidden: Boolean = false
+    ) : ChannelListUiState {
+
+        /**
+         * Visible channels favorites-first then numeric; hidden channels appended by number when [showHidden].
+         */
+        val displayedChannels: List<ChannelWithMetadata>
+            get() {
+                val query = searchQuery.trim()
+                val matching = if (query.isEmpty()) {
+                    channels
+                } else {
+                    channels.filter { channel ->
+                        channel.channel.number.contains(query, ignoreCase = true) ||
+                            channel.channel.name.contains(query, ignoreCase = true)
+                    }
+                }
+                val visible = matching
+                    .filter { !it.isHidden }
+                    .sortedWith(
+                        compareByDescending<ChannelWithMetadata> { it.isFavorite }
+                            .thenBy { it.channel.sortKey }
+                    )
+                if (!showHidden) return visible
+                val hidden = matching
+                    .filter { it.isHidden }
+                    .sortedBy { it.channel.sortKey }
+                return visible + hidden
+            }
+    }
 
     /**
      * Error occurred while loading channels.

@@ -1,6 +1,7 @@
 package com.hdhomey.app.api
 
 import com.hdhomey.app.api.models.ChannelDto
+import com.hdhomey.app.api.models.ChannelHiddenUpdateRequest
 import com.hdhomey.app.api.models.ChannelPreferenceDto
 import com.hdhomey.app.api.models.ChannelPreferenceUpdateRequest
 import com.hdhomey.app.api.models.ChannelPreferenceUpdateResponse
@@ -125,5 +126,14 @@ interface HdHomeyApiService {
     @POST("api/preferences/channels")
     suspend fun setChannelFavorite(
         @Body request: ChannelPreferenceUpdateRequest
+    ): ChannelPreferenceUpdateResponse
+
+    /**
+     * Persist the hidden state for a channel.
+     * @return [ChannelPreferenceUpdateResponse] echoing the stored favorite/hidden state.
+     */
+    @POST("api/preferences/channels")
+    suspend fun setChannelHidden(
+        @Body request: ChannelHiddenUpdateRequest
     ): ChannelPreferenceUpdateResponse
 }

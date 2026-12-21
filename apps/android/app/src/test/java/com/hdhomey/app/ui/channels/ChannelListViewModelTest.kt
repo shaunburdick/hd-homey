@@ -1,16 +1,19 @@
 package com.hdhomey.app.ui.channels
 
 import app.cash.turbine.test
+import com.hdhomey.app.api.models.ChannelPreferenceUpdateResponse
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.data.provider.CurrentServerProvider
+import com.hdhomey.app.data.repository.ChannelCacheRepository
 import com.hdhomey.app.domain.model.Channel
 import com.hdhomey.app.domain.model.ChannelWithMetadata
-import com.hdhomey.app.data.repository.ChannelRepository
+import com.hdhomey.app.domain.usecase.ChannelsResult
 import com.hdhomey.app.domain.usecase.GetChannelsUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -20,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -37,7 +41,7 @@ class ChannelListViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
 
     private val getChannelsUseCase: GetChannelsUseCase = mockk()
-    private val channelRepository: ChannelRepository = mockk()
+    private val channelCacheRepository: ChannelCacheRepository = mockk()
     private val currentServerProvider: CurrentServerProvider = mockk()
 
     /** Test server fixture returned by [currentServerProvider.getActiveServer]. */
@@ -73,8 +77,42 @@ class ChannelListViewModelTest {
     /** Convenience factory — keeps test bodies focused on behaviour, not construction. */
     private fun createViewModel() = ChannelListViewModel(
         getChannelsUseCase = getChannelsUseCase,
-        channelRepository = channelRepository,
+        channelCacheRepository = channelCacheRepository,
         currentServerProvider = currentServerProvider
+    )
+
+    private fun channel(
+        id: Int,
+        number: String,
+        name: String,
+        tunerId: Int = 1,
+        isFavorite: Boolean = false,
+        isHidden: Boolean = false
+    ) = ChannelWithMetadata(
+        channel = Channel(id = id, tunerId = tunerId, number = number, name = name, isHd = true),
+        isFavorite = isFavorite,
+        isHidden = isHidden
+    )
+
+    private fun success(
+        channels: List<ChannelWithMetadata>,
+        tunerName: String = "Living Room",
+        isOffline: Boolean = false
+    ) = ChannelsResult.Success(
+        channels = channels,
+        tunerName = tunerName,
+        isOffline = isOffline
+    )
+
+    private fun preferenceResponse(
+        channelId: Int,
+        isFavorite: Boolean = false,
+        isHidden: Boolean = false
+    ) = ChannelPreferenceUpdateResponse(
+        success = true,
+        channelId = channelId,
+        isFavorite = isFavorite,
+        isHidden = isHidden
     )
 
     // ========== Initial state ==========
@@ -90,14 +128,9 @@ class ChannelListViewModelTest {
     @Test
     fun `loadChannels emits Success with channels`() = runTest {
         val channels = listOf(
-            ChannelWithMetadata(
-                channel = Channel(id = 1, tunerId = 1, number = "2.1", name = "CBS", isHd = true),
-                isFavorite = false,
-                isHidden = false
-            )
+            channel(id = 1, number = "2.1", name = "CBS")
         )
-        coEvery { getChannelsUseCase(testServer, 1) } returns channels
-        coEvery { channelRepository.getTuners(testServer) } returns listOf(1 to "Living Room")
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(channels)
 
         val viewModel = createViewModel()
 
@@ -121,14 +154,12 @@ class ChannelListViewModelTest {
     @Test
     fun `loadChannels Success contains tunerName from backend API`() = runTest {
         val channels = listOf(
-            ChannelWithMetadata(
-                channel = Channel(id = 2, tunerId = 5, number = "4.1", name = "NBC", isHd = true),
-                isFavorite = true,
-                isHidden = false
-            )
+            channel(id = 2, number = "4.1", name = "NBC", tunerId = 5, isFavorite = true)
         )
-        coEvery { getChannelsUseCase(testServer, 5) } returns channels
-        coEvery { channelRepository.getTuners(testServer) } returns listOf(5 to "Living Room")
+        coEvery { getChannelsUseCase.loadChannels(testServer, 5) } returns success(
+            channels,
+            tunerName = "Living Room"
+        )
 
         val viewModel = createViewModel()
 
@@ -148,15 +179,12 @@ class ChannelListViewModelTest {
     @Test
     fun `loadChannels Success falls back to Tuner N when tuner not found in list`() = runTest {
         val channels = listOf(
-            ChannelWithMetadata(
-                channel = Channel(id = 3, tunerId = 7, number = "5.1", name = "FOX", isHd = true),
-                isFavorite = false,
-                isHidden = false
-            )
+            channel(id = 3, number = "5.1", name = "FOX", tunerId = 7)
         )
-        coEvery { getChannelsUseCase(testServer, 7) } returns channels
-        // Tuner 7 is absent from the list returned by the repository.
-        coEvery { channelRepository.getTuners(testServer) } returns emptyList()
+        coEvery { getChannelsUseCase.loadChannels(testServer, 7) } returns success(
+            channels,
+            tunerName = "Tuner 7"
+        )
 
         val viewModel = createViewModel()
 
@@ -176,19 +204,10 @@ class ChannelListViewModelTest {
     @Test
     fun `loadChannels Success preserves channel metadata`() = runTest {
         val channels = listOf(
-            ChannelWithMetadata(
-                channel = Channel(id = 10, tunerId = 1, number = "7.1", name = "ABC", isHd = true),
-                isFavorite = true,
-                isHidden = false
-            ),
-            ChannelWithMetadata(
-                channel = Channel(id = 11, tunerId = 1, number = "9.2", name = "PBS", isHd = false),
-                isFavorite = false,
-                isHidden = true
-            )
+            channel(id = 10, number = "7.1", name = "ABC", isFavorite = true),
+            channel(id = 11, number = "9.2", name = "PBS", isHidden = true)
         )
-        coEvery { getChannelsUseCase(testServer, 1) } returns channels
-        coEvery { channelRepository.getTuners(testServer) } returns listOf(1 to "Living Room")
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(channels)
 
         val viewModel = createViewModel()
 
@@ -211,8 +230,7 @@ class ChannelListViewModelTest {
 
     @Test
     fun `loadChannels emits Empty when no channels returned`() = runTest {
-        coEvery { getChannelsUseCase(testServer, 1) } returns emptyList()
-        coEvery { channelRepository.getTuners(testServer) } returns listOf(1 to "Living Room")
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(emptyList())
 
         val viewModel = createViewModel()
 
@@ -229,8 +247,10 @@ class ChannelListViewModelTest {
     // ========== loadChannels — error path ==========
 
     @Test
-    fun `loadChannels emits Error on exception`() = runTest {
-        coEvery { getChannelsUseCase(testServer, 1) } throws RuntimeException("Network error")
+    fun `loadChannels emits Error when loader returns error`() = runTest {
+        coEvery {
+            getChannelsUseCase.loadChannels(testServer, 1)
+        } returns ChannelsResult.Error("Network error")
 
         val viewModel = createViewModel()
 
@@ -249,8 +269,10 @@ class ChannelListViewModelTest {
     }
 
     @Test
-    fun `loadChannels Error message falls back when exception has no message`() = runTest {
-        coEvery { getChannelsUseCase(testServer, 1) } throws RuntimeException()
+    fun `loadChannels Error message falls back when loader message is blank`() = runTest {
+        coEvery {
+            getChannelsUseCase.loadChannels(testServer, 1)
+        } returns ChannelsResult.Error("")
 
         val viewModel = createViewModel()
 
@@ -292,14 +314,9 @@ class ChannelListViewModelTest {
     @Test
     fun `loadChannels resets state to Loading on each call`() = runTest {
         val channels = listOf(
-            ChannelWithMetadata(
-                channel = Channel(id = 1, tunerId = 1, number = "2.1", name = "CBS", isHd = true),
-                isFavorite = false,
-                isHidden = false
-            )
+            channel(id = 1, number = "2.1", name = "CBS")
         )
-        coEvery { getChannelsUseCase(testServer, 1) } returns channels
-        coEvery { channelRepository.getTuners(testServer) } returns listOf(1 to "Living Room")
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(channels)
 
         val viewModel = createViewModel()
 
@@ -326,14 +343,11 @@ class ChannelListViewModelTest {
     @Test
     fun `retryLoad re-uses last tunerId and succeeds after initial failure`() = runTest {
         val channels = listOf(
-            ChannelWithMetadata(
-                channel = Channel(id = 1, tunerId = 1, number = "2.1", name = "CBS", isHd = true),
-                isFavorite = false,
-                isHidden = false
-            )
+            channel(id = 1, number = "2.1", name = "CBS")
         )
-        coEvery { getChannelsUseCase(testServer, 1) } throws RuntimeException("Network error") andThen channels
-        coEvery { channelRepository.getTuners(testServer) } returns listOf(1 to "Living Room")
+        coEvery {
+            getChannelsUseCase.loadChannels(testServer, 1)
+        } returns ChannelsResult.Error("Network error") andThen success(channels)
 
         val viewModel = createViewModel()
 
@@ -373,26 +387,266 @@ class ChannelListViewModelTest {
         }
     }
 
+    @Test
+    fun `retryLoad after auto-detect error auto-detects again`() = runTest {
+        val channels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS", tunerId = 3)
+        )
+        coEvery {
+            getChannelsUseCase.loadChannels(testServer, null)
+        } returns ChannelsResult.Error("No tuners available") andThen success(channels)
+
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            awaitItem() // Initial Loading
+
+            viewModel.loadChannels()
+            assertTrue(awaitItem() is ChannelListUiState.Error)
+
+            viewModel.retryLoad()
+            assertEquals(ChannelListUiState.Loading, awaitItem())
+
+            val successState = awaitItem()
+            assertTrue(successState is ChannelListUiState.Success)
+            if (successState is ChannelListUiState.Success) {
+                assertEquals(1, successState.channels.size)
+            }
+        }
+    }
+
+    @Test
+    fun `retryLoad after auto-detect Empty auto-detects again`() = runTest {
+        val channels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS", tunerId = 3)
+        )
+        coEvery {
+            getChannelsUseCase.loadChannels(testServer, null)
+        } returns success(emptyList()) andThen success(channels)
+
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            awaitItem() // Initial Loading
+
+            viewModel.loadChannels()
+            assertEquals(ChannelListUiState.Empty, awaitItem())
+
+            viewModel.retryLoad()
+            assertEquals(ChannelListUiState.Loading, awaitItem())
+
+            val successState = awaitItem()
+            assertTrue(successState is ChannelListUiState.Success)
+            if (successState is ChannelListUiState.Success) {
+                assertEquals(1, successState.channels.size)
+            }
+        }
+    }
+
+    // ========== search ==========
+
+    @Test
+    fun `search matches number and name case-insensitively and clearing restores the list`() = runTest {
+        val channels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS"),
+            channel(id = 2, number = "4.1", name = "NBC"),
+            channel(id = 3, number = "9.1", name = "PBS")
+        )
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(channels)
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        viewModel.setSearchQuery("4.1")
+        assertEquals(
+            listOf(2),
+            (viewModel.uiState.value as ChannelListUiState.Success).displayedChannels.map { it.channel.id }
+        )
+
+        viewModel.setSearchQuery("cbs")
+        assertEquals(
+            listOf(1),
+            (viewModel.uiState.value as ChannelListUiState.Success).displayedChannels.map { it.channel.id }
+        )
+
+        viewModel.setSearchQuery("")
+        assertEquals(
+            listOf(1, 2, 3),
+            (viewModel.uiState.value as ChannelListUiState.Success).displayedChannels.map { it.channel.id }
+        )
+    }
+
+    @Test
+    fun `channels from another tuner are never in the filtered state`() = runTest {
+        val tunerOneChannels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS", tunerId = 1),
+            channel(id = 2, number = "4.1", name = "NBC", tunerId = 1),
+            channel(id = 99, number = "4.2", name = "OTHER", tunerId = 2)
+        )
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(tunerOneChannels)
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as ChannelListUiState.Success
+        assertTrue(state.channels.all { it.channel.tunerId == 1 })
+
+        viewModel.setSearchQuery("other")
+        assertTrue((viewModel.uiState.value as ChannelListUiState.Success).displayedChannels.isEmpty())
+
+        val tunerTwoChannels = listOf(
+            channel(id = 3, number = "4.1", name = "ESPN", tunerId = 2)
+        )
+        coEvery { getChannelsUseCase.loadChannels(testServer, 2) } returns success(
+            tunerTwoChannels,
+            tunerName = "Bedroom"
+        )
+        viewModel.loadChannels(2)
+        advanceUntilIdle()
+        viewModel.setSearchQuery("4.1")
+
+        val filtered = (viewModel.uiState.value as ChannelListUiState.Success).displayedChannels
+        assertEquals(listOf(3), filtered.map { it.channel.id })
+        assertTrue(filtered.all { it.channel.tunerId == 2 })
+    }
+
+    // ========== hidden channels ==========
+
+    @Test
+    fun `show hidden reveals hidden channels and unhide moves them back`() = runTest {
+        val channels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS"),
+            channel(id = 2, number = "4.1", name = "NBC", isHidden = true),
+            channel(id = 3, number = "6.1", name = "ABC")
+        )
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(channels)
+        coEvery {
+            getChannelsUseCase.setHidden(testServer, 2, false)
+        } returns preferenceResponse(2, isHidden = false)
+        coEvery {
+            channelCacheRepository.saveSnapshot(testServer, 1, "Living Room", any(), any())
+        } returns Unit
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        var state = viewModel.uiState.value as ChannelListUiState.Success
+        assertEquals(listOf(1, 3), state.displayedChannels.map { it.channel.id })
+
+        viewModel.toggleShowHidden()
+        state = viewModel.uiState.value as ChannelListUiState.Success
+        assertTrue(state.showHidden)
+        assertEquals(listOf(1, 3, 2), state.displayedChannels.map { it.channel.id })
+
+        viewModel.unhideChannel(2)
+        advanceUntilIdle()
+
+        state = viewModel.uiState.value as ChannelListUiState.Success
+        assertEquals(listOf(1, 2, 3), state.displayedChannels.map { it.channel.id })
+        assertFalse(state.channels.first { it.channel.id == 2 }.isHidden)
+        coVerify(exactly = 1) { getChannelsUseCase.setHidden(testServer, 2, false) }
+    }
+
+    @Test
+    fun `hide clears favorite and favorite clears hidden`() = runTest {
+        val channels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS", isFavorite = true),
+            channel(id = 2, number = "4.1", name = "NBC", isHidden = true)
+        )
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(channels)
+        coEvery {
+            getChannelsUseCase.setHidden(testServer, 1, true)
+        } returns preferenceResponse(1, isFavorite = false, isHidden = true)
+        coEvery {
+            getChannelsUseCase.setFavorite(testServer, 2, true)
+        } returns preferenceResponse(2, isFavorite = true, isHidden = false)
+        coEvery {
+            channelCacheRepository.saveSnapshot(testServer, 1, "Living Room", any(), any())
+        } returns Unit
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        viewModel.hideChannel(1)
+        advanceUntilIdle()
+        var state = viewModel.uiState.value as ChannelListUiState.Success
+        val hiddenOne = state.channels.first { it.channel.id == 1 }
+        assertTrue(hiddenOne.isHidden)
+        assertFalse(hiddenOne.isFavorite)
+
+        viewModel.toggleFavorite(2)
+        advanceUntilIdle()
+        state = viewModel.uiState.value as ChannelListUiState.Success
+        val favoredTwo = state.channels.first { it.channel.id == 2 }
+        assertTrue(favoredTwo.isFavorite)
+        assertFalse(favoredTwo.isHidden)
+
+        coVerify(exactly = 1) { getChannelsUseCase.setHidden(testServer, 1, true) }
+        coVerify(exactly = 1) { getChannelsUseCase.setFavorite(testServer, 2, true) }
+    }
+
+    @Test
+    fun `offline state ignores favorite and hide mutations while search and reveal still work`() = runTest {
+        val channels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS"),
+            channel(id = 2, number = "4.1", name = "NBC", isHidden = true)
+        )
+        coEvery {
+            getChannelsUseCase.loadChannels(testServer, 1)
+        } returns success(channels, isOffline = true)
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        viewModel.toggleFavorite(1)
+        viewModel.hideChannel(1)
+        viewModel.unhideChannel(2)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { getChannelsUseCase.setFavorite(any(), any(), any()) }
+        coVerify(exactly = 0) { getChannelsUseCase.setHidden(any(), any(), any()) }
+        coVerify(exactly = 0) {
+            channelCacheRepository.saveSnapshot(any(), any(), any(), any(), any())
+        }
+
+        var state = viewModel.uiState.value as ChannelListUiState.Success
+        assertTrue(state.isOffline)
+        assertFalse(state.channels.first { it.channel.id == 1 }.isFavorite)
+        assertFalse(state.channels.first { it.channel.id == 1 }.isHidden)
+        assertTrue(state.channels.first { it.channel.id == 2 }.isHidden)
+
+        viewModel.setSearchQuery("cbs")
+        state = viewModel.uiState.value as ChannelListUiState.Success
+        assertEquals(listOf(1), state.displayedChannels.map { it.channel.id })
+
+        viewModel.setSearchQuery("")
+        viewModel.toggleShowHidden()
+        state = viewModel.uiState.value as ChannelListUiState.Success
+        assertTrue(state.showHidden)
+        assertEquals(listOf(1, 2), state.displayedChannels.map { it.channel.id })
+    }
+
     // ========== toggleFavorite ==========
 
     private fun favoriteTestChannels() = listOf(
-        ChannelWithMetadata(
-            channel = Channel(id = 1, tunerId = 1, number = "2.1", name = "CBS", isHd = true),
-            isFavorite = false,
-            isHidden = false
-        ),
-        ChannelWithMetadata(
-            channel = Channel(id = 2, tunerId = 1, number = "4.1", name = "NBC", isHd = true),
-            isFavorite = false,
-            isHidden = false
-        )
+        channel(id = 1, number = "2.1", name = "CBS"),
+        channel(id = 2, number = "4.1", name = "NBC")
     )
 
     @Test
     fun `toggleFavorite persists the new state and sorts favorites first`() = runTest {
-        coEvery { getChannelsUseCase(testServer, 1) } returns favoriteTestChannels()
-        coEvery { channelRepository.getTuners(testServer) } returns listOf(1 to "Living Room")
-        coEvery { getChannelsUseCase.setFavorite(testServer, 2, true) } returns Unit
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(favoriteTestChannels())
+        coEvery {
+            getChannelsUseCase.setFavorite(testServer, 2, true)
+        } returns preferenceResponse(2, isFavorite = true)
+        coEvery {
+            channelCacheRepository.saveSnapshot(testServer, 1, "Living Room", any(), any())
+        } returns Unit
 
         val viewModel = createViewModel()
         viewModel.loadChannels(1)
@@ -412,9 +666,10 @@ class ChannelListViewModelTest {
 
     @Test
     fun `toggleFavorite reverts the optimistic state when persistence fails`() = runTest {
-        coEvery { getChannelsUseCase(testServer, 1) } returns favoriteTestChannels()
-        coEvery { channelRepository.getTuners(testServer) } returns listOf(1 to "Living Room")
-        coEvery { getChannelsUseCase.setFavorite(testServer, 2, true) } throws RuntimeException("Network error")
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(favoriteTestChannels())
+        coEvery {
+            getChannelsUseCase.setFavorite(testServer, 2, true)
+        } throws RuntimeException("Network error")
 
         val viewModel = createViewModel()
         viewModel.loadChannels(1)
@@ -430,5 +685,180 @@ class ChannelListViewModelTest {
             assertTrue(state.channels.none { it.isFavorite })
         }
         coVerify(exactly = 1) { getChannelsUseCase.setFavorite(testServer, 2, true) }
+        coVerify(exactly = 0) {
+            channelCacheRepository.saveSnapshot(any(), any(), any(), any(), any())
+        }
+    }
+
+    @Test
+    fun `hide rollback restores previous favorite flag on API failure`() = runTest {
+        val channels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS", isFavorite = true)
+        )
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(channels)
+        coEvery {
+            getChannelsUseCase.setHidden(testServer, 1, true)
+        } throws RuntimeException("Network error")
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        viewModel.hideChannel(1)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as ChannelListUiState.Success
+        val channel = state.channels.single()
+        assertTrue(channel.isFavorite)
+        assertFalse(channel.isHidden)
+        coVerify(exactly = 0) {
+            channelCacheRepository.saveSnapshot(any(), any(), any(), any(), any())
+        }
+    }
+
+    @Test
+    fun `successful mutation reconciles server response and rewrites cached snapshot`() = runTest {
+        val channels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS"),
+            channel(id = 2, number = "4.1", name = "NBC", isHidden = true)
+        )
+        val savedChannels = slot<List<ChannelWithMetadata>>()
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(channels)
+        coEvery {
+            getChannelsUseCase.setHidden(testServer, 1, true)
+        } returns preferenceResponse(1, isFavorite = false, isHidden = true)
+        coEvery {
+            channelCacheRepository.saveSnapshot(
+                testServer,
+                1,
+                "Living Room",
+                capture(savedChannels),
+                any()
+            )
+        } returns Unit
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        viewModel.hideChannel(1)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            channelCacheRepository.saveSnapshot(testServer, 1, "Living Room", any(), any())
+        }
+        val savedOne = savedChannels.captured.first { it.channel.id == 1 }
+        assertTrue(savedOne.isHidden)
+        assertFalse(savedOne.isFavorite)
+        assertEquals(2, savedChannels.captured.size)
+        assertTrue(savedChannels.captured.first { it.channel.id == 2 }.isHidden)
+    }
+
+    // ========== server switch and offline scope isolation ==========
+
+    @Test
+    fun `server switch resets state and loads only the new scope snapshot`() = runTest {
+        val otherServer = Server(
+            id = "other-server",
+            name = "Other Server",
+            url = "http://192.168.1.200:3000",
+            jwt = "other-jwt",
+            expiresAt = System.currentTimeMillis() + 86_400_000L,
+            userRole = "viewer",
+            username = "otheruser"
+        )
+        val activeServerFlow = MutableStateFlow<Server?>(null)
+        every { currentServerProvider.activeServerFlow } returns activeServerFlow
+        var activeServer = testServer
+        every { currentServerProvider.getActiveServer() } answers { activeServer }
+
+        coEvery {
+            getChannelsUseCase.loadChannels(testServer, 1)
+        } returns success(listOf(channel(id = 1, number = "2.1", name = "CBS", isFavorite = true)))
+        coEvery {
+            getChannelsUseCase.loadChannels(otherServer, null)
+        } returns success(
+            listOf(channel(id = 10, number = "9.1", name = "PBS", tunerId = 2)),
+            tunerName = "Tuner B",
+            isOffline = true
+        )
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        activeServer = otherServer
+        activeServerFlow.value = otherServer
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state is ChannelListUiState.Success)
+        state as ChannelListUiState.Success
+        assertEquals("Tuner B", state.tunerName)
+        assertTrue(state.isOffline)
+        assertEquals(listOf(10), state.channels.map { it.channel.id })
+        assertTrue(state.channels.none { it.isFavorite || it.isHidden })
+        coVerify(exactly = 1) { getChannelsUseCase.loadChannels(otherServer, null) }
+    }
+
+    @Test
+    fun `offline reload after cache clear emits Error and never shows previous list`() = runTest {
+        val channels = listOf(
+            channel(id = 1, number = "2.1", name = "CBS", isFavorite = true)
+        )
+        coEvery {
+            getChannelsUseCase.loadChannels(testServer, 1)
+        } returns success(channels) andThen ChannelsResult.Error("Server unreachable")
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is ChannelListUiState.Success)
+
+        viewModel.retryLoad()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state is ChannelListUiState.Error)
+        state as ChannelListUiState.Error
+        assertEquals("Server unreachable", state.message)
+        assertTrue(state.isRetryable)
+    }
+
+    @Test
+    fun `server switch to uncached offline scope emits Error and never shows previous list`() = runTest {
+        val uncachedServer = Server(
+            id = "uncached-server",
+            name = "Uncached Server",
+            url = "http://192.168.1.201:3000",
+            jwt = "uncached-jwt",
+            expiresAt = System.currentTimeMillis() + 86_400_000L,
+            userRole = "viewer",
+            username = "otheruser"
+        )
+        val activeServerFlow = MutableStateFlow<Server?>(null)
+        every { currentServerProvider.activeServerFlow } returns activeServerFlow
+        var activeServer = testServer
+        every { currentServerProvider.getActiveServer() } answers { activeServer }
+
+        coEvery {
+            getChannelsUseCase.loadChannels(testServer, 1)
+        } returns success(listOf(channel(id = 1, number = "2.1", name = "CBS", isFavorite = true)))
+        coEvery {
+            getChannelsUseCase.loadChannels(uncachedServer, null)
+        } returns ChannelsResult.Error("Server unreachable")
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        activeServer = uncachedServer
+        activeServerFlow.value = uncachedServer
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state is ChannelListUiState.Error)
+        state as ChannelListUiState.Error
+        assertEquals("Server unreachable", state.message)
     }
 }

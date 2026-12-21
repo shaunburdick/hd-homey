@@ -2,6 +2,7 @@ package com.hdhomey.app.data.repository
 
 import com.hdhomey.app.api.HdHomeyApiService
 import com.hdhomey.app.api.HdHomeyApiServiceProvider
+import com.hdhomey.app.api.models.ChannelHiddenUpdateRequest
 import com.hdhomey.app.api.models.ChannelPreferenceDto
 import com.hdhomey.app.api.models.ChannelPreferenceUpdateRequest
 import com.hdhomey.app.api.models.ChannelPreferenceUpdateResponse
@@ -19,8 +20,10 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -29,12 +32,13 @@ import org.junit.Test
  * Unit tests for [PreferencesRepository].
  *
  * Verifies that:
- * - The cache is keyed by `"$serverUrl|$tunerId"` so different servers/tuners
- *   never return stale data from each other.
+ * - The cache is keyed by `"$serverId|$username|$tunerId"` so different
+ *   servers, users, and tuners never return stale data from each other.
  * - The cache TTL is respected (entries older than [CACHE_TTL_MS] are re-fetched).
  * - [invalidateCache] clears all entries.
  * - [invalidateCacheForServer] clears entries for a specific server only.
  * - API errors gracefully return [ChannelPreferences.EMPTY].
+ * - Favorite and hidden writes return the confirmed state and invalidate cache.
  */
 class PreferencesRepositoryTest {
 
@@ -141,6 +145,42 @@ class PreferencesRepositoryTest {
         coVerify(exactly = 2) { service.getChannelPreferences(any()) }
     }
 
+    @Test
+    fun `getPreferences does not share cache across usernames on the same server`() = runTest {
+        val aliceServer = serverA.copy(username = "alice", jwt = "jwt-alice")
+        val bobServer = serverA.copy(username = "bob", jwt = "jwt-bob")
+        val aliceService = mockApiService(favoriteDto)
+        val bobService = mockApiService()
+        stubProvider(aliceServer, aliceService)
+        stubProvider(bobServer, bobService)
+
+        val alicePrefs = repository.getPreferences(aliceServer)
+        val bobPrefs = repository.getPreferences(bobServer)
+
+        assertEquals(setOf(42), alicePrefs.favorites)
+        assertTrue(bobPrefs.favorites.isEmpty())
+        coVerify(exactly = 1) { aliceService.getChannelPreferences(any()) }
+        coVerify(exactly = 1) { bobService.getChannelPreferences(any()) }
+    }
+
+    @Test
+    fun `getPreferences does not share cache across server ids with the same URL and user`() = runTest {
+        val aliceServer = serverA.copy(username = "alice", jwt = "jwt-alice")
+        val otherIdServer = aliceServer.copy(id = "server-c", jwt = "jwt-c")
+        val aliceService = mockApiService(favoriteDto)
+        val otherIdService = mockApiService()
+        stubProvider(aliceServer, aliceService)
+        stubProvider(otherIdServer, otherIdService)
+
+        val alicePrefs = repository.getPreferences(aliceServer)
+        val otherIdPrefs = repository.getPreferences(otherIdServer)
+
+        assertEquals(setOf(42), alicePrefs.favorites)
+        assertTrue(otherIdPrefs.favorites.isEmpty())
+        coVerify(exactly = 1) { aliceService.getChannelPreferences(any()) }
+        coVerify(exactly = 1) { otherIdService.getChannelPreferences(any()) }
+    }
+
     // ========== Cache invalidation ==========
 
     @Test
@@ -183,6 +223,29 @@ class PreferencesRepositoryTest {
     // ========== Error handling ==========
 
     @Test
+    fun `getPreferencesResult returns Success for a legitimate empty preference set`() = runTest {
+        val service = mockApiService()
+        stubProvider(serverA, service)
+
+        val result = repository.getPreferencesResult(serverA)
+
+        assertEquals(PreferencesResult.Success(ChannelPreferences.EMPTY), result)
+    }
+
+    @Test
+    fun `getPreferencesResult returns Failure on API error`() = runTest {
+        val failure = RuntimeException("Network error")
+        val service: HdHomeyApiService = mockk()
+        coEvery { service.getChannelPreferences(any()) } throws failure
+        stubProvider(serverA, service)
+
+        val result = repository.getPreferencesResult(serverA)
+
+        assertTrue(result is PreferencesResult.Failure)
+        assertSame(failure, (result as PreferencesResult.Failure).cause)
+    }
+
+    @Test
     fun `getPreferences returns EMPTY on API error`() = runTest {
         val service: HdHomeyApiService = mockk()
         coEvery { service.getChannelPreferences(any()) } throws RuntimeException("Network error")
@@ -215,25 +278,54 @@ class PreferencesRepositoryTest {
     // ========== setFavorite ==========
 
     @Test
-    fun `setFavorite calls the API and invalidates the cached preferences`() = runTest {
+    fun `setFavorite calls the API, returns confirmed state, and invalidates cached preferences`() = runTest {
         val service = mockApiService(favoriteDto)
         stubProvider(serverA, service)
         repository.getPreferences(serverA)
-        coEvery {
-            service.setChannelFavorite(ChannelPreferenceUpdateRequest(channelId = 42, isFavorite = false))
-        } returns ChannelPreferenceUpdateResponse(
+        val response = ChannelPreferenceUpdateResponse(
             success = true,
             channelId = 42,
             isFavorite = false,
             isHidden = false
         )
+        coEvery {
+            service.setChannelFavorite(ChannelPreferenceUpdateRequest(channelId = 42, isFavorite = false))
+        } returns response
 
-        repository.setFavorite(serverA, channelId = 42, isFavorite = false)
+        val result = repository.setFavorite(serverA, channelId = 42, isFavorite = false)
         repository.getPreferences(serverA)
 
+        assertEquals(response, result)
         coVerify(exactly = 1) {
             service.setChannelFavorite(ChannelPreferenceUpdateRequest(channelId = 42, isFavorite = false))
         }
+        coVerify(exactly = 2) { service.getChannelPreferences(any()) }
+    }
+
+    @Test
+    fun `setHidden calls hidden endpoint with channelId and isHidden only and invalidates cache`() = runTest {
+        val service = mockApiService(favoriteDto)
+        stubProvider(serverA, service)
+        repository.getPreferences(serverA)
+        val request = ChannelHiddenUpdateRequest(channelId = 42, isHidden = true)
+        val response = ChannelPreferenceUpdateResponse(
+            success = true,
+            channelId = 42,
+            isFavorite = false,
+            isHidden = true
+        )
+        coEvery { service.setChannelHidden(request) } returns response
+
+        val result = repository.setHidden(serverA, channelId = 42, isHidden = true)
+        repository.getPreferences(serverA)
+
+        assertEquals(response, result)
+        assertEquals(
+            "{\"channelId\":42,\"isHidden\":true}",
+            Json.encodeToString(ChannelHiddenUpdateRequest.serializer(), request)
+        )
+        coVerify(exactly = 1) { service.setChannelHidden(request) }
+        coVerify(exactly = 0) { service.setChannelFavorite(any()) }
         coVerify(exactly = 2) { service.getChannelPreferences(any()) }
     }
 }
