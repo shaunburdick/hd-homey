@@ -45,6 +45,9 @@ const PAIRING_ERROR_PATTERN = /(could not generate device code|failed to generat
 const AUTH_ERROR_PATTERN = /(authorization denied|code has expired|pairing error|polling error)/i;
 const CHANNEL_LIST_ERROR_PATTERN = /(no server selected|no tuners available|failed to discover|failed to load channels|network error)/i;
 const FAVORITE_DESC_PATTERN = /^(Add|Remove) (.+) (?:to|from) favorites$/;
+const HIDE_DESC_PATTERN = /^(Hide|Unhide) /;
+const OFFLINE_NOTICE_TEXT = 'Offline - showing cached channels';
+const OFFLINE_RELOAD_TIMEOUT_MS = 45_000;
 
 interface CliOptions {
     serverUrl?: string;
@@ -672,6 +675,91 @@ async function clearSearchQuery(driver: AndroidDriver, query: string): Promise<v
     }
 }
 
+interface DumpElement {
+    attributes: Record<string, string>;
+    children: DumpElement[];
+    parent: DumpElement | null;
+}
+
+function decodeXmlEntities(value: string): string {
+    return value
+        .replace(/&#x([0-9a-fA-F]+);/g, (_match, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
+        .replace(/&#(\d+);/g, (_match, decimal: string) => String.fromCodePoint(Number.parseInt(decimal, 10)))
+        .replace(/&quot;/g, '"')
+        .replace(/&apos;/g, "'")
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&');
+}
+
+function parseDumpElements(xml: string): DumpElement[] {
+    const roots: DumpElement[] = [];
+    const stack: DumpElement[] = [];
+    const tokenPattern = /<node\b([^>]*?)(\/?)>|<\/node>/g;
+    let token = tokenPattern.exec(xml);
+    while (token !== null) {
+        if (token[0] === '</node>') {
+            stack.pop();
+        } else {
+            const attributes: Record<string, string> = {};
+            const attributePattern = /([\w-]+)="([^"]*)"/g;
+            let attribute = attributePattern.exec(token[1]);
+            while (attribute !== null) {
+                attributes[attribute[1]] = decodeXmlEntities(attribute[2]);
+                attribute = attributePattern.exec(token[1]);
+            }
+            const parent = stack[stack.length - 1] ?? null;
+            const element: DumpElement = { attributes, children: [], parent };
+            if (parent === null) {
+                roots.push(element);
+            } else {
+                parent.children.push(element);
+            }
+            if (token[2] !== '/') {
+                stack.push(element);
+            }
+        }
+        token = tokenPattern.exec(xml);
+    }
+    return roots;
+}
+
+function controlMarkedDisabled(xml: string, desc: string): boolean {
+    const matches: DumpElement[] = [];
+    const visit = (element: DumpElement): void => {
+        if (element.attributes['content-desc'] === desc) {
+            matches.push(element);
+        }
+        for (const child of element.children) {
+            visit(child);
+        }
+    };
+    for (const root of parseDumpElements(xml)) {
+        visit(root);
+    }
+    if (matches.length === 0) {
+        return false;
+    }
+    return matches.every((element) => {
+        let current: DumpElement | null = element;
+        while (current !== null) {
+            if (current.attributes.enabled === 'false') {
+                return true;
+            }
+            current = current.parent;
+        }
+        return false;
+    });
+}
+
+function preferenceControlNodes(nodes: UiNode[]): UiNode[] {
+    return nodes.filter((node) => FAVORITE_DESC_PATTERN.test(node.desc) || HIDE_DESC_PATTERN.test(node.desc));
+}
+
+function preferenceControlSignature(nodes: UiNode[]): string {
+    return preferenceControlNodes(nodes).map((node) => node.desc).join('|');
+}
+
 async function runSteps({ harness, driver, backend, component, runDir }: RunContext): Promise<void> {
     let pairingCode = '';
     let sessionCookie = '';
@@ -1164,6 +1252,165 @@ async function runSteps({ harness, driver, backend, component, runDir }: RunCont
             { description: 'channel list after returning from the account screen', timeoutMs: 10_000 }
         );
         await ctx.capture('back-to-channel-list');
+    });
+
+    if (backend.mode === 'external-server') {
+        process.stdout.write(
+            'Skipping offline cache and final sign-out steps: the harness cannot stop an external '
+            + '--server-url server to trigger the offline reload.\n'
+        );
+        return;
+    }
+
+    await harness.step('offline-cache-reload', async (ctx) => {
+        if (favoriteChannelName === '') {
+            throw new Error('No channel name was captured in the favorite toggle step');
+        }
+        const before = await driver.dumpUi();
+        const cachedChannelNames = visibleChannelNames(before.nodes);
+        if (cachedChannelNames.length === 0) {
+            throw new Error('No channel rows were visible before stopping the server');
+        }
+        const favoriteControl = findNode(
+            before.nodes,
+            (node) => node.desc === `Add ${favoriteChannelName} to favorites`
+                || node.desc === `Remove ${favoriteChannelName} from favorites`
+        );
+        if (favoriteControl === null) {
+            throw new Error(`Favorite control for "${favoriteChannelName}" was not visible before going offline`);
+        }
+        const favoriteControlDesc = favoriteControl.desc;
+        const hideControlDesc = `Hide ${favoriteChannelName}`;
+        if (findNodeByDesc(before.nodes, hideControlDesc) === null) {
+            throw new Error(`Hide control for "${favoriteChannelName}" was not visible before going offline`);
+        }
+
+        await backend.stop();
+
+        const { node: refreshButton } = await driver.waitFor(
+            (nodes) => findNodeByDesc(nodes, 'Refresh channels'),
+            { description: 'Refresh channels action' }
+        );
+        driver.tapNode(refreshButton);
+
+        const { snapshot: offlineSnapshot } = await driver.waitFor(
+            (nodes) => {
+                const notice = findNodeByText(nodes, OFFLINE_NOTICE_TEXT);
+                if (notice === null) {
+                    return null;
+                }
+                return cachedChannelNames.every(
+                    (name) => findNode(nodes, (node) => node.text === name) !== null
+                )
+                    ? notice
+                    : null;
+            },
+            {
+                description: `offline notice with cached channels (${cachedChannelNames.join(', ')})`,
+                timeoutMs: OFFLINE_RELOAD_TIMEOUT_MS,
+            }
+        );
+
+        const controlDescs = [
+            ...new Set(preferenceControlNodes(offlineSnapshot.nodes).map((node) => node.desc)),
+        ];
+        if (!controlDescs.includes(favoriteControlDesc) || !controlDescs.includes(hideControlDesc)) {
+            throw new Error(
+                `Offline channel list did not show the expected controls for "${favoriteChannelName}" `
+                + `(found: ${controlDescs.join(', ') || 'none'})`
+            );
+        }
+        const enabledControls = controlDescs.filter(
+            (desc) => !controlMarkedDisabled(offlineSnapshot.xml, desc)
+        );
+        if (enabledControls.length > 0) {
+            throw new Error(
+                `Offline preference controls were not marked disabled: ${enabledControls.join(', ')}`
+            );
+        }
+
+        await ctx.capture('offline-cached-channels');
+
+        const beforeTapNames = visibleChannelNames(offlineSnapshot.nodes);
+        const beforeTapSignature = preferenceControlSignature(offlineSnapshot.nodes);
+        const favoriteTarget = findNodeByDesc(offlineSnapshot.nodes, favoriteControlDesc);
+        const hideTarget = findNodeByDesc(offlineSnapshot.nodes, hideControlDesc);
+        if (favoriteTarget === null || hideTarget === null) {
+            throw new Error('Offline preference controls disappeared before the tap check');
+        }
+        driver.tapNode(favoriteTarget);
+        await sleep(250);
+        driver.tapNode(hideTarget);
+        await sleep(750);
+        const afterTap = await driver.dumpUi();
+        if (findNodeByText(afterTap.nodes, OFFLINE_NOTICE_TEXT) === null) {
+            throw new Error('Offline channel list was not shown after tapping disabled preference controls');
+        }
+        if (visibleChannelNames(afterTap.nodes).join('|') !== beforeTapNames.join('|')) {
+            throw new Error('Tapping disabled preference controls changed the offline channel list');
+        }
+        if (preferenceControlSignature(afterTap.nodes) !== beforeTapSignature) {
+            throw new Error('Tapping disabled preference controls changed favorite/hidden marks');
+        }
+        await ctx.capture('offline-controls-unchanged');
+    });
+
+    await harness.step('final-sign-out-navigation', async (ctx) => {
+        const { node: accountButton } = await driver.waitFor(
+            (nodes) => findNodeByDesc(nodes, 'Account'),
+            { description: 'Account toolbar action on the offline channel list' }
+        );
+        driver.tapNode(accountButton);
+        const { node: signOutButton } = await driver.waitFor(
+            (nodes) => {
+                const serverName = findNodeByText(nodes, SERVER_NAME);
+                const serverUrl = findNodeByText(nodes, backend.appUrl);
+                const username = findNodeByText(nodes, backend.username);
+                const signOut = findNodeByText(nodes, 'Sign out');
+                return serverName !== null && serverUrl !== null && username !== null && signOut !== null
+                    ? signOut
+                    : null;
+            },
+            {
+                description: `account screen showing "${SERVER_NAME}", "${backend.appUrl}", and "${backend.username}" with Sign out`,
+                timeoutMs: 10_000,
+            }
+        );
+        await ctx.capture('offline-account-screen');
+        driver.tapNode(signOutButton);
+
+        const { snapshot: serverListSnapshot } = await driver.waitFor(
+            (nodes) => {
+                if (findNodeByText(nodes, 'Your Servers') === null) {
+                    return null;
+                }
+                if (findNodeByText(nodes, OFFLINE_NOTICE_TEXT) !== null
+                    || findNodeByText(nodes, 'Show hidden') !== null) {
+                    return null;
+                }
+                const serverCard = findNode(nodes, (node) => node.text === SERVER_NAME);
+                const serverUrl = findNodeByText(nodes, backend.appUrl);
+                const pending = findNodeByText(nodes, 'Pending');
+                if (serverCard === null || serverUrl === null || pending === null) {
+                    return null;
+                }
+                if (findNodeByText(nodes, 'Authenticated') !== null) {
+                    return null;
+                }
+                if (findNode(nodes, (node) => node.text.includes(backend.username)) !== null) {
+                    return null;
+                }
+                return pending;
+            },
+            {
+                description: `server list showing "${SERVER_NAME}" as Pending after Sign out`,
+                timeoutMs: 15_000,
+            }
+        );
+        await ctx.capture('post-sign-out-server-list');
+        if (findNodeByText(serverListSnapshot.nodes, 'Pending') === null) {
+            throw new Error(`Server "${SERVER_NAME}" was not shown as Pending after Sign out`);
+        }
     });
 }
 
