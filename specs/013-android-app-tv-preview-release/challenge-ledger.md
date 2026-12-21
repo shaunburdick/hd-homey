@@ -1,4 +1,4 @@
-Pass 2
+Pass 1
 
 ## Pass 1 — Gate 1: TV preview spec
 
@@ -120,3 +120,99 @@ prerelease distribution decision is unchanged. The screenshot-review
 recurrence has a bounded trigger and a proportionate maintenance cost. No
 constitution conflict identified. This was a Gate 1 artifact review; no
 implementation or screenshot verification was performed.
+
+## Pass 1 — Gate 2: Plan and tasks
+
+## Open findings
+
+### Finding 1 — The TV Remote-only pass does not fully exercise remote input
+
+The approved AC-005 requires a TV Remote-only pass over all user-facing flows
+and applicable states. The plan says text fields will be focused with D-pad
+but then populated with “key-event text input” rather than by operating the
+TV on-screen keyboard with TV Remote keys (`plan.md:111-114`); T002 likewise
+allows `text` commands in its pass log (`tasks.md:37-41`). That checks that
+the field accepts injected text, not that a user can enter text using the TV
+Remote. The plan also relegates some error/loading states, including
+ServerList loading/error and AddServer connection error, to screenshot-only
+coverage (`plan.md:154-157,182-186`); those images do not verify any
+TV-Remote-operated controls in those states.
+
+Question for the author: How will the plan exercise TV Remote text entry and
+any actionable controls in states currently covered only by screenshots?
+The smallest safer alternative is to drive the on-screen keyboard and
+applicable retry/cancel/navigation controls with TV Remote key events, adding
+only the emulator scenarios needed to expose those states.
+
+### Finding 2 — A public prerelease can precede remote and visual verification
+
+The plan says the first preview is published from a validated release commit,
+but the task graph does not enforce that order. T008 publishes on a main-branch
+push touching Android sources/version or by manual dispatch, and its only
+declared dependency is T007 (`plan.md:242-261`; `tasks.md:142-166`). It does
+not depend on the TV Remote pass (T003/T004) or screenshot review (T006).
+The reusable `test.yml` runs unit/lint/build checks but not the TV harness or
+assistant review (`.github/workflows/test.yml:113-250`). T009 tests the
+downloaded APK only after T008 has published it (`tasks.md:168-183`), so a
+broken or unreviewed APK can already be publicly downloadable.
+
+The smallest safer alternative is to gate public publication on completed
+AC-005/AC-006 checks and a TV Remote run of the signed candidate APK, then
+retain T009 as a post-publication check of the actual downloaded asset.
+
+### Pre-mortem
+
+Three months on, reviewers may dread this feature because the release workflow
+can publish before the manual TV Remote and visual checks, while the first
+release-APK test happens only after publication. What in this plan prevents
+that premature release, and how will the task sequence make the validation
+gate unavoidable?
+
+## Decisions under challenge
+
+### Requirement/task traceability and scope — DEFENDED
+
+FR-048/AC-005 map to T001-T004, T009, T010, and T011; FR-049/AC-006 map to
+T005-T006, T010, and T011; FR-050/AC-007 map to T007-T011. Every task cites
+at least one relevant requirement or acceptance criterion. No task implements
+an item in Not doing, and no constitution conflict is apparent. The selected
+TV AVD, test fixtures, signing, versioning, and separate Android release
+workflow are tied to the accepted TV validation and GitHub prerelease outcomes.
+
+### Documentation reader needs — DEFENDED
+
+T010's three destinations answer distinct needs: `apps/android/README.md`
+explains local TV AVD/harness use and APK installation; `.github/workflows/README.md`
+is the existing workflow inventory and does not yet explain the Android
+release workflow, its triggers, or signing secrets; root `AGENTS.md` gives
+agents the mandatory TV Remote-first and recurring screenshot-review
+instructions. The planned updates are justified; no standalone guide is
+added.
+
+## Cut list
+
+Fewer than three credible candidates:
+
+1. **The `apps/web && npm test` check in T011.** The plan makes no web changes,
+   while T008 already runs the reusable `test.yml` release validation before
+   publishing. Keeping this duplicate check for a year adds another full web
+   test run per Android preview without unique coverage. The architect added
+   it; no Android requirement or distinct failure it catches is named.
+2. **T009's second install of the same APK as an “update” check.** T009 already
+   verifies and installs the published APK. Reinstalling the identical
+   version does not prove an upgrade from an earlier release; keeping it adds
+   an extra emulator step without a distinct user outcome. The architect
+   added it; the user asked for an installable first preview, not a same-file
+   reinstall.
+
+No third cut is justified: the remaining tasks support an accepted criterion,
+cover a distinct state/reader need, or provide the final integration/release
+check.
+
+## Verdict
+
+**HOLD.** The plan and tasks trace to the approved outcomes and stay within
+Not doing, but T002 and the screenshot-only state coverage do not demonstrate
+the approved TV Remote-only scope, and T008 can publish before T003/T004/T006
+are complete. Resolve both findings and remove or justify the two cut-list
+items before Gate 2 passes. No constitution conflict identified.
