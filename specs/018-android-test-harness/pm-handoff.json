@@ -1,5 +1,5 @@
 {
-  "phase": "Publish reviewed PR",
+  "phase": "PR updated; awaiting merge direction",
   "feature": "Agent-runnable Android app testing",
   "branch": "android-app-phase-2",
   "wave": 0,
@@ -20,10 +20,11 @@
     "User chose to remove the CI workflow change from PR #39 because they do not want CI to run for up to 25 minutes.",
     "Engineer restored .github/workflows/test.yml to origin/main in commit 210256d; the workflow has no remaining branch diff.",
     "Gate 3b re-review passed with no blockers; workflow removal is absent from the branch diff and the saved harness evidence meets the feature criteria.",
-    "User authorized pushing the reviewed branch to update PR #39; this does not authorize merging."
+    "User authorized pushing the reviewed branch to update PR #39; this does not authorize merging.",
+    "Engineer refreshed PR #39's body with the verified reports, spec link, removed CI job, declined cleanup, limitations, and Generated-By attribution; PR remains open and unmerged."
   ],
   "in_progress": [
-    "Engineer to refresh PR #39's body from the verified reports and spec evidence, then push android-app-phase-2 after rerunning push preflights."
+    "Publish this final handoff-state commit to the already-authorized PR branch, then wait for user direction on merge."
   ],
   "blocked": [
     "Do not merge PR #39; user authorized push/update only."
@@ -70,9 +71,10 @@
     "Engineer report: commit 210256d changes only .github/workflows/test.yml; `git diff --quiet origin/main...HEAD -- .github/workflows/test.yml` exit 0; working tree clean.",
     "Gate 3b code-quality-reviewer re-review: status done; all four acceptance criteria supported by saved run artifacts and handoff evidence; CI workflow diff absent; no blockers.",
     "Push preflight before PM handoff update: clean tree; branch android-app-phase-2; remote branch exists at 4b1a65e; ahead/behind 12/0. Engineer must rerun before push.",
-    "User authorization: push and update PR #39, not merge."
+    "User authorization: push and update PR #39, not merge.",
+    "Engineer report: push preflights passed; remote already matched 2220fa0e; PR #39 body updated with attribution and Feature 018 link; PR open, mergeable, and not merged."
   ],
-  "verification": "Original security review found no material vulnerabilities. Remediation checks reported passing: npm test (48 files/645 tests), npm run lint, Android unit/lint/build, instrumentation (1 test), and fake harness (8 steps). CI workflow diff removal verified. Gate 3b re-review passed with no blockers.",
+  "verification": "Original security review found no material vulnerabilities. Remediation checks reported passing: npm test (48 files/645 tests), npm run lint, Android unit/lint/build, instrumentation (1 test), and fake harness (8 steps). CI workflow diff removal verified. Gate 3b re-review passed with no blockers. PR #39 body refreshed, head matched 2220fa0e, and PR was not merged.",
   "budget": "unknown",
-  "next_action": "Have engineer rerun push preflights, update the existing PR body using the reports and link to Feature 018, then push android-app-phase-2 to refresh PR #39; do not merge."
+  "next_action": "Push this final handoff-state commit to the already-authorized PR branch, verify the PR head, and await user direction; do not merge."
 }
