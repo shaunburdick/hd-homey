@@ -2,10 +2,13 @@ package com.hdhomey.app.ui.servers
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hdhomey.app.BuildConfig
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.data.provider.CurrentServerProvider
 import com.hdhomey.app.data.repository.ServerRepository
 import com.hdhomey.app.ui.components.AsyncState
+import com.hdhomey.app.util.HarnessScenario
+import com.hdhomey.app.util.ServerListScenario
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +60,20 @@ class ServerListViewModel @Inject constructor(
      * or [AsyncState.Error] if an exception occurs.
      */
     fun loadServers() {
+        if (BuildConfig.DEBUG) {
+            when (HarnessScenario.serverListScenario) {
+                ServerListScenario.LOADING -> {
+                    _asyncState.value = AsyncState.Loading
+                    return
+                }
+                ServerListScenario.ERROR -> {
+                    _asyncState.value = AsyncState.Error("Failed to load servers")
+                    return
+                }
+                null -> Unit
+            }
+        }
+
         _asyncState.value = AsyncState.Loading
 
         viewModelScope.launch {
@@ -71,6 +88,14 @@ class ServerListViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /** Retries a failed load, clearing any debug harness error fixture. */
+    fun retryLoad() {
+        if (BuildConfig.DEBUG) {
+            HarnessScenario.consumeServerListError()
+        }
+        loadServers()
     }
 
     /**

@@ -148,7 +148,7 @@ fun ServerListScreen(
         ) {
             AsyncStateContent(
                 state = asyncState,
-                onRetry = { viewModel.loadServers() },
+                onRetry = { viewModel.retryLoad() },
                 loadingContent = { ServerListLoadingContent(adaptive) },
                 emptyCheck = { it.isEmpty() },
                 emptyContent = { ServerListEmptyContent(adaptive) },

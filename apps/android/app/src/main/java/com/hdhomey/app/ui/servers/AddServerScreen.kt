@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.hdhomey.app.ui.components.AsyncState
 import com.hdhomey.app.ui.components.adaptiveValues
+import com.hdhomey.app.ui.components.tvTextFieldFocusNavigation
 import com.hdhomey.app.ui.theme.ErrorRed
 import com.hdhomey.app.ui.theme.HdHomeyBlue
 
@@ -211,6 +212,7 @@ fun AddServerScreen(
                 nameError = null
                 urlError = null
                 connectionError = null
+                formPhase = FormPhase.TESTING_CONNECTION
                 viewModel.testConnection(serverUrl)
             }
         }
@@ -270,6 +272,7 @@ fun AddServerScreen(
                 enabled = !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .tvTextFieldFocusNavigation()
                     .onFocusChanged { isNameFocused = it.isFocused }
                     .testTag("server_name_field")
             )
@@ -299,6 +302,7 @@ fun AddServerScreen(
                 enabled = !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .tvTextFieldFocusNavigation()
                     .onFocusChanged { isUrlFocused = it.isFocused }
                     .testTag("server_url_field")
             )

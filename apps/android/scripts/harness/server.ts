@@ -18,6 +18,8 @@ const NEXT_CLI = join(REPO_ROOT, 'node_modules/next/dist/bin/next');
 const FIXTURE_PATH = join(ANDROID_DIR, 'scripts/fixtures/tiny-video.webm.b64');
 const LOCAL_PROPERTIES_PATH = join(ANDROID_DIR, 'local.properties');
 const WEB_AGENTS_PATH = join(WEB_DIR, 'AGENTS.md');
+const WEB_VERSION_PATH = join(WEB_DIR, 'version.json');
+const WEB_ENSURE_VERSION_SCRIPT = join(WEB_DIR, 'scripts/ensure-version.mjs');
 
 const TUNER_PORT = 5004;
 const FAKE_TUNER_HOST = '127.0.0.1';
@@ -36,6 +38,7 @@ const REAL_TUNER_PROBE_LIMIT = 12;
 const REAL_LINEUP_SHOWCASE_COUNT = 3;
 
 export type BackendMode = 'local-fake-tuner' | 'local-real-tuner' | 'external-server';
+export type BackendFixture = 'default' | 'empty-lineup' | 'failing-stream';
 
 export interface ChannelFixture {
     id: number;
@@ -55,6 +58,9 @@ export interface BackendContext {
     fakeTuner: boolean;
     preferredChannel: string | null;
     transcodingEnabled: boolean;
+    pause: () => void;
+    resume: () => void;
+    expireDeviceCode: (code: string) => void;
     logs: () => string;
     stop: () => Promise<void>;
 }
@@ -146,7 +152,11 @@ function loadTinyVideo(): Buffer {
     return Buffer.from(encoded, 'base64');
 }
 
-async function startFakeTuner(payload: Buffer, guideNumbers: string[]): Promise<FakeTuner> {
+async function startFakeTuner(
+    payload: Buffer,
+    guideNumbers: string[],
+    failStreams = false
+): Promise<FakeTuner> {
     const requests: string[] = [];
     const server = createServer((request, response) => {
         const path = (request.url ?? '/').split('?')[0];
@@ -165,6 +175,11 @@ async function startFakeTuner(payload: Buffer, guideNumbers: string[]): Promise<
         if (match === null || !guideNumbers.includes(match[1])) {
             response.writeHead(404);
             response.end();
+            return;
+        }
+        if (failStreams) {
+            response.writeHead(500, { 'Content-Type': 'text/plain' });
+            response.end('Harness failing stream');
             return;
         }
         response.writeHead(HTTP_OK, {
@@ -626,26 +641,82 @@ export async function connectExternalBackend({
         fakeTuner: false,
         preferredChannel: null,
         transcodingEnabled: false,
+        pause: () => undefined,
+        resume: () => undefined,
+        expireDeviceCode: () => undefined,
         logs: () => '',
         stop: async () => undefined,
     };
 }
 
+function descendantPids(rootPid: number): number[] {
+    const result = spawnSync('ps', ['-eo', 'pid=,ppid='], { encoding: 'utf8', timeout: 5_000 });
+    if (result.status !== 0) {
+        return [rootPid];
+    }
+    const children = new Map<number, number[]>();
+    for (const line of (result.stdout ?? '').split(/\r?\n/)) {
+        const match = /^\s*(\d+)\s+(\d+)\s*$/.exec(line);
+        if (match === null) {
+            continue;
+        }
+        const pid = Number(match[1]);
+        const ppid = Number(match[2]);
+        const existing = children.get(ppid) ?? [];
+        existing.push(pid);
+        children.set(ppid, existing);
+    }
+    const ordered: number[] = [];
+    const queue = [rootPid];
+    while (queue.length > 0) {
+        const pid = queue.shift();
+        if (pid === undefined) {
+            break;
+        }
+        ordered.push(pid);
+        queue.push(...(children.get(pid) ?? []));
+    }
+    return ordered;
+}
+
 export async function startLocalBackend({
     realTunerAddress,
+    fixture = 'default',
 }: {
     realTunerAddress?: string;
-}): Promise<BackendContext> {
+    fixture?: BackendFixture;
+} = {}): Promise<BackendContext> {
     const tempDirectory = await mkdtemp(join(tmpdir(), 'hd-homey-android-harness-'));
     const dbPath = join(tempDirectory, 'db', 'hd-homey.sqlite');
     const transcodeDir = join(tempDirectory, 'transcoding');
     let fakeTuner: FakeTuner | null = null;
     let app: AppProcess | null = null;
     const webAgentsExisted = existsSync(WEB_AGENTS_PATH);
+    const webVersionExisted = existsSync(WEB_VERSION_PATH);
+
+    const ensureWebVersionFile = (): void => {
+        if (webVersionExisted) {
+            return;
+        }
+        const result = spawnSync(process.execPath, [WEB_ENSURE_VERSION_SCRIPT], {
+            cwd: WEB_DIR,
+            env: process.env,
+            encoding: 'utf8',
+            timeout: 15_000,
+        });
+        if (result.status !== 0) {
+            throw new Error(
+                `Generating web version.json failed: ${(result.stderr ?? result.stdout ?? '').slice(-600)}`
+            );
+        }
+    };
 
     const cleanupNextAgentFile = async (): Promise<void> => {
         if (!webAgentsExisted) {
             await rm(WEB_AGENTS_PATH, { force: true });
+        }
+        if (!webVersionExisted) {
+            await rm(WEB_VERSION_PATH, { force: true });
         }
     };
 
@@ -671,9 +742,17 @@ export async function startLocalBackend({
             mode = 'local-real-tuner';
             transcodingEnabled = isFFmpegAvailable();
         } else {
-            channels = fakeChannelSeeds();
+            if (fixture === 'empty-lineup') {
+                channels = [];
+            } else {
+                channels = fakeChannelSeeds();
+            }
             tunerAddress = `http://${FAKE_TUNER_HOST}:${TUNER_PORT}`;
-            fakeTuner = await startFakeTuner(loadTinyVideo(), channels.map((channel) => channel.guideNumber));
+            fakeTuner = await startFakeTuner(
+                loadTinyVideo(),
+                channels.map((channel) => channel.guideNumber),
+                fixture === 'failing-stream'
+            );
             mode = 'local-fake-tuner';
         }
 
@@ -687,6 +766,7 @@ export async function startLocalBackend({
             transcodeDir,
         });
         runMigrations(env);
+        ensureWebVersionFile();
         const channelFixtures = await seedDatabase({
             dbPath,
             username: DEMO_USERNAME,
@@ -703,6 +783,35 @@ export async function startLocalBackend({
         const logSecrets = realTunerAddress === undefined
             ? []
             : [realTunerAddress, new URL(realTunerAddress).host, new URL(realTunerAddress).hostname];
+        let pausedPids: number[] = [];
+        const pause = (): void => {
+            const rootPid = app?.child.pid;
+            if (rootPid === undefined || pausedPids.length > 0) {
+                return;
+            }
+            pausedPids = descendantPids(rootPid);
+            for (const pid of pausedPids) {
+                try {
+                    process.kill(pid, 'SIGSTOP');
+                } catch {
+                    // Process may have exited between listing and signalling.
+                }
+            }
+        };
+        const resume = (): void => {
+            if (pausedPids.length === 0) {
+                return;
+            }
+            const pids = pausedPids;
+            pausedPids = [];
+            for (const pid of pids) {
+                try {
+                    process.kill(pid, 'SIGCONT');
+                } catch {
+                    // Process may have exited while paused.
+                }
+            }
+        };
         return {
             mode,
             hostUrl,
@@ -714,8 +823,20 @@ export async function startLocalBackend({
             fakeTuner: fake !== null,
             preferredChannel,
             transcodingEnabled,
+            pause,
+            resume,
+            expireDeviceCode: (code: string) => {
+                const db = new Database(dbPath);
+                try {
+                    db.prepare('UPDATE device_codes SET expires_at = ? WHERE code = ?')
+                        .run(Date.now() - 1000, code.toUpperCase());
+                } finally {
+                    db.close();
+                }
+            },
             logs: () => sanitizeServerLogs(app?.logs ?? '', logSecrets),
             stop: async () => {
+                resume();
                 await stopNext(app);
                 app = null;
                 await cleanupNextAgentFile();

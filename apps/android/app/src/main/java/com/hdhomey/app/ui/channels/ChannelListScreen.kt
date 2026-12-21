@@ -66,6 +66,7 @@ import com.hdhomey.app.domain.model.ChannelWithMetadata
 import com.hdhomey.app.ui.components.AdaptiveValues
 import com.hdhomey.app.ui.components.ChannelCard
 import com.hdhomey.app.ui.components.adaptiveValues
+import com.hdhomey.app.ui.components.tvTextFieldFocusNavigation
 import com.hdhomey.app.ui.navigation.Account
 import com.hdhomey.app.ui.navigation.Player
 import com.hdhomey.app.ui.theme.HdHomeyBlue
@@ -178,6 +179,7 @@ fun ChannelListScreen(
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .tvTextFieldFocusNavigation()
                                 .padding(horizontal = adaptive.screenPadding)
                                 .testTag("channel_search_field")
                         )

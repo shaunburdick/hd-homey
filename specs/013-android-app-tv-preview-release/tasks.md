@@ -3,12 +3,12 @@
 **Feature**: `013-android-app` — TV Preview Release
 **Spec**: [`.specify/features/013-android-app.md`](../../.specify/features/013-android-app.md) v1.7 (FR-048–FR-050, AC-005–AC-007)
 **Plan**: [`plan.md`](plan.md)
-**Status**: Draft for Gate 2 — revised after Pass 1 HOLD; implementation not started. Task checkboxes are the live record.
+**Status**: Implementation in progress — T001–T006 and T011 complete; T007 local signed candidate validation passes but the GitHub workflow run is pending a push to `main`; T008–T010 and T012 wait on the PM screenshot review, merge, gated publication, and post-publish verification. Task checkboxes are the live record.
 
 Every task names the requirement/acceptance criterion it serves and the check that proves it.
 `[P]` marks tasks independent of other ready tasks; dependencies below are mandatory.
 
-- [ ] **T001 — Add Android TV AVD mode and TV-target validation to the harness** (FR-048; AC-005)
+- [x] **T001 — Add Android TV AVD mode and TV-target validation to the harness** (FR-048; AC-005)
   **Files**: `apps/android/scripts/android-harness.ts`, `apps/android/scripts/harness/emulator.ts`, `apps/android/scripts/harness/emulator.test.ts`
   **Description**: Add `--mode tv|touch` with `tv` as the default, and a default TV AVD
   `hd_homey_tv_avd` (created locally from the `tv_1080p` device profile and
@@ -28,7 +28,7 @@ Every task names the requirement/acceptance criterion it serves and the check th
   `node --import tsx --test apps/android/scripts/harness/emulator.test.ts` after `npm ci`.
   **Dependencies**: none
 
-- [ ] **T002 — Implement TV Remote-only input driver, on-screen keyboard operation, and input guard** (FR-048; AC-005)
+- [x] **T002 — Implement TV Remote-only input driver, on-screen keyboard operation, and input guard** (FR-048; AC-005)
   **Files**: `apps/android/scripts/harness/adb.ts`, `apps/android/scripts/android-harness.ts`, `apps/android/scripts/harness/tv-input.ts` (if helper extracted), `apps/android/scripts/harness/adb.test.ts` (if command guard logic extracted)
   **Description**: Add TV Remote-only primitives: bounded D-pad focus movement using UI-dump
   `focused` state, Center/Enter activation, Back, and focus-aware waiting. For text entry,
@@ -50,7 +50,7 @@ Every task names the requirement/acceptance criterion it serves and the check th
   non-zero.
   **Dependencies**: T001
 
-- [ ] **T003 — Convert the main harness flow to TV Remote-only and fix exposed blockers** (FR-048; AC-005)
+- [x] **T003 — Convert the main harness flow to TV Remote-only and fix exposed blockers** (FR-048; AC-005)
   **Files**: `apps/android/scripts/android-harness.ts`, `apps/android/scripts/harness/adb.ts`, `apps/android/scripts/harness/server.ts`, and only the `apps/android/app/src/main/...` UI files (plus focused Compose tests where project logic is newly protected) needed for TV Remote-only blockers
   **Description**: Drive the existing end-to-end flow entirely with the TV Remote-only driver:
   fresh launch empty server list, Add Server (fields focused and filled through the TV
@@ -72,7 +72,7 @@ Every task names the requirement/acceptance criterion it serves and the check th
   non-zero. `cd apps/android && ANDROID_HOME=/opt/android-sdk ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --no-daemon` exits 0.
   **Dependencies**: T002
 
-- [ ] **T004 — Add TV Remote-only state scenarios for every applicable state and its controls** (FR-048; AC-005)
+- [x] **T004 — Add TV Remote-only state scenarios for every applicable state and its controls** (FR-048; AC-005)
   **Files**: `apps/android/scripts/android-harness.ts`, `apps/android/scripts/harness/server.ts`, `apps/android/scripts/harness/adb.ts`, `apps/android/app/src/main/...` (minimal debug-only ServerList scenario fixture plus TV fixes if exposed)
   **Description**: Add the debug-app TV Remote pass coverage: extend local harness fixtures and
   scenario phases, each resetting app data and using a fresh local server/tuner, driven only
@@ -114,7 +114,7 @@ Every task names the requirement/acceptance criterion it serves and the check th
   `--skip-build` rerun and confirm PASS.
   **Dependencies**: T003
 
-- [ ] **T005 — Add deterministic TV-mode screenshot capture for every screen/applicable state** (FR-049; AC-006)
+- [x] **T005 — Add deterministic TV-mode screenshot capture for every screen/applicable state** (FR-049; AC-006)
   **Files**: `apps/android/app/src/test/java/com/hdhomey/app/ui/screenshots/TvScreenshotCaptureTest.kt` (plus focused helper/test files under `src/test` if needed)
   **Description**: Add a Robolectric Compose test using existing test dependencies and
   `@GraphicsMode(NATIVE)` with TV configuration/qualifiers. Render each screen from its real
@@ -134,7 +134,7 @@ Every task names the requirement/acceptance criterion it serves and the check th
   PNG is tracked by git.
   **Dependencies**: T003, T004
 
-- [ ] **T006 — Add Android version source of truth and release signing configuration** (FR-050; AC-007)
+- [x] **T006 — Add Android version source of truth and release signing configuration** (FR-050; AC-007)
   **Files**: `apps/android/version.properties` (new), `apps/android/app/build.gradle.kts`
   **Description**: Add `VERSION_NAME=0.1.0-alpha` and `VERSION_CODE=1` in
   `apps/android/version.properties`; read them in `app/build.gradle.kts` for `versionName` and
@@ -265,7 +265,7 @@ Every task names the requirement/acceptance criterion it serves and the check th
   is claimed or performed.
   **Dependencies**: T007, T009
 
-- [ ] **T011 — Update harness, screenshot-review, and release-gate documentation** (FR-048–FR-050; AC-005–AC-007)
+- [x] **T011 — Update harness, screenshot-review, and release-gate documentation** (FR-048–FR-050; AC-005–AC-007)
   **Files**: `apps/android/README.md`, `.github/workflows/README.md`, `AGENTS.md`
   **Description**: Document the TV AVD setup (`tv_1080p` + API 36 Android TV image and TV
   IME), TV default mode, TV Remote-only behavior (no touch/pointer or injected text; D-pad/

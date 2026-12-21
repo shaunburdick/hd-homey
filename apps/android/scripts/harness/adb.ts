@@ -7,6 +7,7 @@ export interface UiNode {
     className: string;
     packageName: string;
     clickable: boolean;
+    focusable: boolean;
     focused: boolean;
     bounds: { left: number; top: number; right: number; bottom: number };
 }
@@ -82,6 +83,7 @@ export function parseUiXml(xml: string): UiNode[] {
             className: attributes.class ?? '',
             packageName: attributes.package ?? '',
             clickable: attributes.clickable === 'true',
+            focusable: attributes.focusable === 'true',
             focused: attributes.focused === 'true',
             bounds: parseBounds(attributes.bounds ?? ''),
         });
@@ -134,15 +136,44 @@ export function errorMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
+export type InputMode = 'tv' | 'touch';
+
+export interface AndroidDriverOptions {
+    adbPath: string;
+    serial: string;
+    packageName?: string;
+    mode?: InputMode;
+}
+
+const TV_REMOTE_KEYS = new Set([
+    'KEYCODE_DPAD_UP',
+    'KEYCODE_DPAD_DOWN',
+    'KEYCODE_DPAD_LEFT',
+    'KEYCODE_DPAD_RIGHT',
+    'KEYCODE_DPAD_CENTER',
+    'KEYCODE_BACK',
+]);
+
 export class AndroidDriver {
     readonly serial: string;
     readonly packageName: string;
+    readonly mode: InputMode;
     private readonly adbPath: string;
+    private readonly inputCommands: string[] = [];
 
-    constructor({ adbPath, serial, packageName }: { adbPath: string; serial: string; packageName: string }) {
-        this.adbPath = adbPath;
-        this.serial = serial;
-        this.packageName = packageName;
+    constructor(options: AndroidDriverOptions) {
+        this.adbPath = options.adbPath;
+        this.serial = options.serial;
+        this.packageName = options.packageName ?? 'com.hdhomey.app.debug';
+        this.mode = options.mode ?? 'touch';
+    }
+
+    get isTvMode(): boolean {
+        return this.mode === 'tv';
+    }
+
+    inputLog(): string[] {
+        return [...this.inputCommands];
     }
 
     private adb(args: string[], timeoutMs = ADB_TIMEOUT_MS): { status: number; stdout: string; stderr: string } {
@@ -224,30 +255,108 @@ export class AndroidDriver {
         this.adb(['shell', 'svc', 'power', 'stayon', 'true']);
     }
 
-    launch(component: string): string {
-        const output = this.adbOk(['shell', 'am', 'start', '-W', '-S', '-n', component], 60_000);
+    launch(component: string, extras: string[] = []): string {
+        const output = this.adbOk(['shell', 'am', 'start', '-W', '-S', '-n', component, ...extras], 60_000);
         if (/(Error type|Exception|does not exist)/i.test(output) && !output.includes('Status: ok')) {
             throw new Error(`Launching ${component} failed: ${output.trim().slice(-MAX_ERROR_TAIL)}`);
         }
         return output;
     }
 
+    installApk(apkPath: string): void {
+        this.adbOk(['install', '-r', apkPath], 120_000);
+    }
+
+    packageFromApk(aapt2Path: string, apkPath: string): string {
+        const result = spawnSync(aapt2Path, ['dump', 'badging', apkPath], {
+            encoding: 'utf8',
+            timeout: 30_000,
+            maxBuffer: 16 * 1024 * 1024,
+        });
+        if (result.error !== undefined) {
+            throw new Error(`aapt2 dump badging failed: ${result.error.message}`);
+        }
+        if (result.status !== 0) {
+            throw new Error(`aapt2 dump badging failed: ${(result.stderr ?? '').slice(-MAX_ERROR_TAIL)}`);
+        }
+        const match = /package: name='([^']+)'/.exec(result.stdout ?? '');
+        if (match === null) {
+            throw new Error(`Could not determine package name from ${apkPath}`);
+        }
+        return match[1];
+    }
+
+    private input(args: string[], timeoutMs = ADB_TIMEOUT_MS): void {
+        const command = args.join(' ');
+        if (this.mode === 'tv') {
+            if (args[0] !== 'keyevent' || !TV_REMOTE_KEYS.has(args[1] ?? '')) {
+                throw new Error(
+                    `TV Remote-only mode rejected input command "${command}"; only D-pad/Center/Back keyevents are allowed`
+                );
+            }
+        }
+        this.inputCommands.push(command);
+        this.shell(['input', ...args], timeoutMs);
+    }
+
     tapAt(x: number, y: number): void {
-        this.shell(['input', 'tap', String(x), String(y)]);
+        this.input(['tap', String(x), String(y)]);
     }
 
     tapNode(node: UiNode, xFraction = 0.5, yFraction = 0.5): void {
+        if (this.mode === 'tv') {
+            throw new Error('TV Remote-only mode rejected a touch tap on a UI node');
+        }
         const x = Math.round(node.bounds.left + (node.bounds.right - node.bounds.left) * xFraction);
         const y = Math.round(node.bounds.top + (node.bounds.bottom - node.bounds.top) * yFraction);
         this.tapAt(x, y);
     }
 
     typeText(text: string): void {
-        this.shell(['input', 'text', text.replace(/ /g, '%s')]);
+        if (this.mode === 'tv') {
+            throw new Error('TV Remote-only mode rejected injected text input');
+        }
+        this.input(['text', text.replace(/ /g, '%s')]);
     }
 
     keyevent(code: string | number): void {
-        this.shell(['input', 'keyevent', String(code)]);
+        this.input(['keyevent', String(code)]);
+    }
+
+    pressTvKey(code: string | number): void {
+        if (this.mode !== 'tv') {
+            throw new Error('pressTvKey is only available in TV Remote-only mode');
+        }
+        this.keyevent(code);
+    }
+
+    pressTvKeys(codes: (string | number)[]): void {
+        if (this.mode !== 'tv') {
+            throw new Error('pressTvKeys is only available in TV Remote-only mode');
+        }
+        if (codes.length === 0) {
+            return;
+        }
+        for (const code of codes) {
+            if (!TV_REMOTE_KEYS.has(String(code))) {
+                throw new Error(`TV Remote-only mode rejected keyevent ${String(code)}`);
+            }
+            this.inputCommands.push(`keyevent ${String(code)}`);
+        }
+        if (codes.length === 1) {
+            this.shell(['input', 'keyevent', String(codes[0])]);
+            return;
+        }
+        this.shell(['input', 'keyevent', ...codes.map(String)]);
+    }
+
+    sleep(ms: number): Promise<void> {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    inputMethodShown(): boolean {
+        const result = this.adb(['shell', 'dumpsys', 'input_method']);
+        return result.status === 0 && /mInputShown=true/.test(result.stdout);
     }
 
     hideKeyboardIfShown(): void {
@@ -266,11 +375,19 @@ export class AndroidDriver {
     }
 
     async screenshot(path: string): Promise<void> {
-        const bytes = this.execOut(['screencap', '-p']);
+        const bytes = this.screenshotBuffer();
         if (bytes.length === 0) {
             throw new Error('screencap returned no data');
         }
         await writeFile(path, bytes);
+    }
+
+    screenshotBuffer(): Buffer {
+        const bytes = this.execOut(['screencap', '-p']);
+        if (bytes.length === 0) {
+            throw new Error('screencap returned no data');
+        }
+        return bytes;
     }
 
     async dumpUi(): Promise<UiSnapshot> {
