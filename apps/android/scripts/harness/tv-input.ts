@@ -169,7 +169,6 @@ function keyById(page: KeyboardPage, id: string): KeyDef {
 }
 
 function keyAtLabel(page: KeyboardPage, label: string): KeyDef {
-    const layout = layoutForPage(page);
     for (let row = 0; row < (page === 'letters' ? LETTER_ROW_LABELS.length : SYMBOL_ROW_LABELS.length); row += 1) {
         const rowLabels = page === 'letters' ? LETTER_ROW_LABELS[row] : SYMBOL_ROW_LABELS[row];
         const col = rowLabels.indexOf(label);
@@ -331,7 +330,7 @@ async function focusedKey(
 }
 
 class KeyboardController {
-    page: KeyboardPage = 'letters';
+    page: KeyboardPage;
     currentKeyId: string | null = null;
 
     constructor(private readonly driver: AndroidDriver, initialPage: KeyboardPage = 'letters') {

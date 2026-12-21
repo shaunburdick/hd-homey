@@ -92,10 +92,6 @@ function byTextOrDesc(value: string): NodePredicate {
     return (nodes) => findNodeByText(nodes, value) ?? findNodeByDesc(nodes, value);
 }
 
-function includesText(value: string): NodePredicate {
-    return (nodes) => findNode(nodes, (node) => node.text.includes(value));
-}
-
 const addServerButton = byTextOrDesc('Add Server');
 
 function serverCardNode(nodes: UiNode[]): UiNode | null {
@@ -146,19 +142,6 @@ function findPlayerError(nodes: UiNode[]): UiNode | null {
         }
         return /playback exception|decoder init|source error|error code|failed to connect|server unreachable|unable to resolve host/i.test(text) && text.length < 400;
     });
-}
-
-function anyVisibleErrorText(nodes: UiNode[]): string | null {
-    const errorNode = findNode(
-        nodes,
-        (node) => node.text.trim() !== '' && (
-            ADD_SERVER_ERROR_PATTERN.test(node.text)
-            || PAIRING_ERROR_PATTERN.test(node.text)
-            || CHANNEL_LIST_ERROR_PATTERN.test(node.text)
-            || findPlayerError([node]) !== null
-        )
-    );
-    return errorNode?.text ?? null;
 }
 
 async function waitForControlsToHide(driver: AndroidDriver): Promise<void> {
@@ -1387,7 +1370,7 @@ function selectScenarios(options: ScenarioRunOptions): { run: ScenarioDefinition
 }
 
 export async function runTvScenarios(options: ScenarioRunOptions): Promise<ScenarioRunResult> {
-    const { harness, driver, component, runDir, signedApkMode } = options;
+    const { harness, driver, component, runDir } = options;
     const { run: selected, skipped } = selectScenarios(options);
     if (skipped.length > 0) {
         process.stdout.write(`Skipping scenarios for this mode: ${skipped.join(', ')}\n`);
