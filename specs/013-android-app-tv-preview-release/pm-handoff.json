@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 4 — plan and tasks requested",
+  "phase": "Phase 4/5 — Gate 2 review of plan and tasks",
   "feature": "Android TV validation and preview distribution",
   "branch": "android-testing-publishing",
   "wave": 0,
@@ -12,10 +12,11 @@
     "Gate 1 first pass returned HOLD in specs/013-android-app-tv-preview-release/challenge-ledger.md; findings and cut list were routed to the planner.",
     "Product owner answered the Gate 1 scope questions and corrected terminology: say TV Remote or TV Remotes for physical remotes, never unqualified remote.",
     "Spec-driven-planner revised the amendment in 67a4389; Gate 1 second and final pass passed in b1e21f7 with all three criteria supported and the cut list applied.",
-    "Product owner approved the amended existing Android app spec in chat via the approval card; Gate 1 pass recorded in pm-handoff commit 2d4985e."
+    "Product owner approved the amended existing Android app spec in chat via the approval card; Gate 1 pass recorded in pm-handoff commit 2d4985e.",
+    "Modern-architect-engineer produced plan.md (343 lines) and tasks.md (T001–T011, 212 lines) in one handoff, committed as 6c9377f; no implementation or supporting artifacts were created."
   ],
   "in_progress": [
-    "Modern-architect-engineer is drafting plan.md and tasks.md together for TV-mode validation, screenshot review, and GitHub prerelease distribution."
+    "Gate 2 spec-challenger review of plan.md and tasks.md is underway."
   ],
   "blocked": [],
   "decisions": [
@@ -24,7 +25,7 @@
     "Remote-first means a TV Remote-only pass through the chosen scope before any touch-driven validation.",
     "Screenshot review covers every screen plus applicable loading, empty, error, and offline states, and repeats on every material UI update.",
     "Distribution decision: GitHub prerelease APK, not a temporary Actions artifact.",
-    "Hop count: 2 specialist artifact handoffs completed (spec draft to planner, Gate 1 spec-challenger); planner revision and challenger re-read add none. Next plan/tasks handoff to modern-architect-engineer is the third hop.",
+    "Hop count: 3 specialist artifact handoffs completed (spec draft to planner, Gate 1 spec-challenger, plan/tasks to modern-architect-engineer); planner revision and challenger re-read add none. Gate 2 spec-challenger review is the fourth hop.",
     "Screenshot reviewer is the assistant, per the user's explicit request."
   ],
   "evidence": [
@@ -38,9 +39,12 @@
     "apps/android/app/build.gradle.kts",
     ".github/workflows/test.yml",
     ".github/workflows/release.yml",
-    "specs/013-android-app-tv-preview-release/challenge-ledger.md"
+    "specs/013-android-app-tv-preview-release/challenge-ledger.md",
+    "specs/013-android-app-tv-preview-release/plan.md",
+    "specs/013-android-app-tv-preview-release/tasks.md",
+    "plan/tasks commit: 6c9377f"
   ],
-  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. User approved the spec amendment via chat card after Gate 1. Implementation and full screenshot review have not been run in this delivery.",
+  "verification": "Gate 1 second and final pass: PASS on b1e21f7 — prior findings resolved, AC-005–AC-007 supported, cut list applied, no constitution conflict. User approved the spec amendment via chat card after Gate 1. Plan/tasks draft committed in 6c9377f; `git diff --check` passed. Implementation, harness, screenshot, and release verification have not run for these tasks.",
   "budget": "unknown",
-  "next_action": "When modern-architect-engineer returns plan.md and tasks.md, dispatch spec-challenger for Gate 2 before user approval."
+  "next_action": "Receive Gate 2 verdict; if HOLD, route findings and cut list to modern-architect-engineer, then re-run Gate 2 within the two-pass cap. If PASS, present plan/tasks for user approval; hop cap will require a user checkpoint before further dispatch."
 }
