@@ -1,4 +1,4 @@
-Pass 1
+Pass 2
 
 ## Pass 1 — Gate 1: TV preview spec
 
@@ -53,3 +53,70 @@ The product owner defined screenshot coverage as every screen and its applicable
 ### Verdict
 
 Draft revised for the second and final Gate 1 pass. The original HOLD remains the prior-pass result; this entry records the author response and does not pre-empt the re-review verdict.
+
+## Pass 2 — Gate 1 final review
+
+### Finding 1 — TV Remote-only coverage: DEFENDED
+
+The prior coverage finding is resolved. AC-005 now names the covered flows
+(pairing/connection, server list, channel browsing and controls,
+account/sign-out, and playback), includes applicable loading, empty, error,
+and offline states, and requires a TV Remote-only pass before any
+touch-driven validation (`.specify/features/013-android-app.md:316`). This
+faithfully represents the product-owner decisions recorded in the handoff
+(`specs/013-android-app-tv-preview-release/pm-handoff.json:21-22`) and
+converts “everything” into a reviewable scope.
+
+### Finding 2 — Screenshot coverage and recurrence: DEFENDED
+
+The prior coverage/reviewer finding is resolved. AC-006 requires screenshots
+for every app screen and its applicable loading, empty, error, and offline
+states, for the initial preview candidate and after every material UI update;
+it names the assistant as reviewer (`.specify/features/013-android-app.md:317`).
+This matches the product-owner answer and the user's explicit reviewer
+direction (`specs/013-android-app-tv-preview-release/pm-handoff.json:23,26`).
+The recurring cost is recapturing and reviewing the app only after material
+UI changes, rather than after every code change. That bounded cost is
+proportionate to the user's stated goal of checking that every screen looks
+right and reduces the risk of unreviewed visual regressions. “Applicable”
+states sensibly avoids requiring inapplicable states on every screen.
+
+### Decision — Cut-list removals preserve intent: DEFENDED
+
+The overview “Done when” sentence and the three User Validation checklist
+bullets identified in Pass 1 are removed. AC-005–AC-007 remain intact as the
+canonical criteria for TV Remote validation, screenshot review, and first
+tester distribution (`.specify/features/013-android-app.md:314-318`); the
+changelog records both removals (`.specify/features/changelog.md:9`). No
+requested outcome or its acceptance coverage was lost.
+
+### Decision — First tester distribution: DEFENDED precedent
+
+AC-007 still requires an installable, versioned GitHub prerelease APK before
+Google Play Store publication work begins (`.specify/features/013-android-app.md:318`).
+The user-selected distribution channel remains unchanged. The Not doing
+exclusion of Play Store work for this preview remains in place
+(`.specify/features/013-android-app.md:642`).
+
+## Cut list
+
+Fewer than three candidates; the two prior cut candidates are applied:
+
+1. **Overview “Done when” sentence — removed.** Keeping it for a year would
+   require synchronizing a summary with the three acceptance criteria; the
+   planner added it, and no separate reader need was recorded.
+2. **Three User Validation checklist bullets — removed.** Keeping them for a
+   year would require maintaining a duplicate checklist; the planner added
+   them, and the ACs remain the canonical review targets.
+
+No third cut is justified: the remaining FRs, ACs, and changelog entry each
+serve a distinct specification or history role.
+
+## Verdict
+
+**PASS.** Both prior findings are resolved in testable, user-aligned criteria;
+the cut-list removals preserve all three requested outcomes; the GitHub
+prerelease distribution decision is unchanged. The screenshot-review
+recurrence has a bounded trigger and a proportionate maintenance cost. No
+constitution conflict identified. This was a Gate 1 artifact review; no
+implementation or screenshot verification was performed.
