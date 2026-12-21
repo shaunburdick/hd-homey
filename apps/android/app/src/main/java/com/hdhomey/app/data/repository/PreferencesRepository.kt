@@ -76,13 +76,8 @@ class PreferencesRepository @Inject constructor(
         }
 
     /**
-     * Fetch channel preferences, preserving the difference between a legitimate
-     * empty preference set and a failed fetch.
-     *
-     * @param server The server to query (provides URL and JWT).
-     * @param tunerId Optional tuner ID to filter preferences for a specific tuner.
-     * @return [PreferencesResult.Success] with the preferences, or
-     *   [PreferencesResult.Failure] carrying the fetch error.
+     * Fetches preferences, distinguishing a legitimate empty set from a failed
+     * fetch via [PreferencesResult.Success] or [PreferencesResult.Failure].
      */
     suspend fun getPreferencesResult(
         server: Server,
