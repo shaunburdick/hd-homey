@@ -1,7 +1,7 @@
 # Orchestration Log: Android Phase 3 Deferred Features
 
 ## Status
-- **Current Wave**: 7 — in progress
+- **Current Wave**: 8 — in progress
 - **Branch**: android-phase-3
 - **Last Updated**: 2026-12-20
 
@@ -30,11 +30,11 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 ### Wave 6 — Harness for hidden channels, search, and account — ✅ Complete
 - T008 — Extend the test harness for hidden channels, search, and account display — ✅ done (02b2798; harness 15/15 PASS)
 
-### Wave 7 — Offline harness and final sign-out navigation — 🔄 In Progress
-- T009 — Extend the test harness for offline cache and final sign-out navigation — 🔄 in progress
+### Wave 7 — Offline harness and final sign-out navigation — ✅ Complete
+- T009 — Extend the test harness for offline cache and final sign-out navigation — ✅ done (1bc11d3; harness 17/17 PASS)
 
-### Wave 8 — Full verification and scope guard — ⏳ Pending
-- T010 — Full verification and scope guard
+### Wave 8 — Full verification and scope guard — 🔄 In Progress
+- T010 — Full verification and scope guard — 🔄 in progress
 
 ## Decisions & Rationale
 - 2026-12-20: User approved the four-feature plan and tasks. Logos remain excluded.
@@ -59,6 +59,8 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - 2026-12-21: Wave 5 was contained and green; no separate review dispatched. Gate 3 covers the complete branch diff.
 - 2026-12-21: T008 committed as 02b2798. Harness now drives hide/read-back, Show hidden/unhide/read-back, search by number and name with clear, and account display/back; run-harness.sh passed all 15 steps (artifacts in apps/android/build/android-harness/runs/20261221-002643) and --skip-build rerun passed; README updated.
 - 2026-12-21: Wave 6 was verified by the harness run itself; no separate review dispatched. Gate 3 covers the complete branch diff.
+- 2026-12-21: T009 committed as 1bc11d3. Harness now covers offline-cache reload after backend stop (notice, cached rows, disabled favorite/hide controls unchanged after taps) and final account Sign out returning to the pending server list; full run and --skip-build rerun passed 17/17 steps. README updated for the new steps and --server-url skip behavior.
+- 2026-12-21: Wave 7 was verified by the harness run; no separate review dispatched. Gate 3 covers the complete branch diff.
 - 2026-12-20: Use `opencode-go/deepseek-v4.1-flash` for specialist sessions, as approved by the user.
 - 2026-12-20: User checkpoint was required before each wave; on 2026-12-21 the user replaced that with "Keep going until you have a PR" for the remaining waves.
 
@@ -76,9 +78,9 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - Non-blocking notes left out of scope: stale SPEC-012 technical-constraint wording and optional parsing of disabled semantics in the harness ADB helper.
 
 ## Verification
-- **Last gate result**: PASS — Wave 6 harness run passed 15/15 steps with artifacts; Android unit suite passed.
+- **Last gate result**: PASS — Wave 7 harness run passed 17/17 steps with artifacts; Android unit suite passed.
 - **Failure classification**: none.
-- **Linked reports**: `.specify/features/challenge-ledger.md`; Wave 6 T008 harness run `apps/android/build/android-harness/runs/20261221-002643` (15 steps PASS) and `--skip-build` rerun `20261221-002624`; Wave 5/4/3 evidence remains linked above.
+- **Linked reports**: `.specify/features/challenge-ledger.md`; Wave 7 T009 harness run `apps/android/build/android-harness/runs/t009-first` (17/17 PASS), `t009-skip-build` (17/17 PASS) and `t009-verify` (17/17 PASS via harness verify); Wave 6/5/4/3 evidence remains linked above.
 
 ## Budget
 - **Token limit**: 250,000 input tokens per wave
@@ -88,4 +90,4 @@ Implement the approved Android account/sign-out, hidden-channel, current-tuner s
 - **Status**: within-budget
 
 ## Next Action
-Dispatch T009 (offline cache and final sign-out harness steps) to one engineer; then T010, the full local harness with untracked screen screenshots, Gate 3, and the PR.
+Dispatch T010 full verification and scope guard; then collect untracked screen screenshots from a full harness run, run Gate 3, and open the PR.

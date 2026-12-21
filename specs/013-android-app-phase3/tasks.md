@@ -161,7 +161,7 @@ should be verified before moving on.
   not a harness assertion here; T005's ViewModel test owns it.  
   **Dependencies**: T001, T006, T007
 
-- [ ] **T009 — Extend the test harness for offline cache and final sign-out navigation** (FR-047, FR-009; AC-004, AC-001)  
+- [x] **T009 — Extend the test harness for offline cache and final sign-out navigation** (FR-047, FR-009; AC-004, AC-001)  
   **Files**: `apps/android/scripts/android-harness.ts`, `apps/android/README.md`  
   **Description**: After the T008 steps, with the backend still running and the authenticated
   channel list loaded, stop the local backend and trigger a channel-list reload using the existing

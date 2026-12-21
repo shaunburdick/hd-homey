@@ -1,8 +1,8 @@
 {
-  "phase": "Phase 6 \u2014 Wave 7 in progress",
+  "phase": "Phase 6 \u2014 Wave 8 in progress (T010 verification)",
   "feature": "Android deferred features",
   "branch": "android-phase-3",
-  "wave": 7,
+  "wave": 8,
   "completed": [
     "User approved the revised Phase 3 spec amendment in chat on 2026-12-20.",
     "Gate 1 passed on the second and final review pass. The reviewer confirmed the four approved capabilities and the SPEC-012 API amendment are represented; channel logos are excluded per the user's decision.",
@@ -13,10 +13,11 @@
     "Wave 2 completed: T002 committed as b7ead39. Full Android unit-test acceptance command passed; security and quality reviews completed with no blockers.",
     "Wave 4 completed: T005 committed as 7a7bdb1; focused ChannelListViewModelTest passed 24/24 and the combined full Android unit suite passed.",
     "Wave 5 completed: T007 committed as a3665b1; focused ChannelListScreenTest 10/10; combined full Android unit suite passed.",
-    "Wave 6 completed: T008 committed as 02b2798; run-harness.sh passed all 15 steps (existing plus hide/reveal/unhide, search, account) and a --skip-build rerun passed; README updated."
+    "Wave 6 completed: T008 committed as 02b2798; run-harness.sh passed all 15 steps (existing plus hide/reveal/unhide, search, account) and a --skip-build rerun passed; README updated.",
+    "Wave 7 completed: T009 committed as 1bc11d3; full harness run and --skip-build rerun passed 17/17 steps including offline cache reload and final sign-out; artifacts inspected."
   ],
   "in_progress": [
-    "Wave 7: T009 adds offline cache and final sign-out harness steps; dispatch is the next action."
+    "Wave 8: T010 runs full verification and scope guard; dispatch is the next action."
   ],
   "blocked": [],
   "decisions": [
@@ -60,9 +61,11 @@
     "Wave 5 commit: a3665b1",
     "Wave 5 verification: ChannelListScreenTest 10/10; combined Android unit suite passed",
     "Wave 6 commit: 02b2798",
-    "Wave 6 verification: run-harness.sh 15/15 PASS (runs/20261221-002643); --skip-build rerun PASS (runs/20261221-002624); Android unit suite passed"
+    "Wave 6 verification: run-harness.sh 15/15 PASS (runs/20261221-002643); --skip-build rerun PASS (runs/20261221-002624); Android unit suite passed",
+    "Wave 7 commit: 1bc11d3",
+    "Wave 7 verification: run-harness.sh 17/17 PASS (runs/t009-first, t009-skip-build, t009-verify)"
   ],
-  "verification": "Wave 6 T008 harness run passed all 15 steps with artifacts inspected for hidden section, search result, account screen and restored list; --skip-build rerun passed. No separate review dispatched; Gate 3 covers the full branch diff.",
+  "verification": "Wave 7 T009 full harness run and --skip-build rerun passed 17/17 steps; offline notice, cached rows, disabled controls unchanged after taps, and post-sign-out pending server list captured in artifacts. No separate review dispatched; Gate 3 covers the full branch diff.",
   "budget": "unknown",
-  "next_action": "Dispatch T009 (offline cache and final sign-out harness), then T010 full verification, the pre-PR full harness with untracked screen screenshots, Gate 3, and the PR."
+  "next_action": "Dispatch T010 full verification and scope guard; then collect untracked screen screenshots from a full harness run, run Gate 3, and open the PR."
 }
