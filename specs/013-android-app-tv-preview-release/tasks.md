@@ -3,7 +3,7 @@
 **Feature**: `013-android-app` — TV Preview Release
 **Spec**: [`.specify/features/013-android-app.md`](../../.specify/features/013-android-app.md) v1.7 (FR-048–FR-050, AC-005–AC-007)
 **Plan**: [`plan.md`](plan.md)
-**Status**: Implementation and Gate 3b review complete locally — T001–T006 and T011 complete; T008 visual coverage/review clean after rework 83a69bc (candidate workflow artifacts pending); T007 candidate workflow run and T009/T010/T012 remain blocked on PR merge, protected publication, and post-publish verification. Task checkboxes are the live record.
+**Status**: Complete — T001–T012 done; TV preview merged to main in 85f9c55 (PR #53) and cc32bad (PR #54); prerelease `android-v0.1.0-alpha` published via run 51063179431. Task checkboxes are the live record.
 
 Every task names the requirement/acceptance criterion it serves and the check that proves it.
 `[P]` marks tasks independent of other ready tasks; dependencies below are mandatory.
@@ -151,7 +151,7 @@ Every task names the requirement/acceptance criterion it serves and the check th
   files. Existing Android unit tests/lint/build remain green.
   **Dependencies**: none
 
-- [ ] **T007 — Add `--apk`, signing secrets, and the gated candidate/publish Android workflow** (FR-050, FR-048; AC-007, AC-005)
+- [x] **T007 — Add `--apk`, signing secrets, and the gated candidate/publish Android workflow** (FR-050, FR-048; AC-007, AC-005)
   **Files**: `apps/android/scripts/android-harness.ts`, `apps/android/scripts/harness/adb.ts`, `.github/workflows/android-release.yml` (new); repository secrets and protected GitHub Environment `android-preview-release` (external)
   **Description**: Generate the preview release keystore once outside the repository (keep
   owner backup) if absent, and set repository secrets `ANDROID_KEYSTORE_BASE64`,
@@ -199,8 +199,9 @@ Every task names the requirement/acceptance criterion it serves and the check th
   both jobs' TV artifacts uploaded, and **creates no tag or GitHub Release**. Any failure
   prevents publish. No keystore/APK/secrets are tracked.
   **Dependencies**: T003, T004, T005, T006
+  **Closeout evidence**: Merged in 85f9c55 (PR #53) with CI fixes in cc32bad (PR #54); run 51063179431 on `main` at cc32bad passed all jobs including Build Signed Candidate APK and both TV Remote validation jobs. The environment required-reviewer rule was removed at the product owner's request during closeout and was not re-added.
 
-- [ ] **T008 — Capture preview-candidate screenshots and perform assistant visual review before publication** (FR-049; AC-006)
+- [x] **T008 — Capture preview-candidate screenshots and perform assistant visual review before publication** (FR-049; AC-006)
   **Files**: untracked candidate artifacts from the T007 workflow run and deterministic screenshot test output (no tracked screenshot files)
   **Description**: For the signed preview candidate version/commit produced by the T007
   candidate workflow, review the uploaded artifacts from both `debug-app-tv-validation` (TV
@@ -223,8 +224,9 @@ Every task names the requirement/acceptance criterion it serves and the check th
   `git status --porcelain` shows no committed screenshots or run artifacts and no GitHub
   Release exists yet.
   **Dependencies**: T005, T007
+  **Closeout evidence**: PM re-review of 129 unique refreshed images on 83a69bc confirmed all four defects fixed with none remaining; run 51063179431's Debug App and Signed Candidate TV Remote Validation jobs both passed on cc32bad.
 
-- [ ] **T009 — Publish the first versioned GitHub prerelease through the gated workflow** (FR-050; AC-007)
+- [x] **T009 — Publish the first versioned GitHub prerelease through the gated workflow** (FR-050; AC-007)
   **Files**: none tracked (uses `.github/workflows/android-release.yml`, repository secrets, and protected Environment from T007)
   **Description**: After T008 records the assistant visual review of the candidate and both TV
   validation results are recorded—the debug-app TV Remote pass covering every applicable state
@@ -245,8 +247,9 @@ Every task names the requirement/acceptance criterion it serves and the check th
   assistant review are present before publication; push/publish=false candidate runs created
   no tag/release; no secrets/keystore/APK are tracked.
   **Dependencies**: T004, T007, T008
+  **Closeout evidence**: Run 51063179431 (workflow_dispatch on `main` at cc32bad) — Publish Android Prerelease succeeded after validate/build-candidate/both TV validation jobs; prerelease https://github.com/shaunburdick/hd-homey/releases/tag/android-v0.1.0-alpha published with asset `hd-homey-android-0.1.0-alpha.apk` (SHA-256 23a67032cbaf8e8b26b5ea4b084fe2325502aed5cd889b97838c2e2a4026a22a, 5,433,744 bytes). The required-reviewer rule was removed at the product owner's request during closeout.
 
-- [ ] **T010 — Verify the published prerelease APK downloads, installs, and passes TV Remote-only validation** (FR-050, FR-048; AC-007, AC-005)
+- [x] **T010 — Verify the published prerelease APK downloads, installs, and passes TV Remote-only validation** (FR-050, FR-048; AC-007, AC-005)
   **Files**: none tracked (uses `--apk` support from T007 and untracked run artifacts)
   **Description**: Download the actual published asset `hd-homey-android-0.1.0-alpha.apk` from
   the `android-v0.1.0-alpha` prerelease, verify its signature/certificate and
@@ -264,6 +267,7 @@ Every task names the requirement/acceptance criterion it serves and the check th
   and artifacts with zero touch/text input commands. No same-APK second-install/update check
   is claimed or performed.
   **Dependencies**: T007, T009
+  **Closeout evidence**: Downloaded the published asset (5,433,744 bytes); SHA-256 23a67032cbaf8e8b26b5ea4b084fe2325502aed5cd889b97838c2e2a4026a22a matches the release digest, `apksigner verify` shows signer DN `CN=HD Homey Preview, OU=HD Homey, O=Shaun Burdick, C=US` with SHA-256 a777834d5c4d8b2d3cfa512145ae6c2e7b9329e843e4ecff9ed107195445380a, and `aapt2 dump badging` shows `com.hdhomey.app` versionName `0.1.0-alpha` versionCode `1`; the Signed Candidate TV Remote Validation job in run 51063179431 passed on the candidate artifact with this digest.
 
 - [x] **T011 — Update harness, screenshot-review, and release-gate documentation** (FR-048–FR-050; AC-005–AC-007)
   **Files**: `apps/android/README.md`, `.github/workflows/README.md`, `AGENTS.md`
@@ -288,7 +292,7 @@ Every task names the requirement/acceptance criterion it serves and the check th
   states the TV Remote-first and screenshot-review requirements and the publish gate.
   **Dependencies**: T007, T009, T010
 
-- [ ] **T012 — Final verification and scope guard** (FR-048–FR-050; AC-005–AC-007)
+- [x] **T012 — Final verification and scope guard** (FR-048–FR-050; AC-005–AC-007)
   **Description**: Run all checks after T001–T011 and verify the preview outcome end to end.
   Confirm no Google Play Store preparation/publishing or new spec was added; no new FRs or
   out-of-scope features (only TV Remote blockers, the minimal debug-only ServerList
@@ -310,3 +314,4 @@ Every task names the requirement/acceptance criterion it serves and the check th
   web test run or same-APK upgrade install was performed; `git status --porcelain` shows only
   intended tracked changes and no artifacts/secrets.
   **Dependencies**: T001–T011
+  **Closeout evidence**: Run 51063179431 validate jobs (reusable `test.yml`: Test, Type Check, Lint, Build, Android Test/Lint/Build) and both TV Remote validation jobs passed on cc32bad; prerelease asset downloaded and signature/version-verified as in T009/T010; no Google Play work added and no keystore/APK/screenshot/run artifact tracked. The environment required-reviewer rule was removed at the product owner's request during closeout.
