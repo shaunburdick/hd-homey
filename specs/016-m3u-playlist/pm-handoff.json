@@ -1,5 +1,5 @@
 {
-  "phase": "PR Open",
+  "phase": "Merged",
   "feature": "M3U playlist for all stations",
   "branch": "m3u-playlist",
   "wave": 1,
@@ -12,11 +12,11 @@
     "Pushed m3u-playlist and opened pull request #43 with the review evidence and attribution.",
     "Added and ran the repeatable end-to-end smoke command (npm run smoke:m3u): 24 checks passed in 13s against the real app with a fake tuner; owner/Admin rotation buttons stay covered by unit tests only; commit 4516735.",
     "Test-only Gate 3b re-check passed (no material findings; smoke ran twice clean); pushed the smoke command commit to PR #43.",
-    "Merged origin/main (93ec788, PR #44 redacting AUTH_SECRET from the startup config log) into m3u-playlist; npm test (46 files, 639 tests) and smoke (24 checks) pass after the merge."
+    "Merged origin/main (93ec788, PR #44 redacting AUTH_SECRET from the startup config log) into m3u-playlist; npm test (46 files, 639 tests) and smoke (24 checks) pass after the merge.",
+    "PR #43 merged to main on 2026-12-20 (47da32e).",
+    "PR #56 (88d82bb, 2026-12-26) moved playlist key management to the profile page and updated plan.md and contracts/playlist-m3u.md in this spec folder to match."
   ],
-  "in_progress": [
-    "PR #43 is updated with main merged and the smoke command; CI is running."
-  ],
+  "in_progress": [],
   "blocked": [],
   "decisions": [
     "Scope is the all-stations M3U playlist; HDHomeRun emulation is not part of this delivery.",
@@ -27,7 +27,8 @@
     "The pre-existing AUTH_SECRET startup log is out of scope and tracked as issue #42.",
     "Hop count: 5 (planner, Gate 1, architect, Gate 2, Gate 3b), approved by the user beyond the four-hop budget.",
     "Smoke script location: apps/web/scripts/smoke-m3u*.ts plus root script smoke:m3u; temp DB and fake tuner on port 5004; ~13s run.",
-    "Issue #42 is fixed on main by #44 and merged into this branch; the PR #43 limitation note about it was removed."
+    "Issue #42 is fixed on main by #44 and merged into this branch; the PR #43 limitation note about it was removed.",
+    "Handoff refreshed on 2026-12-26 as part of the release-bump branch because PR #56 updated this spec folder after the handoff was last committed, leaving it stale; the feature itself was already complete and merged."
   ],
   "evidence": [
     "AGENTS.md",
@@ -42,7 +43,7 @@
     "Issue #40: https://github.com/shaunburdick/hd-homey/issues/40",
     "Issue #42: https://github.com/shaunburdick/hd-homey/issues/42"
   ],
-  "verification": "harness verify passed after merging main: npm test (46 files, 639 tests) and npm run smoke:m3u (24 checks, 13s).",
+  "verification": "harness verify passed after merging main: npm test (46 files, 639 tests) and npm run smoke:m3u (24 checks, 13s). All tasks T001-T007 checked off; PR #43 merged 2026-12-20.",
   "budget": "unknown",
-  "next_action": "Watch PR #43 CI after the merge push; merge once green."
+  "next_action": "None for this feature; it is merged and closed out. Refresh only if new work under specs/016-m3u-playlist starts."
 }
