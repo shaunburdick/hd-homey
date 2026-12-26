@@ -351,16 +351,11 @@ jobs:
               run: |
                   ANDROID_LINES="$RUNNER_TEMP/android-changelog-lines.md"
                   awk '
-                    /^## \[Unreleased\]/ { unreleased = 1; next }
-                    /^## \[/ {
-                      if (seen_release) exit
-                      seen_release = 1
-                      unreleased = 0
-                      release = 1
-                      next
-                    }
-                    (unreleased || release) && (/^- Android([: ])/ || /^- \*\*Android([: ])/) { print }
-                  ' CHANGELOG.md > "$ANDROID_LINES"
+                    BEGIN { target = "## [" ENVIRON["VERSION"] "]" }
+                    index($0, target) == 1 { in_section = 1; next }
+                    /^## \[/ { if (in_section) exit }
+                    in_section && /^- / { print }
+                  ' apps/android/CHANGELOG.md > "$ANDROID_LINES"
                   printf 'HD Homey Android %s preview for testers.\n\n' "$VERSION" > "$RUNNER_TEMP/release-notes.md"
                   if [ -s "$ANDROID_LINES" ]; then
                     printf '## Changes\n\n' >> "$RUNNER_TEMP/release-notes.md"

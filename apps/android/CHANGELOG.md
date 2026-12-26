@@ -1,0 +1,15 @@
+# Changelog
+
+All notable Android app changes will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.1-alpha] - 2026-12-26
+
+### Fixed
+
+- Android pairing on phones and other non-TV devices: the device code no longer wraps mid-code on narrow screens, and a "Continue in browser" button opens the pairing link (code prefilled) instead of showing a QR code the phone cannot scan; TV keeps the QR code
+- Android: adding a server now goes straight to that server's pairing screen, and the pairing screen has a Cancel button to finish pairing later from the server list
