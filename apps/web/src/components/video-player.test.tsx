@@ -5,7 +5,35 @@
  * Full HLS.js integration is tested manually due to mock complexity.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { cleanup, render, screen } from '@testing-library/react';
+
+const hlsSupport = vi.hoisted(() => ({ supported: false }));
+
+vi.mock('hls.js', () => {
+    class MockHls {
+        static isSupported = (): boolean => hlsSupport.supported;
+        static Events = { MANIFEST_PARSED: 'manifestParsed', ERROR: 'hlsError' };
+        static ErrorTypes = { NETWORK_ERROR: 'networkError', MEDIA_ERROR: 'mediaError' };
+        loadSource(): void { /* mocked */ }
+        attachMedia(): void { /* mocked */ }
+        on(): void { /* mocked */ }
+        destroy(): void { /* mocked */ }
+    }
+    return { default: MockHls };
+});
+
+vi.mock('@/lib/logger', () => ({
+    default: {
+        info: vi.fn(),
+        warn: vi.fn(),
+        error: vi.fn(),
+        debug: vi.fn(),
+    },
+}));
+
+import VideoPlayer from './video-player';
 
 describe('VideoPlayer Loading Logic', () => {
     describe('Minimum Display Time Calculation', () => {
@@ -95,5 +123,36 @@ describe('VideoPlayer Loading Logic', () => {
             expect(logoAriaHidden).toBe(true);
             expect(logoAlt).toBe('');
         });
+    });
+});
+
+describe('VideoPlayer HLS support detection', () => {
+    beforeEach(() => {
+        hlsSupport.supported = false;
+    });
+
+    afterEach(() => {
+        cleanup();
+    });
+
+    it('renders the player on the initial render regardless of HLS support, so server and client markup match', () => {
+        const html = renderToString(<VideoPlayer playlistUrl="/playlist.m3u8" channelName="Test Channel" />);
+
+        expect(html).toContain('<video');
+        expect(html).not.toContain('HLS is not supported');
+    });
+
+    it('shows the unsupported message after mount when HLS is not supported', () => {
+        render(<VideoPlayer playlistUrl="/playlist.m3u8" channelName="Test Channel" />);
+
+        expect(screen.getByText('HLS is not supported in this browser')).toBeDefined();
+    });
+
+    it('keeps the player after mount when HLS is supported', () => {
+        hlsSupport.supported = true;
+        render(<VideoPlayer playlistUrl="/playlist.m3u8" channelName="Test Channel" />);
+
+        expect(screen.queryByText('HLS is not supported in this browser')).toBeNull();
+        expect(document.querySelector('video')).not.toBeNull();
     });
 });

@@ -322,10 +322,8 @@ function addVideoEncoding(
     args.push('-g', gopSize.toString());
     args.push('-keyint_min', gopSize.toString());
     args.push('-sc_threshold', '0');
-
-    // H.264 profile for compatibility (8-bit)
-    args.push('-profile:v', 'high');
-    args.push('-level', '4.0');
+    // No -profile:v/-level: ultrafast cannot emit High profile, and a hardcoded
+    // level (4.0) is exceeded by 1080p60 output. Let the encoder choose both.
 }
 
 /**

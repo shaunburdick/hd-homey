@@ -133,6 +133,19 @@ describe('ffmpeg utilities', () => {
             const sizeIndex = args.indexOf('-hls_list_size');
             expect(args[sizeIndex + 1]).toBe('5');
         });
+
+        it('should not force a profile or level at 1080p60', () => {
+            const settings = {
+                ...DEFAULT_SETTINGS,
+                resolution: '1080p' as const,
+                framerate: 60 as const,
+                videoBitrate: 4000,
+            };
+            const args = buildFFmpegCommand({ sourceUrl: TEST_URL, outputDir: TEST_TMP_PATH, settings });
+
+            expect(args).not.toContain('-profile:v');
+            expect(args).not.toContain('-level');
+        });
     });
 
     describe('getRecommendedSettings', () => {
