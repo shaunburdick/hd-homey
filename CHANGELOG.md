@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Dependency cleanup: removed appcompat, constraintlayout, recyclerview, cardview, coordinatorlayout, leanback, material, navigation-fragment-ktx, hilt-navigation-fragment, coil (plain)
   - Added: compose-bom 2026.06.00, material3, navigation-compose, hilt-navigation-compose, coil-compose, activity-compose, material3-window-size-class, kotlin-compose plugin
 
+### Changed
+
+- Upgraded hls.js from ^1.6.14 to ^1.7.5 for live watch playback; no player configuration or behavior changes in this upgrade
+
 ### Fixed
 
 - Better-Auth: Removed user column `fieldName` overrides that failed Drizzle schema validation, and signed device-code session tokens so paired apps authenticate correctly
