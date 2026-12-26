@@ -134,6 +134,20 @@ describe('ffmpeg utilities', () => {
             expect(args[sizeIndex + 1]).toBe('5');
         });
 
+        it('should encode with the superfast preset and no zerolatency tune', () => {
+            const args = buildFFmpegCommand({
+                sourceUrl: TEST_URL,
+                outputDir: TEST_TMP_PATH,
+                settings: DEFAULT_SETTINGS,
+            });
+
+            const presetIndex = args.indexOf('-preset');
+            expect(args[presetIndex + 1]).toBe('superfast');
+            expect(args).not.toContain('ultrafast');
+            expect(args).not.toContain('-tune');
+            expect(args).not.toContain('zerolatency');
+        });
+
         it('should not force a profile or level at 1080p60', () => {
             const settings = {
                 ...DEFAULT_SETTINGS,

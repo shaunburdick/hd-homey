@@ -285,8 +285,7 @@ function addVideoEncoding(
 
     // Need to transcode video
     args.push('-c:v', settings.videoCodec);
-    args.push('-preset', 'ultrafast');
-    args.push('-tune', 'zerolatency');
+    args.push('-preset', 'superfast');
 
     // Video bitrate
     args.push('-b:v', `${settings.videoBitrate}k`);
@@ -322,8 +321,8 @@ function addVideoEncoding(
     args.push('-g', gopSize.toString());
     args.push('-keyint_min', gopSize.toString());
     args.push('-sc_threshold', '0');
-    // No -profile:v/-level: ultrafast cannot emit High profile, and a hardcoded
-    // level (4.0) is exceeded by 1080p60 output. Let the encoder choose both.
+    // No -profile:v/-level: a hardcoded level (4.0) is exceeded by 1080p60
+    // output. Let the encoder select a legal profile/level for the output.
 }
 
 /**
