@@ -430,7 +430,7 @@ cd apps/android
 ANDROID_HOME=/opt/android-sdk ./gradlew :app:testDebugUnitTest --tests '*TvScreenshotCaptureTest*' --no-daemon
 ```
 
-PNGs and `index.txt` are written to `apps/android/app/build/outputs/screenshots/tv/` (untracked). The harness run also saves live TV emulator screenshots, including real playback and player states, under its run directory. The assistant must review every screenshot for visual correctness for the initial preview candidate and after every material Android UI change, then fix and recapture any defects before publication. Screenshots and run artifacts are never committed.
+PNGs and `index.txt` are written to `apps/android/app/build/outputs/screenshots/tv/` (untracked). The harness run also saves live TV emulator screenshots, including real playback and player states, under its run directory. The assistant must review every screenshot for visual correctness for the initial preview candidate and after every material Android UI change, then fix and recapture any defects. Screenshots and run artifacts are never committed.
 
 ### 3. Versioning, Signing, and GitHub Prerelease
 
@@ -451,9 +451,9 @@ cd apps/android
 # APK: app/build/outputs/apk/release/app-release.apk
 ```
 
-`.github/workflows/android-release.yml` runs candidate validation on pushes to `main` (never publishing on push): `test.yml` validation, signed candidate APK build and verification, debug-app TV Remote validation (all states including fixture-only ServerList states), and signed-candidate TV Remote validation (production-reachable flows/states only; signed APK verified to contain no debug fixture/test-only path). Both TV validation jobs upload screenshot/validation artifacts for assistant review.
+`.github/workflows/android-release.yml` runs on pushes to `main` touching Android paths: `test.yml` validation, signed candidate APK build and verification, debug-app TV Remote validation (all states including fixture-only ServerList states), and signed-candidate TV Remote validation (production-reachable flows/states only; signed APK verified to contain no debug fixture/test-only path). Both TV validation jobs upload screenshot/validation artifacts.
 
-To publish the first tester preview, dispatch `android-release.yml` with `publish=true` from `main`. Only after both TV Remote passes and the assistant screenshot review are recorded does the protected GitHub Environment `android-preview-release` (required reviewer approval) release the `publish-prerelease` job, which verifies the exact candidate APK digest/signature and publishes the GitHub prerelease `android-v<VERSION_NAME>` with `hd-homey-android-<VERSION_NAME>.apk`. Its release notes reuse the bullets from the `[<VERSION_NAME>]` section of `apps/android/CHANGELOG.md` when a section for that version exists, and fall back to the generic preview text when there are none. There is no direct `gh release create` bypass and no Google Play Store work in this preview.
+Publishing is automatic, like the web release: when those jobs pass and no release exists yet for the detected `VERSION_NAME`, the `publish-prerelease` job verifies the exact candidate APK digest/signature and publishes the GitHub prerelease `android-v<VERSION_NAME>` with `hd-homey-android-<VERSION_NAME>.apk`. A manual `workflow_dispatch` behaves the same way (the workflow takes no inputs), and when the release already exists the publish job is skipped while the rest of the run succeeds. Its release notes reuse the bullets from the `[<VERSION_NAME>]` section of `apps/android/CHANGELOG.md` when a section for that version exists, and fall back to the generic preview text when there are none. There is no direct `gh release create` bypass and no Google Play Store work in this preview.
 
 Testers install the prerelease APK by enabling unknown-source installation, downloading the APK from the GitHub prerelease, opening it, and launching HD Homey (Android 9+ and HD Homey 1.1.0+ server required).
 
