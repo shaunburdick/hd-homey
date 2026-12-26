@@ -32,7 +32,7 @@ export default function AdminPlaylistKeyRotation({
                 <h2>Playlist Key</h2>
                 <p>
                     Force-rotating invalidates this user&apos;s current key. Only the owner
-                    can view the replacement in their playlist-key settings.
+                    can view the replacement on their profile page.
                 </p>
                 {state.error !== null && <p role="alert">{state.error}</p>}
                 {state.success && (

@@ -62,7 +62,7 @@ export async function rotateMyPlaylistKey(
 
     try {
         const key = await rotatePlaylistKey(currentUser.id);
-        revalidatePath('/settings/playlist-key');
+        revalidatePath('/profile');
         return { key, success: true, error: null };
     } catch {
         return { ...previousState, success: false, error: 'Failed to rotate playlist key' };

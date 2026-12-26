@@ -19,7 +19,7 @@ Four schemes are in use:
 
 Stream tokens are generated with `POST /api/stream-token` while holding a session. They expire after `HD_HOMEY_STREAM_TOKEN_EXPIRY` seconds (default 12 hours) and are only valid for the tuner and channel they were issued for. Raw channel streams accept either that token or the owner's playlist key in the same `token` query parameter. HLS playlists and segments continue to require a stream token.
 
-Each user can view and rotate their playlist key from **Playlist Key** in the signed-in navigation. Admins can force-rotate another user's key from user management but cannot view it. Changing `AUTH_SECRET` intentionally revokes all playlist keys. The owner's next visit to Playlist Key automatically provisions and displays a replacement without a decryption error; an Admin can also force-rotate it. The owner must update every configured player with the replacement key.
+Each user can view and rotate their playlist key from the Playlist Key section of their profile page. Admins can force-rotate another user's key from user management but cannot view it. Changing `AUTH_SECRET` intentionally revokes all playlist keys. The owner's next visit to their profile page automatically provisions and displays a replacement without a decryption error; an Admin can also force-rotate it. The owner must update every configured player with the replacement key.
 
 ## Endpoints
 
