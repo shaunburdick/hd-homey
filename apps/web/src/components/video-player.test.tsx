@@ -9,14 +9,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { cleanup, render, screen } from '@testing-library/react';
 
-const hlsSupport = vi.hoisted(() => ({ supported: false }));
+const hlsSupport = vi.hoisted(() => ({ supported: false, loadSourceCalls: [] as string[] }));
 
 vi.mock('hls.js', () => {
     class MockHls {
         static isSupported = (): boolean => hlsSupport.supported;
         static Events = { MANIFEST_PARSED: 'manifestParsed', ERROR: 'hlsError' };
         static ErrorTypes = { NETWORK_ERROR: 'networkError', MEDIA_ERROR: 'mediaError' };
-        loadSource(): void { /* mocked */ }
+        loadSource(url: string): void {
+            hlsSupport.loadSourceCalls.push(url);
+        }
         attachMedia(): void { /* mocked */ }
         on(): void { /* mocked */ }
         destroy(): void { /* mocked */ }
@@ -154,5 +156,20 @@ describe('VideoPlayer HLS support detection', () => {
 
         expect(screen.queryByText('HLS is not supported in this browser')).toBeNull();
         expect(document.querySelector('video')).not.toBeNull();
+    });
+
+    it('uses hls.js when both native HLS and MSE are available, avoiding the native cold-start path', () => {
+        hlsSupport.supported = true;
+        hlsSupport.loadSourceCalls = [];
+        const canPlaySpy = vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe');
+
+        try {
+            render(<VideoPlayer playlistUrl="/playlist.m3u8" channelName="Test Channel" />);
+
+            expect(hlsSupport.loadSourceCalls).toEqual(['/playlist.m3u8']);
+            expect(document.querySelector('video')?.getAttribute('src')).toBeNull();
+        } finally {
+            canPlaySpy.mockRestore();
+        }
     });
 });

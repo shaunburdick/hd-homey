@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AndroidManifest: Added `leanback` uses-feature with `required="false"` for Android TV support (lint fix)
 - AndroidManifest: Changed `screenOrientation` to use Compose-based orientation management
 - Live watch playback: stop forcing H.264 High profile/Level 4.0 (1080p60 exceeds Level 4.0 limits, and the ultrafast preset cannot emit High) so the encoder selects a valid profile/level, and detect HLS support hydration-safely so server and first client render match (no React #418 mismatch)
+- Live watch cold start: prefer hls.js (MSE) over native HLS when both are available, because Chrome's native live playback fails with a demuxer error when the playlist first appears with fewer than three segments — exactly the cold-start state; native HLS remains the fallback where MSE is unavailable
 
 ## [1.0.2] - 2026-12-20
 

@@ -313,6 +313,20 @@ function useHlsPlayer({
             return;
         }
 
+        // Prefer hls.js over native HLS: Chrome's native live start fails with
+        // DEMUXER_ERROR_COULD_NOT_PARSE when the playlist reaches it with fewer
+        // than three segments, which is exactly the cold-start state.
+        if (Hls.isSupported()) {
+            return setupHlsJs({
+                video,
+                playlistUrl,
+                loadingStartTime: loadingStartTimeRef.current,
+                setShowLoading,
+                setError,
+                autoplay,
+            });
+        }
+
         if (video.canPlayType('application/vnd.apple.mpegurl')) {
             return setupNativeHls({
                 video,
@@ -322,19 +336,6 @@ function useHlsPlayer({
                 autoplay,
             });
         }
-
-        if (!Hls.isSupported()) {
-            return;
-        }
-
-        return setupHlsJs({
-            video,
-            playlistUrl,
-            loadingStartTime: loadingStartTimeRef.current,
-            setShowLoading,
-            setError,
-            autoplay,
-        });
     }, [videoRef, playlistUrl, autoplay, setShowLoading, setError]);
 }
 
