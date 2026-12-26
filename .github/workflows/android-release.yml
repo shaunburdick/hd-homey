@@ -7,11 +7,6 @@ on:
             - "apps/android/**"
             - ".github/workflows/android-release.yml"
     workflow_dispatch:
-        inputs:
-            publish:
-                description: "Publish the validated Android candidate as a GitHub prerelease"
-                type: boolean
-                default: false
 
 permissions:
     contents: read
@@ -325,14 +320,14 @@ jobs:
     publish-prerelease:
         name: Publish Android Prerelease
         needs: [detect-version, build-candidate, debug-app-tv-validation, tv-candidate-validation]
-        if: github.event_name == 'workflow_dispatch' && inputs.publish == true && needs.detect-version.outputs.release_exists != 'true'
+        if: needs.detect-version.outputs.release_exists != 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 10
         permissions:
             contents: write
-        environment:
-            name: android-preview-release
-            url: https://github.com/${{ github.repository }}/releases
+        concurrency:
+            group: android-publish-${{ needs.detect-version.outputs.version }}
+            cancel-in-progress: false
         steps:
             - name: Download validated candidate APK
               uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -392,6 +387,10 @@ jobs:
 
                   Requires Android 9+ and an HD Homey 1.1.0+ server.
                   EOF
+                  if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                    echo "Release $TAG already exists; skipping publish."
+                    exit 0
+                  fi
                   gh release create "$TAG" "candidate/${ASSET_NAME}" \
                     --repo "$GITHUB_REPOSITORY" \
                     --target "$GITHUB_SHA" \
