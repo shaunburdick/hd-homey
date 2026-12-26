@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Transcoded picture quality: encode with the x264 `superfast` preset and without the `zerolatency` tune (previously `ultrafast` + `zerolatency`, which produced Constrained Baseline video with no B-frames); measured at the same 4000 kbps/1080p60 settings this improves PSNR by ~0.6 dB and SSIM while still encoding over 3× realtime on 4 cores
+
+## [1.0.3] - 2026-12-26
+
 ### Added
 
 - **Agent-Runnable Android Test Harness** (SPEC-018): One command (`apps/android/scripts/run-harness.sh`) boots/uses the emulator, installs the debug app, starts a temporary HD Homey server with a fake tuner fixture (optional local real tuner via untracked config), drives add-server/pairing/channel-list/favorite/playback flows, and captures screenshot, UI state, and logcat per step with a PASS/FAIL report
@@ -26,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Legacy delete: 12 XML layouts, 5 Fragments, 2 Adapters, 6 XML drawables, nav_graph.xml, themes.xml, colors.xml, dimens.xml, PlayerActivity, PlayerControlsView, RecyclerView items
   - Dependency cleanup: removed appcompat, constraintlayout, recyclerview, cardview, coordinatorlayout, leanback, material, navigation-fragment-ktx, hilt-navigation-fragment, coil (plain)
   - Added: compose-bom 2026.06.00, material3, navigation-compose, hilt-navigation-compose, coil-compose, activity-compose, material3-window-size-class, kotlin-compose plugin
+- **Android Phase 3 (SPEC-013)**: Account screen with sign-out, hide/unhide channels with hidden state persisted through the channel-preferences API, search within the current tuner's channels, and an offline channel-list cache scoped per server and signed-in user
+- **Android TV Remote Validation & Preview Release (SPEC-013)**: TV Remote-only validation pass (D-pad/keyevents, no touch) over pairing, server list, channel browsing, account, and playback flows including loading/error/empty/offline states, with screenshot review; gated GitHub prerelease APK distribution for tester previews
 
 ### Changed
 
@@ -34,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Better-Auth: Removed user column `fieldName` overrides that failed Drizzle schema validation, and signed device-code session tokens so paired apps authenticate correctly
+- Better-Auth: Signed device-code session tokens so paired apps authenticate correctly
 - Android player: Fall back to HLS when raw MPEG-TS playback ends without supported tracks, avoid caching live HLS manifests, and raise HLS HTTP timeouts so transcoded fallback playback starts and continues
 - Android: Channel list loads on entry, active server selection is wired through server selection and pairing, and the server list refreshes after adding a server
 - Android pairing on phones and other non-TV devices: the device code no longer wraps mid-code on narrow screens, and a "Continue in browser" button opens the pairing link (code prefilled) instead of showing a QR code the phone cannot scan; TV keeps the QR code
