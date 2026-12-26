@@ -102,8 +102,8 @@ Creates tags and GitHub releases when `package.json` changes to a version with n
 Validates and automatically publishes a versioned Android prerelease when no release exists for the detected version yet:
 
 -   **Version**: reads `apps/android/version.properties`; tag `android-v<VERSION_NAME>`
--   **Candidate**: `validate` (reusable `test.yml`), `build-candidate` (signed APK with repository secrets, signature/version verification), `debug-app-tv-validation` (debug-app TV Remote-only pass including fixture-only ServerList states), and `tv-candidate-validation` (signed-candidate TV Remote-only pass over production-reachable states only, verifying no debug fixture/test-only path)
--   **Publication**: `publish-prerelease` runs when `release_exists` is not `true` for the detected version, requires all candidate jobs, is serialized per version via job-level `concurrency`, re-verifies the candidate digest/signature, re-checks that the release still does not exist, and creates the GitHub prerelease with the APK asset
+-   **Candidate**: `validate` (reusable `test.yml`) and `build-candidate` (signed APK with repository secrets, signature/version verification). The full TV Remote harness is a local development tool and does not run in CI
+-   **Publication**: `publish-prerelease` runs when `release_exists` is not `true` for the detected version, needs `detect-version` and `build-candidate`, is serialized per version via job-level `concurrency`, re-verifies the candidate digest/signature, re-checks that the release still does not exist, and creates the GitHub prerelease with the APK asset
 -   **Push safety**: pushes to `main` build and validate candidates and publish only if that version has no release yet; there is no direct `gh release create` bypass outside this workflow
 -   **Secrets**: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
 -   **Out of scope**: Google Play Store preparation/publishing
