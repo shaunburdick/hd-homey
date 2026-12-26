@@ -158,6 +158,16 @@ jobs:
                   java-version: ${{ env.JAVA_VERSION }}
                   cache: 'gradle'
 
+            # Robolectric fetches android-all jars into ~/.m2 at test runtime;
+            # uncached concurrent runs can hit repo1.maven.org HTTP 429.
+            - name: Cache Robolectric dependencies
+              uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: ~/.m2/repository/org/robolectric
+                  key: ${{ runner.os }}-robolectric-${{ hashFiles('apps/android/gradle/libs.versions.toml', 'apps/android/app/build.gradle.kts', 'apps/android/build.gradle.kts') }}
+                  restore-keys: |
+                      ${{ runner.os }}-robolectric-
+
             - name: Grant execute permission for gradlew
               working-directory: apps/android
               run: chmod +x gradlew
