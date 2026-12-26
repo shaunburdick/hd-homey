@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Upgraded hls.js from ^1.6.14 to ^1.7.5 for live watch playback; no player configuration or behavior changes in this upgrade
+- Playlist key management moved from its own `/settings/playlist-key` page (and top-level navigation entry) to a Playlist Key section on the profile page
 
 ### Fixed
 

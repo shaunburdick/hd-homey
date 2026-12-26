@@ -20,4 +20,4 @@ The credential may be the long-lived per-user playlist key or the existing resou
 
 ## Recovery after `AUTH_SECRET` changes
 
-Changing `AUTH_SECRET` intentionally revokes every stored playlist key: old playlist and stream-entry requests are rejected. If the owner’s key is missing or its encrypted value cannot be decrypted, their next visit to `/settings/playlist-key` provisions and displays a fresh key without surfacing a decryption error. An Admin may instead force-rotate the key, but cannot view it; the owner retrieves the replacement from their own settings page. Update every configured player with the replacement key before its next request.
+Changing `AUTH_SECRET` intentionally revokes every stored playlist key: old playlist and stream-entry requests are rejected. If the owner’s key is missing or its encrypted value cannot be decrypted, their next visit to `/profile` provisions and displays a fresh key without surfacing a decryption error. An Admin may instead force-rotate the key, but cannot view it; the owner retrieves the replacement from their own profile page. Update every configured player with the replacement key before its next request.

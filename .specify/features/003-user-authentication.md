@@ -135,7 +135,7 @@ User Authentication provides secure access control for HD Homey with role-based 
 **As a** user, **I want** to view and rotate my own playlist key, **so that** I can manage access to my playlist.
 
 **Acceptance Criteria**:
-- **Given** I am signed in, **When** I access my playlist-key settings, **Then** I can view my own key
+- **Given** I am signed in, **When** I access my profile page, **Then** I can view my own key in its Playlist Key section
 - **Given** I am signed in, **When** I rotate my playlist key, **Then** my key is replaced and the previous key is rejected
 - **Given** I am signed in as an Admin, **When** I force another user's playlist key to rotate, **Then** that user's previous key is rejected and I cannot view the key
 - **Given** I am signed in as any user, **When** I attempt to view another user's key, **Then** the request is rejected

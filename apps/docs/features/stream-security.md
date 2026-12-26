@@ -62,11 +62,11 @@ When a token expires:
 
 ## Per-User Playlist Keys
 
-Each user has a long-lived key for the all-stations M3U playlist. Open **Playlist Key** in the signed-in navigation to view or rotate your own key. The playlist endpoint is `/api/channels/playlist.m3u?token={your-key}`; every entry carries the same key to the raw stream route. Treat the full playlist URL and its entries as secrets. Rotating a key immediately invalidates the previous key in every player.
+Each user has a long-lived key for the all-stations M3U playlist. Open the Playlist Key section on your profile page to view or rotate your own key. The playlist endpoint is `/api/channels/playlist.m3u?token={your-key}`; every entry carries the same key to the raw stream route. Treat the full playlist URL and its entries as secrets. Rotating a key immediately invalidates the previous key in every player.
 
-Admins can force-rotate a user's key from that user's management page, but cannot view the key. After an Admin force-rotates, the owner must open Playlist Key to see the replacement.
+Admins can force-rotate a user's key from that user's management page, but cannot view the key. After an Admin force-rotates, the owner must open the Playlist Key section of their profile page to see the replacement.
 
-Changing `AUTH_SECRET` intentionally revokes every playlist key because the stored digest and encrypted key can no longer be used. To recover, the owner opens Playlist Key; a missing or undecryptable key is replaced and displayed without an error. An Admin can instead force-rotate the key, after which the owner retrieves it from their own page. Update every configured player with the replacement key before its next request.
+Changing `AUTH_SECRET` intentionally revokes every playlist key because the stored digest and encrypted key can no longer be used. To recover, the owner opens their profile page; a missing or undecryptable key is replaced and displayed without an error. An Admin can instead force-rotate the key, after which the owner retrieves it from their own profile page. Update every configured player with the replacement key before its next request.
 
 ::: warning Keep playlist keys private
 Anyone with the playlist URL or one of its entry URLs can access the owner's eligible channels. Do not share those URLs publicly. Rotate the key if it is exposed.
@@ -167,7 +167,7 @@ Additional security layers:
 
 **Solutions**:
 1. For a direct stream token, get a new URL from the channel details page
-2. For a playlist key, visit Playlist Key to view or recover the key, then update every configured player
+2. For a playlist key, visit the Playlist Key section of your profile page to view or recover the key, then update every configured player
 3. Check system time is accurate
 
 ### Token Expires Too Quickly
@@ -220,7 +220,7 @@ data = tunerId + channelId + expirationTimestamp
 - **Tamper-proof**: Modifying URL invalidates signature
 - **Stateless**: No server-side session storage needed
 
-Playlist keys are separate from these HMAC tokens. The key is stored as an authenticated-encryption envelope plus an `AUTH_SECRET`-derived HMAC digest; the plaintext is not stored. Changing `AUTH_SECRET` invalidates the playlist keys, which owners recover from Playlist Key.
+Playlist keys are separate from these HMAC tokens. The key is stored as an authenticated-encryption envelope plus an `AUTH_SECRET`-derived HMAC digest; the plaintext is not stored. Changing `AUTH_SECRET` invalidates the playlist keys, which owners recover from their profile page.
 
 ### Implementation
 

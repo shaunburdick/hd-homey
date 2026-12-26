@@ -61,17 +61,17 @@ async function signIn(context: SmokeContext): Promise<void> {
 
 async function loadOwnerKey(context: SmokeContext): Promise<void> {
     await check({
-        name: 'Signed-in settings page reveals the owner playlist key',
+        name: 'Signed-in profile page reveals the owner playlist key',
         run: async () => {
             const response = await publicRequest({
                 context,
                 cookie: context.sessionCookie,
-                path: '/settings/playlist-key',
+                path: '/profile',
             });
             const html = await response.text();
-            assert.equal(response.status, smokeConfig.http.ok, 'Playlist-key settings did not return HTTP 200');
+            assert.equal(response.status, smokeConfig.http.ok, 'Profile page did not return HTTP 200');
             const key = extractPlaylistKey(html);
-            assert.ok(key !== null, 'Settings page did not contain a 43-character playlist key');
+            assert.ok(key !== null, 'Profile page did not contain a 43-character playlist key');
             context.playlistKey = key;
         },
     });

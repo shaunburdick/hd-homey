@@ -101,17 +101,17 @@ async function rejectOldStreamKey(context: SmokeContext): Promise<void> {
 
 async function recoverOwnerKey(context: SmokeContext): Promise<void> {
     await check({
-        name: 'Settings provisions a different key after AUTH_SECRET changes',
+        name: 'Profile provisions a different key after AUTH_SECRET changes',
         run: async () => {
             const response = await publicRequest({
                 context,
                 cookie: context.sessionCookie,
-                path: '/settings/playlist-key',
+                path: '/profile',
             });
             const html = await response.text();
-            assert.equal(response.status, smokeConfig.http.ok, 'Settings did not return HTTP 200 after secret change');
+            assert.equal(response.status, smokeConfig.http.ok, 'Profile did not return HTTP 200 after secret change');
             const newKey = extractPlaylistKey(html);
-            assert.ok(newKey !== null, 'Settings did not display a replacement key');
+            assert.ok(newKey !== null, 'Profile page did not display a replacement key');
             assert.ok(newKey !== context.playlistKey, 'Replacement key matched the revoked key');
             context.replacementKey = newKey;
         },
