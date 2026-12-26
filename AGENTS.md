@@ -461,7 +461,7 @@ After every material Android UI change, run `cd apps/android && ANDROID_HOME=/op
 4. Add/update tests
 5. Run Android tests (unit + instrumentation) if Android code changed
 6. Ensure linting passes: `npm run lint`
-7. Update CHANGELOG.md
+7. Update apps/web/CHANGELOG.md
 8. Commit with descriptive messages
 
 ## Releases
@@ -488,7 +488,7 @@ After every material Android UI change, run `cd apps/android && ANDROID_HOME=/op
    ```
    The script auto-detects the old version from git HEAD and replaces it across `README.md`, `AGENTS.md`, docs pages, and android docs. Files that derive version dynamically (`apps/docs/.vitepress/config.ts`, `apps/web/src/lib/version.ts`) need no manual update.
 
-4. **Update CHANGELOG.md**: Add a new release section with notes under the [Unreleased] header.
+4. **Update apps/web/CHANGELOG.md**: Add a new release section with notes under the [Unreleased] header.
 
 5. **Commit and push to main**:
    ```bash

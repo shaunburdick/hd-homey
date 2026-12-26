@@ -160,7 +160,7 @@ function printSummary({ updated, skipped, errors }) {
     }
     console.log('');
     console.log('Next steps:');
-    console.log('  1. Update CHANGELOG.md (add release section with notes)');
+    console.log('  1. Update apps/web/CHANGELOG.md (add release section with notes)');
     console.log('  2. Verify with: git diff');
     console.log('  3. Stage everything: git add -A');
 }

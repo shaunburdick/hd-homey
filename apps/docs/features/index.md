@@ -166,7 +166,7 @@ Coverage is measured per run, not per feature: `npm run test:coverage` writes a 
 
 **Current Version**: v1.0.4
 
-[View Changelog](https://github.com/shaunburdick/hd-homey/blob/main/CHANGELOG.md)
+[View Changelog](https://github.com/shaunburdick/hd-homey/blob/main/apps/web/CHANGELOG.md)
 
 ## Coming Soon
 

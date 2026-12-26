@@ -94,7 +94,7 @@ HD Homey is in active development and ready for production use. All core feature
 - ✅ Mobile-responsive design
 - ✅ Accessibility (WCAG 2.2 AA)
 
-[View Changelog](https://github.com/shaunburdick/hd-homey/blob/main/CHANGELOG.md)
+[View Changelog](https://github.com/shaunburdick/hd-homey/blob/main/apps/web/CHANGELOG.md)
 
 ## Community & Support
 

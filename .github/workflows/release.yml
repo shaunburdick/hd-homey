@@ -82,12 +82,12 @@ jobs:
               env:
                   VERSION: ${{ needs.check-version.outputs.version }}
               run: |
-                  # Extract the section for this version from CHANGELOG.md
+                  # Extract the section for this version from apps/web/CHANGELOG.md
                   # This finds the section between ## [VERSION] and the next ## [
-                  CHANGELOG=$(awk '/^## \['"$VERSION"'\]/{flag=1; next} /^## \[/{flag=0} flag' CHANGELOG.md)
+                  CHANGELOG=$(awk '/^## \['"$VERSION"'\]/{flag=1; next} /^## \[/{flag=0} flag' apps/web/CHANGELOG.md)
 
                   if [ -z "$CHANGELOG" ]; then
-                    echo "Warning: No changelog found for version $VERSION in CHANGELOG.md"
+                    echo "Warning: No changelog found for version $VERSION in apps/web/CHANGELOG.md"
                     CHANGELOG="Release $VERSION"
                   fi
 

@@ -175,7 +175,7 @@ If you're deploying HD Homey, follow these security recommendations:
 5. **Keep Updated**
    - Subscribe to GitHub releases for security updates
    - Update to latest version within 30 days of release
-   - Review CHANGELOG.md for security fixes
+   - Review apps/web/CHANGELOG.md for security fixes
 
 ### Docker-Specific Security
 
@@ -238,14 +238,14 @@ HD Homey follows **coordinated disclosure**:
 
 Security advisories are published on:
 - [GitHub Security Advisories](https://github.com/shaunburdick/hd-homey/security/advisories)
-- [CHANGELOG.md](CHANGELOG.md) with `[SECURITY]` prefix
+- [CHANGELOG.md](apps/web/CHANGELOG.md) with `[SECURITY]` prefix
 - GitHub Releases with security notice
 
 ### Researcher Recognition
 
 We believe in giving credit where it's due:
 - Security researchers are credited in advisories (unless anonymity requested)
-- Acknowledgment in CHANGELOG.md
+- Acknowledgment in apps/web/CHANGELOG.md
 - Link to researcher's profile/website (if provided)
 
 ## Security Features

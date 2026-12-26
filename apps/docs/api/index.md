@@ -174,4 +174,4 @@ CORS is wide open only on raw stream and HLS routes; the playlist endpoint is in
 
 ## Versioning
 
-Routes are unversioned. Breaking changes are called out in [CHANGELOG.md](https://github.com/shaunburdick/hd-homey/blob/main/CHANGELOG.md) and, where they affect the Android app, accompany an app release.
+Routes are unversioned. Breaking changes are called out in [CHANGELOG.md](https://github.com/shaunburdick/hd-homey/blob/main/apps/web/CHANGELOG.md) and, where they affect the Android app, accompany an app release.
