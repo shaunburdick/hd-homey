@@ -5,7 +5,7 @@
  * Uses HLS.js for browsers that don't support HLS natively
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Hls, { type HlsConfig, type ErrorData } from 'hls.js';
 import styles from './video-player.module.css';
@@ -253,7 +253,10 @@ function setupHlsJs({
 
 /**
  * Detects whether HLS playback is supported in the current environment.
- * Must be called lazily (inside useState initializer) to avoid running on server.
+ * The result differs between server and browser, so it must only be read
+ * through the client snapshot below, never during the initial render:
+ * doing so produces a hydration mismatch (server renders unsupported,
+ * browser renders the player).
  */
 function detectHlsSupport(): boolean {
     if (typeof window === 'undefined') {
@@ -263,6 +266,25 @@ function detectHlsSupport(): boolean {
         Hls.isSupported() ||
         document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== ''
     );
+}
+
+/** HLS support cannot change during a page load, so there is nothing to clean up. */
+function noopSubscriptionCleanup(): void {
+    // Intentionally empty: no subscription was ever made.
+}
+
+/** HLS support cannot change during a page load, so there is nothing to subscribe to. */
+function subscribeToHlsSupport(): () => void {
+    return noopSubscriptionCleanup;
+}
+
+function getHlsSupportSnapshot(): boolean {
+    return detectHlsSupport();
+}
+
+/** Unknown support on the server and during hydration, so initial markup always matches. */
+function getHlsSupportServerSnapshot(): null {
+    return null;
 }
 
 /**
@@ -291,6 +313,20 @@ function useHlsPlayer({
             return;
         }
 
+        // Prefer hls.js over native HLS: Chrome's native live start fails with
+        // DEMUXER_ERROR_COULD_NOT_PARSE when the playlist reaches it with fewer
+        // than three segments, which is exactly the cold-start state.
+        if (Hls.isSupported()) {
+            return setupHlsJs({
+                video,
+                playlistUrl,
+                loadingStartTime: loadingStartTimeRef.current,
+                setShowLoading,
+                setError,
+                autoplay,
+            });
+        }
+
         if (video.canPlayType('application/vnd.apple.mpegurl')) {
             return setupNativeHls({
                 video,
@@ -300,19 +336,6 @@ function useHlsPlayer({
                 autoplay,
             });
         }
-
-        if (!Hls.isSupported()) {
-            return;
-        }
-
-        return setupHlsJs({
-            video,
-            playlistUrl,
-            loadingStartTime: loadingStartTimeRef.current,
-            setShowLoading,
-            setError,
-            autoplay,
-        });
     }, [videoRef, playlistUrl, autoplay, setShowLoading, setError]);
 }
 
@@ -320,11 +343,15 @@ export default function VideoPlayer({ playlistUrl, channelName, autoplay = true 
     const videoRef = useRef<HTMLVideoElement>(null);
     const [error, setError] = useState<string | null>(null);
     const [showLoading, setShowLoading] = useState(true);
-    const [hlsSupported] = useState<boolean>(detectHlsSupport);
+    const hlsSupported = useSyncExternalStore(
+        subscribeToHlsSupport,
+        getHlsSupportSnapshot,
+        getHlsSupportServerSnapshot
+    );
 
     useHlsPlayer({ videoRef, playlistUrl, autoplay, setShowLoading, setError });
 
-    if (!hlsSupported) {
+    if (hlsSupported === false) {
         return <HlsUnsupportedError />;
     }
     if (error) {
