@@ -434,7 +434,7 @@ PNGs and `index.txt` are written to `apps/android/app/build/outputs/screenshots/
 
 ### 3. Versioning, Signing, and GitHub Prerelease
 
-Android app version is defined in `apps/android/version.properties` (`VERSION_NAME`, `VERSION_CODE`), independent of the web package version. Bump `VERSION_CODE` and `VERSION_NAME` for each preview; tags use `android-v<VERSION_NAME>`.
+Android app version is defined in `apps/android/version.properties` (`VERSION_NAME`, `VERSION_CODE`), independent of the web package version. Bump `VERSION_CODE` and `VERSION_NAME` for each preview; tags use `android-v<VERSION_NAME>`. Record Android changes in `apps/android/CHANGELOG.md` under `[Unreleased]`, moving them into a `[<VERSION_NAME>]` section when the version is bumped; the publish job keys its release notes to that section.
 
 Release signing is configured only when these environment variables are present:
 
@@ -453,7 +453,7 @@ cd apps/android
 
 `.github/workflows/android-release.yml` runs candidate validation on pushes to `main` (never publishing on push): `test.yml` validation, signed candidate APK build and verification, debug-app TV Remote validation (all states including fixture-only ServerList states), and signed-candidate TV Remote validation (production-reachable flows/states only; signed APK verified to contain no debug fixture/test-only path). Both TV validation jobs upload screenshot/validation artifacts for assistant review.
 
-To publish the first tester preview, dispatch `android-release.yml` with `publish=true` from `main`. Only after both TV Remote passes and the assistant screenshot review are recorded does the protected GitHub Environment `android-preview-release` (required reviewer approval) release the `publish-prerelease` job, which verifies the exact candidate APK digest/signature and publishes the GitHub prerelease `android-v<VERSION_NAME>` with `hd-homey-android-<VERSION_NAME>.apk`. There is no direct `gh release create` bypass and no Google Play Store work in this preview.
+To publish the first tester preview, dispatch `android-release.yml` with `publish=true` from `main`. Only after both TV Remote passes and the assistant screenshot review are recorded does the protected GitHub Environment `android-preview-release` (required reviewer approval) release the `publish-prerelease` job, which verifies the exact candidate APK digest/signature and publishes the GitHub prerelease `android-v<VERSION_NAME>` with `hd-homey-android-<VERSION_NAME>.apk`. Its release notes reuse the bullets from the `[<VERSION_NAME>]` section of `apps/android/CHANGELOG.md` when a section for that version exists, and fall back to the generic preview text when there are none. There is no direct `gh release create` bypass and no Google Play Store work in this preview.
 
 Testers install the prerelease APK by enabling unknown-source installation, downloading the APK from the GitHub prerelease, opening it, and launching HD Homey (Android 9+ and HD Homey 1.1.0+ server required).
 

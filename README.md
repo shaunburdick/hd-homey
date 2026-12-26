@@ -5,7 +5,7 @@
 [![Docker](https://github.com/shaunburdick/hd-homey/actions/workflows/docker.yml/badge.svg)](https://github.com/shaunburdick/hd-homey/actions/workflows/docker.yml)
 [![Tests](https://github.com/shaunburdick/hd-homey/actions/workflows/test.yml/badge.svg)](https://github.com/shaunburdick/hd-homey/actions/workflows/test.yml)
 [![Docs](https://img.shields.io/badge/docs-live-brightgreen)](https://shaunburdick.github.io/hd-homey/)
-![Version](https://img.shields.io/badge/version-1.0.3-blue)
+![Version](https://img.shields.io/badge/version-1.0.4-blue)
 
 **A secure web proxy for [HDHomeRun](https://www.silicondust.com/hdhomerun/) devices that enables remote access to your live TV streams over the internet.**
 
@@ -86,7 +86,7 @@ Contributions are welcome! See the **[Contributing Guide](https://shaunburdick.g
 
 **For Developers**:
 - Review [AGENTS.md](AGENTS.md) for development guidelines
-- Check [CHANGELOG.md](CHANGELOG.md) for recent changes
+- Check [CHANGELOG.md](apps/web/CHANGELOG.md) for recent changes
 - Follow the spec-driven development process (see [CONTRIBUTING.md](CONTRIBUTING.md))
 - Ensure tests pass: `npm test`
 

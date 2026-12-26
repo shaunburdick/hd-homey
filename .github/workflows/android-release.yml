@@ -339,6 +339,9 @@ jobs:
                   echo "$BADGING" | grep -q "versionCode='${VERSION_CODE}'"
                   echo "$BADGING" | grep -q "versionName='${VERSION}'"
 
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
             - name: Publish GitHub prerelease
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -346,12 +349,23 @@ jobs:
                   TAG: ${{ needs.detect-version.outputs.tag }}
                   ASSET_NAME: ${{ needs.build-candidate.outputs.asset_name }}
               run: |
-                  cat > "$RUNNER_TEMP/release-notes.md" <<EOF
-                  HD Homey Android ${VERSION} preview for testers.
-
+                  ANDROID_LINES="$RUNNER_TEMP/android-changelog-lines.md"
+                  awk '
+                    BEGIN { target = "## [" ENVIRON["VERSION"] "]" }
+                    index($0, target) == 1 { in_section = 1; next }
+                    /^## \[/ { if (in_section) exit }
+                    in_section && /^- / { print }
+                  ' apps/android/CHANGELOG.md > "$ANDROID_LINES"
+                  printf 'HD Homey Android %s preview for testers.\n\n' "$VERSION" > "$RUNNER_TEMP/release-notes.md"
+                  if [ -s "$ANDROID_LINES" ]; then
+                    printf '## Changes\n\n' >> "$RUNNER_TEMP/release-notes.md"
+                    cat "$ANDROID_LINES" >> "$RUNNER_TEMP/release-notes.md"
+                    printf '\n' >> "$RUNNER_TEMP/release-notes.md"
+                  fi
+                  cat >> "$RUNNER_TEMP/release-notes.md" <<EOF
                   ## Install
                   1. Enable installing unknown apps for your file manager/browser.
-                  2. Download `${ASSET_NAME}` from this prerelease.
+                  2. Download \`${ASSET_NAME}\` from this prerelease.
                   3. Open the APK to install, then launch HD Homey.
 
                   Requires Android 9+ and an HD Homey 1.1.0+ server.

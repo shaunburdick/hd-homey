@@ -29,7 +29,7 @@ export default defineConfig({
             {
                 text: appVersion,
                 items: [
-                    { text: 'Changelog', link: 'https://github.com/shaunburdick/hd-homey/blob/main/CHANGELOG.md' },
+                    { text: 'Changelog', link: 'https://github.com/shaunburdick/hd-homey/blob/main/apps/web/CHANGELOG.md' },
                     { text: 'GitHub', link: 'https://github.com/shaunburdick/hd-homey' }
                 ]
             }

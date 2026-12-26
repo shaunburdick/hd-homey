@@ -73,7 +73,7 @@ Amend an existing spec when the change extends a capability it already describes
 - Add a comment only where the next reader would otherwise break the line; explain the invariant, not the syntax.
 - Keep the diff to the change. No drive-by refactors, dependency bumps, or reformatting.
 - A new test is worth adding when it fails without your change. Coverage percentages are not a target.
-- Update the docs in the same PR when you change behaviour, configuration, or an API route: `apps/docs/features/`, `apps/docs/config/`, `apps/docs/api/`. User-visible changes also get a `CHANGELOG.md` entry under `## [Unreleased]`.
+- Update the docs in the same PR when you change behaviour, configuration, or an API route: `apps/docs/features/`, `apps/docs/config/`, `apps/docs/api/`. User-visible changes also get a `apps/web/CHANGELOG.md` entry under `## [Unreleased]`.
 
 ## Commits and pull requests
 

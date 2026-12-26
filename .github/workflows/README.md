@@ -81,7 +81,7 @@ Reviews dependencies for vulnerabilities and license compliance:
 Creates tags and GitHub releases when `package.json` changes to a version with no published release:
 
 -   **Validation**: Runs full CI suite first
--   **Changelog**: Extracted from CHANGELOG.md (Keep a Changelog format)
+-   **Changelog**: Extracted from apps/web/CHANGELOG.md (Keep a Changelog format)
 -   **Docker**: Dispatches `docker.yml` for the new tag
 -   **Prerelease**: Auto-detects alpha/beta/rc versions
 
@@ -89,7 +89,7 @@ Creates tags and GitHub releases when `package.json` changes to a version with n
 
 -   Skips pushes that do not change the `package.json` version
 -   Creates and pushes the `v<version>` tag
--   Extracts release notes from CHANGELOG.md (not git log)
+-   Extracts release notes from apps/web/CHANGELOG.md (not git log)
 -   Properly formatted markdown release notes
 -   Docker pull instructions in release body
 -   Installation guide links

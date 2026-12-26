@@ -35,7 +35,7 @@ Each user can view and rotate their playlist key from the Playlist Key section o
 {
   "status": "ok",
   "timestamp": "2026-06-20T13:00:00.000Z",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "commit": "b8590cf",
   "branch": "main",
   "buildDate": "2026-06-20T12:55:53.650Z",
@@ -174,4 +174,4 @@ CORS is wide open only on raw stream and HLS routes; the playlist endpoint is in
 
 ## Versioning
 
-Routes are unversioned. Breaking changes are called out in [CHANGELOG.md](https://github.com/shaunburdick/hd-homey/blob/main/CHANGELOG.md) and, where they affect the Android app, accompany an app release.
+Routes are unversioned. Breaking changes are called out in [CHANGELOG.md](https://github.com/shaunburdick/hd-homey/blob/main/apps/web/CHANGELOG.md) and, where they affect the Android app, accompany an app release.

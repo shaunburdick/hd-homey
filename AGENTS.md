@@ -461,13 +461,13 @@ After every material Android UI change, run `cd apps/android && ANDROID_HOME=/op
 4. Add/update tests
 5. Run Android tests (unit + instrumentation) if Android code changed
 6. Ensure linting passes: `npm run lint`
-7. Update CHANGELOG.md
+7. Update apps/web/CHANGELOG.md
 8. Commit with descriptive messages
 
 ## Releases
 
 ### Current Version
-**1.0.3** - Patch release fixing blank live-watch playback and moving playlist key management to the profile page; also wraps up the Android app updates landed since 1.0.2. Releases are now created automatically when the version in `package.json` changes on `main`.
+**1.0.4** - Patch release improving transcoded picture quality. Releases are now created automatically when the version in `package.json` changes on `main`.
 
 ### Release Process
 
@@ -488,7 +488,7 @@ After every material Android UI change, run `cd apps/android && ANDROID_HOME=/op
    ```
    The script auto-detects the old version from git HEAD and replaces it across `README.md`, `AGENTS.md`, docs pages, and android docs. Files that derive version dynamically (`apps/docs/.vitepress/config.ts`, `apps/web/src/lib/version.ts`) need no manual update.
 
-4. **Update CHANGELOG.md**: Add a new release section with notes under the [Unreleased] header.
+4. **Update apps/web/CHANGELOG.md**: Add a new release section with notes under the [Unreleased] header.
 
 5. **Commit and push to main**:
    ```bash
