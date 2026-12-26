@@ -35,7 +35,7 @@ Each user can view and rotate their playlist key from the Playlist Key section o
 {
   "status": "ok",
   "timestamp": "2026-06-20T13:00:00.000Z",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "commit": "b8590cf",
   "branch": "main",
   "buildDate": "2026-06-20T12:55:53.650Z",

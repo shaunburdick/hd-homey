@@ -467,7 +467,7 @@ After every material Android UI change, run `cd apps/android && ANDROID_HOME=/op
 ## Releases
 
 ### Current Version
-**1.0.3** - Patch release fixing blank live-watch playback and moving playlist key management to the profile page; also wraps up the Android app updates landed since 1.0.2. Releases are now created automatically when the version in `package.json` changes on `main`.
+**1.0.4** - Patch release improving transcoded picture quality and fixing Android pairing and add-server flows on phones. Releases are now created automatically when the version in `package.json` changes on `main`.
 
 ### Release Process
 

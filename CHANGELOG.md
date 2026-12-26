@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-26
+
 ### Fixed
 
 - Transcoded picture quality: encode with the x264 `superfast` preset and without the `zerolatency` tune (previously `ultrafast` + `zerolatency`, which produced Constrained Baseline video with no B-frames); measured at the same 4000 kbps/1080p60 settings this improves PSNR by ~0.6 dB and SSIM while still encoding over 3× realtime on 4 cores
