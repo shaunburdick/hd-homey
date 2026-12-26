@@ -159,6 +159,17 @@ jobs:
                   java-version: ${{ env.JAVA_VERSION }}
                   cache: "gradle"
 
+            # Robolectric fetches android-all jars into ~/.m2 at test runtime
+            # (the TvScreenshotCaptureTest step below); uncached concurrent
+            # runs can hit repo1.maven.org HTTP 429.
+            - name: Cache Robolectric dependencies
+              uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: ~/.m2/repository/org/robolectric
+                  key: ${{ runner.os }}-robolectric-${{ hashFiles('apps/android/gradle/libs.versions.toml', 'apps/android/app/build.gradle.kts', 'apps/android/build.gradle.kts') }}
+                  restore-keys: |
+                      ${{ runner.os }}-robolectric-
+
             - name: Setup Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
@@ -226,6 +237,17 @@ jobs:
                   distribution: "temurin"
                   java-version: ${{ env.JAVA_VERSION }}
                   cache: "gradle"
+
+            # Robolectric fetches android-all jars into ~/.m2 at test runtime
+            # (the TvScreenshotCaptureTest step below); uncached concurrent
+            # runs can hit repo1.maven.org HTTP 429.
+            - name: Cache Robolectric dependencies
+              uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: ~/.m2/repository/org/robolectric
+                  key: ${{ runner.os }}-robolectric-${{ hashFiles('apps/android/gradle/libs.versions.toml', 'apps/android/app/build.gradle.kts', 'apps/android/build.gradle.kts') }}
+                  restore-keys: |
+                      ${{ runner.os }}-robolectric-
 
             - name: Setup Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
