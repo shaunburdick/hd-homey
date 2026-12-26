@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Transcoded picture quality: encode with the x264 `superfast` preset and without the `zerolatency` tune (previously `ultrafast` + `zerolatency`, which produced Constrained Baseline video with no B-frames); measured at the same 4000 kbps/1080p60 settings this improves PSNR by ~0.6 dB and SSIM while still encoding over 3× realtime on 4 cores
+- Android pairing on phones and other non-TV devices: the device code no longer wraps mid-code on narrow screens, and a "Continue in browser" button opens the pairing link (code prefilled) instead of showing a QR code the phone cannot scan; TV keeps the QR code
+- Android: adding a server now goes straight to that server's pairing screen, and the pairing screen has a Cancel button to finish pairing later from the server list
 
 ## [1.0.3] - 2026-12-26
 
@@ -45,8 +47,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Better-Auth: Signed device-code session tokens so paired apps authenticate correctly
 - Android player: Fall back to HLS when raw MPEG-TS playback ends without supported tracks, avoid caching live HLS manifests, and raise HLS HTTP timeouts so transcoded fallback playback starts and continues
 - Android: Channel list loads on entry, active server selection is wired through server selection and pairing, and the server list refreshes after adding a server
-- Android pairing on phones and other non-TV devices: the device code no longer wraps mid-code on narrow screens, and a "Continue in browser" button opens the pairing link (code prefilled) instead of showing a QR code the phone cannot scan; TV keeps the QR code
-- Android: adding a server now goes straight to that server's pairing screen, and the pairing screen has a Cancel button to finish pairing later from the server list
 - AndroidManifest: Added `leanback` uses-feature with `required="false"` for Android TV support (lint fix)
 - AndroidManifest: Changed `screenOrientation` to use Compose-based orientation management
 - Live watch playback: stop forcing H.264 High profile/Level 4.0 (1080p60 exceeds Level 4.0 limits, and the ultrafast preset cannot emit High) so the encoder selects a valid profile/level, and detect HLS support hydration-safely so server and first client render match (no React #418 mismatch)
