@@ -6,8 +6,10 @@ import type { Session } from '@/lib/auth/types';
 import { Card } from '@/components';
 import { PageContainer, InfoCard } from '@/components/layouts';
 import ChangePasswordForm from '@/components/change-password-form';
+import PlaylistKeyManager from '@/components/playlist-key-manager';
+import { getMyPlaylistKey } from '@/lib/actions/playlist-keys';
 import { getDb } from '@/lib/database/db';
-import { user as userTable } from '@/lib/database/schema';
+import { user as userTable, type User } from '@/lib/database/schema';
 import { AuthRoles } from '@/lib/auth-roles';
 
 /** Renders the devices section allowing users to pair new devices */
@@ -30,6 +32,27 @@ function DevicesCard() {
                 <span>📱</span>
                 <span>Pair a Device</span>
             </Link>
+        </Card>
+    );
+}
+
+/** Renders the playlist key section; hidden for inactive or deleted accounts, whose keys cannot be used */
+async function PlaylistKeyCard({ user }: { user: User }) {
+    if (!user.isActive || user.deletedAt !== null) {
+        return null;
+    }
+
+    const playlistKey = await getMyPlaylistKey();
+
+    return (
+        <Card>
+            <h2 className="mt-0 mb-3">Playlist Key</h2>
+            <p className="text-secondary text-sm mb-4">
+                This long-lived key authorizes your M3U playlist and its stream entries.
+                If it is lost or cannot be decrypted after an AUTH_SECRET change, this page
+                provisions a replacement. Update every configured player when the key changes.
+            </p>
+            <PlaylistKeyManager initialKey={playlistKey} />
         </Card>
     );
 }
@@ -77,6 +100,8 @@ export default async function ProfilePage() {
                 />
 
                 <DevicesCard />
+
+                <PlaylistKeyCard user={user} />
 
                 <Card>
                     <h2 className="mt-0 mb-3">Change Password</h2>
