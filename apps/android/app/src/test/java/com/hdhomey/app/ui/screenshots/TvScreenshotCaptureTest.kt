@@ -35,6 +35,7 @@ import com.hdhomey.app.ui.success.SuccessScreen
 import com.hdhomey.app.ui.theme.HdHomeyTheme
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.junit.Assert.assertTrue
@@ -206,6 +207,7 @@ class TvScreenshotCaptureTest {
     fun addServerInitial() {
         val viewModel: AddServerViewModel = mockk<AddServerViewModel>(relaxed = true).apply {
             every { connectionState } returns MutableStateFlow<AsyncState<Boolean>>(AsyncState.Success(false)).asStateFlow()
+            every { serverSavedEvents } returns MutableSharedFlow<String>()
         }
         composeTestRule.setContent {
             HdHomeyTheme {
@@ -219,6 +221,7 @@ class TvScreenshotCaptureTest {
     fun addServerValidationError() {
         val viewModel: AddServerViewModel = mockk<AddServerViewModel>(relaxed = true).apply {
             every { connectionState } returns MutableStateFlow<AsyncState<Boolean>>(AsyncState.Success(false)).asStateFlow()
+            every { serverSavedEvents } returns MutableSharedFlow<String>()
         }
         composeTestRule.setContent {
             HdHomeyTheme {
@@ -235,6 +238,7 @@ class TvScreenshotCaptureTest {
         val connectionFlow = MutableStateFlow<AsyncState<Boolean>>(AsyncState.Success(false))
         val viewModel: AddServerViewModel = mockk<AddServerViewModel>(relaxed = true).apply {
             every { connectionState } returns connectionFlow.asStateFlow()
+            every { serverSavedEvents } returns MutableSharedFlow<String>()
             every { validateUrl(any()) } returns null
         }
         composeTestRule.setContent {

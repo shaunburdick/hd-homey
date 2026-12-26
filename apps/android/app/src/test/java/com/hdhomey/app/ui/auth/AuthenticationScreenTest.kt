@@ -1,10 +1,13 @@
 package com.hdhomey.app.ui.auth
 
 import android.graphics.Bitmap
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import org.junit.Assert.assertTrue
 import com.hdhomey.app.ui.theme.HdHomeyTheme
 import io.mockk.every
 import io.mockk.mockk
@@ -68,10 +71,34 @@ class AuthenticationScreenTest {
     // ── QR code ────────────────────────────────────────────────────────────────
 
     @Test
-    fun qrCodeRendersWhenBitmapAvailable() {
+    fun deviceCodeFitsOnOneLine() {
+        uiState.value = AuthenticationUiState(
+            deviceCode = "ABC123",
+            isPolling = true
+        )
+
+        composeTestRule.setContent {
+            HdHomeyTheme {
+                AuthenticationScreen(
+                    serverId = "test-server",
+                    serverName = "Test Server",
+                    viewModel = mockViewModel
+                )
+            }
+        }
+
+        val bounds = composeTestRule.onNodeWithText("ABC123").fetchSemanticsNode().boundsInRoot
+        // Wrapped at the old fixed 96sp the height is over half the width;
+        // one fitted line is well under it.
+        assertTrue(bounds.height < bounds.width * 0.5f)
+    }
+
+    @Test
+    fun browserButtonShownInsteadOfQrCodeOnPhone() {
         val qrBitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
         uiState.value = AuthenticationUiState(
             deviceCode = "ABC123",
+            pairingUrl = "http://test.example.com/pair?code=ABC123",
             qrCodeBitmap = qrBitmap,
             isPolling = true
         )
@@ -86,8 +113,32 @@ class AuthenticationScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Pairing QR code")
+        composeTestRule.onNodeWithContentDescription("Pairing QR code").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Continue in browser")
             .assertIsDisplayed()
+            .assertHasClickAction()
+            .performClick()
+    }
+
+    @Test
+    fun browserButtonHiddenWhenCodeExpired() {
+        uiState.value = AuthenticationUiState(
+            deviceCode = "ABC123",
+            pairingUrl = "http://test.example.com/pair?code=ABC123",
+            isExpired = true
+        )
+
+        composeTestRule.setContent {
+            HdHomeyTheme {
+                AuthenticationScreen(
+                    serverId = "test-server",
+                    serverName = "Test Server",
+                    viewModel = mockViewModel
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Continue in browser").assertDoesNotExist()
     }
 
     // ── Expiry message ─────────────────────────────────────────────────────────
@@ -117,6 +168,31 @@ class AuthenticationScreenTest {
         // The countdown text is "Expires in M:SS" — match as a substring since the
         // exact seconds value depends on timing granularity.
         composeTestRule.onNodeWithText("Expires in", substring = true).assertIsDisplayed()
+    }
+
+    // ── Cancel pairing ─────────────────────────────────────────────────────────
+
+    @Test
+    fun cancelButtonInvokesOnBackWhilePairing() {
+        var cancelled = false
+        uiState.value = AuthenticationUiState(
+            deviceCode = "ABC123",
+            isPolling = true
+        )
+
+        composeTestRule.setContent {
+            HdHomeyTheme {
+                AuthenticationScreen(
+                    serverId = "test-server",
+                    serverName = "Test Server",
+                    viewModel = mockViewModel,
+                    onBack = { cancelled = true }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Cancel").assertIsDisplayed().performClick()
+        assertTrue(cancelled)
     }
 
     // ── Expired state / retry button ───────────────────────────────────────────

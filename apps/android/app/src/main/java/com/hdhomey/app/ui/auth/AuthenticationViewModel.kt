@@ -26,6 +26,8 @@ import javax.inject.Inject
  * UI state for the device code pairing / authentication screen.
  *
  * @property deviceCode The 6-character code displayed to the user for manual entry.
+ * @property pairingUrl The pairing URL with the code prefilled, opened in the
+ *   browser on non-TV devices where the user cannot scan the QR code.
  * @property qrCodeBitmap A bitmap of the QR code encoding the pairing URL, or null if
  *   generation failed or hasn't started yet.
  * @property expiresAt Epoch milliseconds at which the device code expires.
@@ -37,6 +39,7 @@ import javax.inject.Inject
  */
 data class AuthenticationUiState(
     val deviceCode: String = "",
+    val pairingUrl: String = "",
     val qrCodeBitmap: Bitmap? = null,
     val expiresAt: Long = 0L,
     val isPolling: Boolean = false,
@@ -152,6 +155,7 @@ class AuthenticationViewModel @Inject constructor(
                 // 5. Update UI state with pairing info
                 _uiState.value = AuthenticationUiState(
                     deviceCode = response.code,
+                    pairingUrl = response.pairingUrl,
                     qrCodeBitmap = qrBitmap,
                     expiresAt = expiresAtMillis,
                     isPolling = true,
@@ -215,6 +219,7 @@ class AuthenticationViewModel @Inject constructor(
 
             _uiState.value = AuthenticationUiState(
                 deviceCode = cached.code,
+                pairingUrl = cached.pairingUrl,
                 qrCodeBitmap = qrBitmap,
                 expiresAt = expiresAtMillis,
                 isPolling = true,
