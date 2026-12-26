@@ -190,9 +190,8 @@ Planned configuration options:
 ### FFmpeg Command
 
 HD Homey uses FFmpeg with these key parameters:
-- Preset: `ultrafast` (low CPU usage)
-- Tune: `zerolatency` (minimize latency)
-- Profile: `baseline` (maximum compatibility)
+- Preset: `superfast` (balances quality and CPU usage; no `zerolatency` tune, so B-frames and rate-control lookahead stay enabled)
+- Profile: selected by the encoder for the output resolution/framerate (not forced)
 - GOP size: 30 frames (stable keyframes)
 
 ### HLS Configuration
