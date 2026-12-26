@@ -9,8 +9,11 @@ import com.hdhomey.app.util.ErrorHandler
 import com.hdhomey.app.util.UrlValidator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,6 +46,14 @@ class AddServerViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _connectionState = MutableStateFlow<AsyncState<Boolean>>(AsyncState.Success(false))
+
+    private val _serverSavedEvents = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+    /**
+     * Emits the newly saved server's ID after [saveServer] succeeds, so the UI
+     * can navigate straight to that server's pairing screen.
+     */
+    val serverSavedEvents: SharedFlow<String> = _serverSavedEvents.asSharedFlow()
 
     /**
      * Observable async state for the connection test workflow.
@@ -133,12 +144,12 @@ class AddServerViewModel @Inject constructor(
     fun saveServer(name: String, url: String) {
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) {
+                val savedServer = withContext(Dispatchers.IO) {
                     val normalizedUrl = normalizeUrl(url)
                     serverRepository.addServer(name.trim(), normalizedUrl)
                 }
-                // Reset to idle state — the UI layer observes this transition
-                // and navigates back to the server list.
+                _serverSavedEvents.emit(savedServer.id)
+                // Reset to idle state — the save is complete.
                 _connectionState.value = AsyncState.Success(false)
             } catch (e: IllegalArgumentException) {
                 _connectionState.value = AsyncState.Error(

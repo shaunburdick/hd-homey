@@ -65,8 +65,8 @@ private enum class FormPhase {
  *
  * 1. Fill in server name and URL (URL pre-filled with `"http://"`).
  * 2. Tap **Connect** to run a health check.
- * 3. On success, the server is saved and the screen navigates back to the
- *    server list. On failure, an inline error is displayed.
+ * 3. On success, the server is saved and [onServerSaved] navigates straight
+ *    to that server's pairing screen. On failure, an inline error is displayed.
  *
  * Adapts layout to TV vs phone form factors using [AdaptiveValues] and
  * applies D-pad focus-change tracking via [Modifier.onFocusChanged] for
@@ -74,11 +74,14 @@ private enum class FormPhase {
  *
  * @param viewModel The [AddServerViewModel]; defaults to [hiltViewModel] injection.
  * @param navController [NavController] for navigating back to [ServerList].
+ * @param onServerSaved Callback invoked with the new server's ID once it is
+ *   saved, so the caller can navigate to that server's pairing screen.
  */
 @Composable
 fun AddServerScreen(
     viewModel: AddServerViewModel = hiltViewModel(),
-    navController: NavController
+    navController: NavController,
+    onServerSaved: (serverId: String) -> Unit = {}
 ) {
     // ── Form field state ───────────────────────────────────────────────────────
     var serverName by remember { mutableStateOf("") }
@@ -108,7 +111,7 @@ fun AddServerScreen(
     //     • Success(false) → server responded non-2xx → show error
     //     • Error(msg)     → network failure → show error
     //   SAVING_SERVER      → saveServer() in flight
-    //     • Success(false) → save completed → navigate back
+    //     • Success(false) → save completed (navigation via serverSavedEvents)
     //     • Error(msg)     → save failed (e.g. duplicate name) → show error
     //
     LaunchedEffect(connectionState) {
@@ -143,16 +146,20 @@ fun AddServerScreen(
                     }
 
                     FormPhase.SAVING_SERVER -> {
+                        // Navigation to pairing happens via serverSavedEvents below.
                         formPhase = FormPhase.IDLE
-                        if (!isHealthy) {
-                            navController.popBackStack()
-                        }
-                        // isHealthy == true should not occur during save
                     }
 
                     FormPhase.IDLE -> { /* ignore — initial or reset */ }
                 }
             }
+        }
+    }
+
+    // ── Navigate to pairing once the server is saved ─────────────────────────
+    LaunchedEffect(viewModel) {
+        viewModel.serverSavedEvents.collect { serverId ->
+            onServerSaved(serverId)
         }
     }
 

@@ -82,7 +82,12 @@ fun AppNavHost(
         // ── Add Server ─────────────────────────────────────────────────────
         composable<AddServer> {
             AddServerScreen(
-                navController = navController
+                navController = navController,
+                onServerSaved = { serverId ->
+                    navController.navigate(Authentication(serverId = serverId)) {
+                        popUpTo<ServerList>()
+                    }
+                }
             )
         }
 

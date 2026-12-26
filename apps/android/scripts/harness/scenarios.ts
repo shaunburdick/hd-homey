@@ -433,11 +433,15 @@ async function submitServer(
                 if (errorNode !== null) {
                     throw new Error(`Adding server failed: ${errorNode.text}`);
                 }
+                const pairingTitle = findNodeByText(nodes, `Pair with ${SERVER_NAME}`);
+                if (pairingTitle !== null) {
+                    return pairingTitle;
+                }
                 const onServerList = findNodeByText(nodes, 'Your Servers') !== null;
                 const serverCard = serverCardNode(nodes);
                 return onServerList && serverCard !== null ? serverCard : null;
             },
-            { description: `server list card for "${SERVER_NAME}"`, timeoutMs: 30_000 }
+            { description: `pairing screen or server list card for "${SERVER_NAME}"`, timeoutMs: 30_000 }
         );
     });
 }
@@ -448,16 +452,26 @@ async function openPairing(
 ): Promise<void> {
     await session.step('open-pairing', async (ctx) => {
         const { driver, backend } = session;
-        if (holdLoading) {
-            backend.pause();
+        // Adding a server now lands directly on its pairing screen; only tap
+        // the server card when that navigation did not happen.
+        let pairingAlreadyOpen = true;
+        try {
+            await waitForNode(driver, byText(`Pair with ${SERVER_NAME}`), 'pairing screen already open', 3_000);
+        } catch {
+            pairingAlreadyOpen = false;
         }
-        await activate(driver, serverCardNode, `server card "${SERVER_NAME}"`);
-        await waitForNode(
-            driver,
-            byText(`Pair with ${SERVER_NAME}`),
-            `pairing screen title "Pair with ${SERVER_NAME}"`,
-            15_000
-        );
+        if (!pairingAlreadyOpen) {
+            if (holdLoading) {
+                backend.pause();
+            }
+            await activate(driver, serverCardNode, `server card "${SERVER_NAME}"`);
+            await waitForNode(
+                driver,
+                byText(`Pair with ${SERVER_NAME}`),
+                `pairing screen title "Pair with ${SERVER_NAME}"`,
+                15_000
+            );
+        }
         if (holdLoading) {
             await ctx.capture('pairing-loading');
             backend.resume();
@@ -1086,8 +1100,9 @@ async function pairingErrorScenario(session: ScenarioSession): Promise<void> {
     await submitServer(session, { validateError: false });
     await session.step('pairing-error', async (ctx) => {
         const { driver, backend } = session;
+        // Adding a server lands directly on pairing, so stopping the backend
+        // here fails the pairing requests already in flight.
         await backend.stop();
-        await activate(driver, serverCardNode, `server card "${SERVER_NAME}"`);
         await waitForNode(
             driver,
             (nodes) => {

@@ -13,8 +13,10 @@ import com.hdhomey.app.ui.components.AsyncState
 import com.hdhomey.app.ui.theme.HdHomeyTheme
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,9 +44,11 @@ class AddServerScreenTest {
      * [androidx.lifecycle.compose.collectAsStateWithLifecycle] call works correctly.
      */
     private val connectionState = MutableStateFlow<AsyncState<Boolean>>(AsyncState.Success(false))
+    private val serverSavedEvents = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
     private val mockViewModel: AddServerViewModel = mockk<AddServerViewModel>(relaxed = true).apply {
         every { connectionState } returns this@AddServerScreenTest.connectionState.asStateFlow()
+        every { serverSavedEvents } returns this@AddServerScreenTest.serverSavedEvents
         every { validateUrl(any()) } returns null
     }
 
@@ -99,6 +103,28 @@ class AddServerScreenTest {
 
         // Verify the URL validation error is displayed
         composeTestRule.onNodeWithText("Invalid URL format").assertIsDisplayed()
+    }
+
+    // ── Save completion ────────────────────────────────────────────────────────
+
+    @Test
+    fun savedServerInvokesOnServerSavedWithNewServerId() {
+        var savedServerId: String? = null
+        composeTestRule.setContent {
+            HdHomeyTheme {
+                AddServerScreen(
+                    viewModel = mockViewModel,
+                    navController = mockNavController,
+                    onServerSaved = { savedServerId = it }
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        serverSavedEvents.tryEmit("server-1")
+        composeTestRule.waitForIdle()
+
+        assertEquals("server-1", savedServerId)
     }
 
     // ── Connect button states ──────────────────────────────────────────────────
