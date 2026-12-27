@@ -6,11 +6,10 @@ on:
         paths-ignore:
             - 'apps/docs/**'
             - '.github/workflows/docs.yml'
+    # Job-level filters keep required checks reporting as skipped, while workflow-level
+    # paths-ignore would leave them pending and block merging.
     pull_request:
         branches: [main, develop]
-        paths-ignore:
-            - 'apps/docs/**'
-            - '.github/workflows/docs.yml'
     workflow_dispatch:
     workflow_call:
 
@@ -28,10 +27,49 @@ env:
     SKIP_INSTRUMENTATION: true
 
 jobs:
+    # Detect changed paths for pull requests; every other event runs all suites
+    changes:
+        name: Detect Changes
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            pull-requests: read
+        outputs:
+            web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.web != 'false' }}
+            android: ${{ github.event_name != 'pull_request' || steps.filter.outputs.android != 'false' }}
+            docs: ${{ github.event_name != 'pull_request' || steps.filter.outputs.docs != 'false' }}
+        steps:
+            - name: Detect changed paths
+              id: filter
+              if: github.event_name == 'pull_request'
+              # Fail closed: an empty output makes every suite run
+              continue-on-error: true
+              uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+              with:
+                  filters: |
+                      manifests: &manifests
+                        - 'package.json'
+                        - 'package-lock.json'
+                      web:
+                        - *manifests
+                        - '.github/workflows/test.yml'
+                        - '.github/workflows/release.yml'
+                        - 'apps/web/**'
+                      android:
+                        - '.github/workflows/test.yml'
+                        - '.github/workflows/android-release.yml'
+                        - 'apps/android/**'
+                      docs:
+                        - *manifests
+                        - '.github/workflows/test.yml'
+                        - 'apps/docs/**'
+
     # Lint job runs independently for fast feedback
     lint:
         name: Lint
         runs-on: ubuntu-latest
+        needs: changes
+        if: needs.changes.outputs.web == 'true' || needs.changes.outputs.docs == 'true'
         timeout-minutes: 5
         steps:
             - name: Checkout
@@ -47,10 +85,12 @@ jobs:
               run: npm ci --prefer-offline
 
             - name: Run ESLint (web)
+              if: needs.changes.outputs.web == 'true'
               working-directory: apps/web
               run: npm run lint
 
             - name: Run ESLint (docs)
+              if: needs.changes.outputs.docs == 'true'
               working-directory: apps/docs
               run: npm run lint
 
@@ -58,6 +98,8 @@ jobs:
     typecheck:
         name: Type Check
         runs-on: ubuntu-latest
+        needs: changes
+        if: needs.changes.outputs.web == 'true'
         timeout-minutes: 5
         steps:
             - name: Checkout
@@ -84,6 +126,8 @@ jobs:
     test:
         name: Test
         runs-on: ubuntu-latest
+        needs: changes
+        if: needs.changes.outputs.web == 'true'
         timeout-minutes: 10
         steps:
             - name: Checkout
@@ -114,6 +158,8 @@ jobs:
     android-lint:
         name: Android Lint
         runs-on: ubuntu-latest
+        needs: changes
+        if: needs.changes.outputs.android == 'true'
         timeout-minutes: 10
         steps:
             - name: Checkout
@@ -146,6 +192,8 @@ jobs:
     android-test:
         name: Android Test
         runs-on: ubuntu-latest
+        needs: changes
+        if: needs.changes.outputs.android == 'true'
         timeout-minutes: 10
         steps:
             - name: Checkout
@@ -190,7 +238,8 @@ jobs:
     build:
         name: Build
         runs-on: ubuntu-latest
-        needs: [lint, typecheck, test, android-lint, android-test]
+        needs: [changes, lint, typecheck, test]
+        if: needs.changes.outputs.web == 'true'
         timeout-minutes: 15
         steps:
             - name: Checkout
@@ -231,7 +280,8 @@ jobs:
     android-build:
         name: Android Build
         runs-on: ubuntu-latest
-        needs: [android-lint, android-test]
+        needs: [changes, android-lint, android-test]
+        if: needs.changes.outputs.android == 'true'
         timeout-minutes: 15
         steps:
             - name: Checkout
