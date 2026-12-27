@@ -5,30 +5,13 @@
 [![Docker](https://github.com/shaunburdick/hd-homey/actions/workflows/docker.yml/badge.svg)](https://github.com/shaunburdick/hd-homey/actions/workflows/docker.yml)
 [![Tests](https://github.com/shaunburdick/hd-homey/actions/workflows/test.yml/badge.svg)](https://github.com/shaunburdick/hd-homey/actions/workflows/test.yml)
 [![Docs](https://img.shields.io/badge/docs-live-brightgreen)](https://shaunburdick.github.io/hd-homey/)
-![Version](https://img.shields.io/badge/version-1.0.4-blue)
+![Version](https://img.shields.io/badge/version-1.0.5-blue)
 
 **A secure web proxy for [HDHomeRun](https://www.silicondust.com/hdhomerun/) devices that enables remote access to your live TV streams over the internet.**
 
 Stream live TV from your HDHomeRun devices anywhere with secure authentication, role-based access control, and real-time video transcoding.
 
 📚 **[Read the full documentation →](https://shaunburdick.github.io/hd-homey/)**
-
-## Repository Structure
-
-HD Homey uses a monorepo structure with npm workspaces:
-
-```
-hd-homey/
-├── apps/
-│   ├── web/          # Main Next.js application
-│   │   ├── migrations/  # Database migrations
-│   │   ├── src/         # Source code
-│   │   └── public/      # Static assets
-│   ├── docs/         # VitePress documentation site
-│   └── android/      # Android app (coming soon)
-├── .specify/         # Specifications and constitution
-└── specs/            # Implementation plans
-```
 
 ## Quick Start
 
@@ -76,13 +59,12 @@ The complete documentation is available at **[shaunburdick.github.io/hd-homey](h
 
 - **📖 Documentation**: [shaunburdick.github.io/hd-homey](https://shaunburdick.github.io/hd-homey/)
 - **🐛 Issues**: [GitHub Issues](https://github.com/shaunburdick/hd-homey/issues)
-- **💬 Discussions**: [GitHub Discussions](https://github.com/shaunburdick/hd-homey/discussions)
 
 ## Contributing
 
 Contributions are welcome! See the **[Contributing Guide](https://shaunburdick.github.io/hd-homey/contributing/)** for details.
 
-**Tech Stack**: Next.js 16, React 19, TypeScript 5, SQLite, Better-Auth, FFmpeg
+**Tech Stack**: Next.js 16, React 19, TypeScript 6, SQLite, Better-Auth, FFmpeg
 
 **For Developers**:
 - Review [AGENTS.md](AGENTS.md) for development guidelines
