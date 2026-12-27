@@ -258,6 +258,10 @@
         flex-direction: column;
     }
 
+    .setupHalf {
+        flex: 0 0 auto;
+    }
+
     .setupHalf + .setupHalf {
         border-left: none;
         border-top: 1px solid var(--color-border);
