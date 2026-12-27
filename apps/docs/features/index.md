@@ -134,7 +134,7 @@ First-class Docker support for easy deployment:
 
 ### Build Identification
 Comprehensive version tracking and build metadata for debugging and monitoring:
-- **Version Display**: Shows semantic version with commit SHA (e.g., `1.0.4 (a1b2c3d)`)
+- **Version Display**: Shows semantic version with commit SHA (e.g., `<version> (<commit>)`)
 - **Context-Aware Formatting**: 
   - Production: `VERSION (COMMIT)`
   - Development feature branch: `VERSION (BRANCH@COMMIT)`
@@ -163,8 +163,6 @@ What is implemented today:
 | M3U Playlist | ✅ Complete |
 
 Coverage is measured per run, not per feature: `npm run test:coverage` writes a report to `apps/web/coverage/`.
-
-**Current Version**: v1.0.4
 
 [View Changelog](https://github.com/shaunburdick/hd-homey/blob/main/apps/web/CHANGELOG.md)
 

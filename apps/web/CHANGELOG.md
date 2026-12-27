@@ -9,6 +9,8 @@ Android app changes are documented separately in [apps/android/CHANGELOG.md](../
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-27
+
 ### Added
 
 - **Mobile open-in-player handoff (issue #72)**: On Android, the channel page's new "Open in media player" link opens the system chooser of installed players; on iPhone/iPad, "Open in VLC" hands the stream to the VLC app. Copy to Clipboard and the playback instructions remain on every platform, and desktop shows no new button; if no player is installed, copying the link works as before.

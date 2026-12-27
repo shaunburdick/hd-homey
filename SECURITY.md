@@ -184,7 +184,7 @@ If you're deploying HD Homey, follow these security recommendations:
 services:
   hd-homey:
     # Use specific version tags, not 'latest'
-    image: ghcr.io/shaunburdick/hd-homey:1.0.4
+    image: ghcr.io/shaunburdick/hd-homey:<version>
     
     # Run as non-root user
     user: "1000:1000"
@@ -324,7 +324,6 @@ This safe harbor applies only to security research conducted against your own HD
 ## Questions?
 
 Security-related questions (not vulnerability reports) can be asked:
-- [GitHub Discussions](https://github.com/shaunburdick/hd-homey/discussions) (general security questions)
 - [GitHub Issues](https://github.com/shaunburdick/hd-homey/issues) (public security enhancements)
 
 For vulnerability reports, use the private reporting methods described above.
@@ -335,7 +334,6 @@ This security policy is licensed under [CC BY 4.0](https://creativecommons.org/l
 
 ---
 
-**Last Updated**: 2026-06-20  
-**Version**: 1.0.4
+**Last Updated**: 2026-12-27
 
 Thank you for helping keep HD Homey and its users secure! 🔒
