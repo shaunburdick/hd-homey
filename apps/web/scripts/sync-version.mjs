@@ -32,13 +32,6 @@ const ROOT_PKG_PATH = resolve(ROOT, 'package.json');
 const FILES = [
     'README.md',
     'AGENTS.md',
-    'SECURITY.md',
-    'apps/docs/index.md',
-    'apps/docs/features/index.md',
-    'apps/docs/api/index.md',
-    'apps/android/SETUP.md',
-    'apps/android/MANUAL-TEST-GUIDE.md',
-    '.specify/FEATURE-STATUS.md',
 ];
 
 // ---------------------------------------------------------------------------

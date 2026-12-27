@@ -1,8 +1,6 @@
 # HD Homey Feature Status
 
 **Last Updated**: 2026-12-20  
-**Version**: 1.0.5 (Signal Monitoring)
-
 This document provides a quick overview of all features and their implementation status.
 
 ---
