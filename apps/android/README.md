@@ -455,7 +455,7 @@ cd apps/android
 
 Publishing is automatic, like the web release: when `validate` and `build-candidate` pass and no release exists yet for the detected `VERSION_NAME`, the `publish-prerelease` job verifies the exact candidate APK digest/signature and publishes the GitHub prerelease `android-v<VERSION_NAME>` with `hd-homey-android-<VERSION_NAME>.apk`. A manual `workflow_dispatch` behaves the same way (the workflow takes no inputs), and when the release already exists the publish job is skipped while the rest of the run succeeds. Its release notes reuse the bullets from the `[<VERSION_NAME>]` section of `apps/android/CHANGELOG.md` when a section for that version exists, and fall back to the generic preview text when there are none. There is no direct `gh release create` bypass and no Google Play Store work in this preview.
 
-Testers install the prerelease APK by enabling unknown-source installation, downloading the APK from the GitHub prerelease, opening it, and launching HD Homey (Android 9+ and an HD Homey 1.0.0+ server required).
+Testers install the prerelease APK by enabling unknown-source installation, downloading the APK from the GitHub prerelease, opening it, and launching HD Homey.
 
 ## Project Phases
 
