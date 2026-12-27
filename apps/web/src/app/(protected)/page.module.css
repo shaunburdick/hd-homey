@@ -1,3 +1,7 @@
+.hero {
+    gap: var(--space-6);
+}
+
 .heroImage {
     width: 80px;
     height: 80px;
@@ -191,9 +195,19 @@
 }
 
 @media (max-width: 560px) {
+    .hero {
+        row-gap: var(--space-4);
+    }
+
     .heroImage {
         width: 56px;
         height: 56px;
+        margin-bottom: 0;
+    }
+
+    .heroHeading {
+        margin-top: 0;
+        padding-top: 0;
     }
 
     .favoritesGrid {

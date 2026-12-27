@@ -196,7 +196,7 @@ export default async function Home() {
     return (
         <PageContainer maxWidth="xl">
             <div className="grid gap-6">
-                <div className="flex items-center gap-6 flex-wrap">
+                <div className={`flex items-center flex-wrap ${styles.hero}`}>
                     <Image
                         src={hdHomey}
                         alt="HD Homey"
@@ -206,7 +206,7 @@ export default async function Home() {
                         className={`rounded-lg ${styles.heroImage}`}
                     />
                     <div>
-                        <h1 className="mb-2">
+                        <h1 className={`mb-2 ${styles.heroHeading}`}>
                             Welcome back, {session?.user.name}!
                         </h1>
                         <p className="text-secondary m-0 text-lg">
