@@ -486,7 +486,7 @@ After every material Android UI change, run `cd apps/android && ANDROID_HOME=/op
    ```bash
    npm run sync-version
    ```
-   The script auto-detects the old version from git HEAD and replaces it across `README.md`, `AGENTS.md`, docs pages, and android docs. Files that derive version dynamically (`apps/docs/.vitepress/config.ts`, `apps/web/src/lib/version.ts`) need no manual update.
+   The script auto-detects the old version from git HEAD and replaces it across `README.md` (the version badge) and `AGENTS.md` (the Current Version prose). Files that derive version dynamically (`apps/docs/.vitepress/config.ts`, `apps/web/src/lib/version.ts`) need no manual update.
 
 4. **Update apps/web/CHANGELOG.md**: Add a new release section with notes under the [Unreleased] header.
 
