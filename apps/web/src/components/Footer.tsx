@@ -31,6 +31,10 @@ export function Footer() {
                         Docs
                     </Link>
                     <span className={styles.separator}>•</span>
+                    <Link href="/about" className={styles.link}>
+                        About
+                    </Link>
+                    <span className={`${styles.separator} ${styles.separatorBeforeVersion}`}>•</span>
                     <span className={styles.version}>
                         {version}
                     </span>

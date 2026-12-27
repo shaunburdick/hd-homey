@@ -223,12 +223,6 @@ export default async function Home() {
                     userCount={userCount}
                     isAdmin={isAdmin}
                 />
-
-                <div>
-                    <Link href="/about" className={styles.aboutLink}>
-                        About · Version info and documentation
-                    </Link>
-                </div>
             </div>
         </PageContainer>
     );

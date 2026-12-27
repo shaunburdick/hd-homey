@@ -74,6 +74,7 @@ test('Page shows the welcome heading and hides Settings and the user count for v
     expect(screen.queryByText(/Users/)).toBeNull();
     const browseTunersLink = screen.getByRole('link', { name: /Browse Tuners/ });
     expect(browseTunersLink.getAttribute('href')).toBe('/tuners');
+    expect(screen.queryByRole('link', { name: /About/ })).toBeNull();
     expect(screen.getByText(/1 Tuner/)).toBeDefined();
     expect(screen.getByText(/2 Channels/)).toBeDefined();
 });

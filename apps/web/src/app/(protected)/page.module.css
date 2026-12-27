@@ -190,20 +190,6 @@
     font-size: var(--font-size-sm);
 }
 
-.aboutLink {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--min-touch-target);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    text-decoration: none;
-}
-
-.aboutLink:hover {
-    color: var(--color-text-primary);
-    text-decoration: underline;
-}
-
 @media (max-width: 560px) {
     .heroImage {
         width: 56px;
