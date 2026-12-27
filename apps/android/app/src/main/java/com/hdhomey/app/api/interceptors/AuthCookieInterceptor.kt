@@ -27,11 +27,14 @@ class AuthCookieInterceptor(
         private const val TAG = "AuthCookieInterceptor"
         private const val COOKIE_HEADER = "Cookie"
         private const val SESSION_COOKIE_NAME = "better-auth.session_token"
+        private const val SECURE_SESSION_COOKIE_NAME = "__Secure-better-auth.session_token"
     }
 
     /**
-     * Attaches the `Cookie: better-auth.session_token=<JWT>` header when [jwt]
-     * is non-null and non-blank. Otherwise passes the request through unchanged.
+     * Attaches the Better-Auth session cookie names when [jwt] is non-null and
+     * non-blank. The server may use the secure-prefixed name when secure cookies
+     * are enabled.
+     * Otherwise passes the request through unchanged.
      *
      * @param chain The OkHttp interceptor chain.
      * @return The HTTP response.
@@ -47,7 +50,10 @@ class AuthCookieInterceptor(
         Log.d(TAG, "Adding auth cookie for ${debugUrl(originalRequest.url)} (jwt length=${jwt.length})")
 
         val authenticatedRequest = originalRequest.newBuilder()
-            .header(COOKIE_HEADER, "$SESSION_COOKIE_NAME=$jwt")
+            .header(
+                COOKIE_HEADER,
+                "$SESSION_COOKIE_NAME=$jwt; $SECURE_SESSION_COOKIE_NAME=$jwt",
+            )
             .build()
 
         return chain.proceed(authenticatedRequest)
