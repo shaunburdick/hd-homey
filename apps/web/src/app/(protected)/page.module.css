@@ -1,59 +1,265 @@
-.statCard {
+.heroImage {
+    width: 80px;
+    height: 80px;
+    object-fit: contain;
+}
+
+.favoritesHeader {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-4);
 }
 
-.statValue {
-    font-size: var(--font-size-3xl);
-    font-weight: var(--font-weight-bold);
+.favoritesHeading {
+    margin: 0;
 }
 
-.statValueAccent {
-    color: var(--color-accent);
+.browseLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--min-touch-target);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
 }
 
-.statValueSuccess {
-    color: var(--color-success);
+.browseLink:hover {
+    text-decoration: underline;
 }
 
-.statValueInfo {
-    color: var(--color-info);
-}
-
-.statLabel {
+.favoritesCount {
+    margin: var(--space-2) 0 0;
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
 }
 
-.statIcon {
-    font-size: var(--font-size-4xl);
-    opacity: 0.3;
+.favoritesGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+    margin-top: var(--space-4);
 }
 
-.quickLink {
-    display: block;
-    padding: var(--space-4);
-    border-radius: var(--radius-md);
-    text-decoration: none;
+.favoriteTile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    min-height: 10rem;
+    padding: var(--space-5);
     background-color: var(--color-bg-secondary);
     border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    color: var(--color-text-primary);
+    text-align: center;
+    text-decoration: none;
     transition: all var(--transition-fast);
 }
 
-.quickLink:hover {
+.favoriteTile:hover {
     background-color: var(--color-bg-tertiary);
     border-color: var(--color-border-hover);
+    box-shadow: var(--shadow-md);
 }
 
-.quickLinkTitle {
+.favoriteTile:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+.favoriteGuide {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    color: var(--color-accent);
+    font-size: var(--font-size-4xl);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-tight);
+    white-space: nowrap;
+}
+
+.favoriteGuideSymbol {
+    font-size: var(--font-size-xs);
+}
+
+.favoriteInfo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    max-width: 100%;
+}
+
+.favoriteNameRow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    max-width: 100%;
+}
+
+.favoriteName {
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
-    margin-bottom: var(--space-2);
+    color: var(--color-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.quickLinkDescription {
+.hdBadge {
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-success-bg);
+    color: var(--color-success);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.favoriteTuner {
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+.favoriteChevron {
+    display: none;
+}
+
+.noFavorites {
     margin: 0;
+    color: var(--color-text-secondary);
+}
+
+.noFavoritesLink {
+    font-weight: var(--font-weight-medium);
+}
+
+.setupBar {
+    display: flex;
+    background-color: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+
+.setupHalf {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    min-height: var(--min-touch-target);
+    padding: var(--space-4) var(--space-5);
+    color: var(--color-text-primary);
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+}
+
+.setupHalf + .setupHalf {
+    border-left: 1px solid var(--color-border);
+}
+
+.setupHalf:hover {
+    background-color: var(--color-bg-tertiary);
+}
+
+.setupHalf:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: -2px;
+}
+
+.setupTitle {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+}
+
+.setupMeta {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.aboutLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--min-touch-target);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    text-decoration: none;
+}
+
+.aboutLink:hover {
+    color: var(--color-text-primary);
+    text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+    .heroImage {
+        width: 56px;
+        height: 56px;
+    }
+
+    .favoritesGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .favoriteTile {
+        flex-direction: row;
+        justify-content: flex-start;
+        min-height: var(--min-touch-target);
+        padding: var(--space-3) var(--space-4);
+        text-align: left;
+    }
+
+    .favoriteGuide {
+        justify-content: center;
+        flex-shrink: 0;
+        min-width: 5rem;
+        padding: var(--space-2);
+        background-color: var(--color-bg-primary);
+        border-radius: var(--radius-md);
+        font-size: var(--font-size-base);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    .favoriteInfo {
+        flex: 1;
+        align-items: flex-start;
+    }
+
+    .favoriteNameRow {
+        justify-content: flex-start;
+    }
+
+    .favoriteName {
+        font-size: var(--font-size-base);
+    }
+
+    .favoriteChevron {
+        display: block;
+        flex-shrink: 0;
+        margin-left: auto;
+        color: var(--color-text-tertiary);
+        font-size: var(--font-size-xl);
+    }
+
+    .setupBar {
+        flex-direction: column;
+    }
+
+    .setupHalf + .setupHalf {
+        border-left: none;
+        border-top: 1px solid var(--color-border);
+    }
 }

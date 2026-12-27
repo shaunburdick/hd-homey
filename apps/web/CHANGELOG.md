@@ -9,6 +9,10 @@ Android app changes are documented separately in [apps/android/CHANGELOG.md](../
 
 ## [Unreleased]
 
+### Changed
+
+- **Home Page (Favorites-First)**: The landing page now leads with your favorite channels — up to four poster tiles on wide screens collapsing into compact rows on narrow screens, each linking to the channel detail page — replacing the stat cards and Quick Actions cards. Tuner and channel counts moved into a combined "Browse Tuners" setup bar, the user count into an admin-only "Settings" half of the same bar, and About survives as a small text link. With no favorites, a single hint line points to the Tuners page to star a channel.
+
 ## [1.0.4] - 2026-12-26
 
 ### Fixed
