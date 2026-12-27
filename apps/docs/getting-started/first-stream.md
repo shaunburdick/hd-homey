@@ -109,6 +109,7 @@ For use with VLC, mpv, or other players that accept an HTTP stream:
    - The URL includes a time-limited authentication token (valid for 12 hours)
 
 3. **Open in your media player**
+   - **On a phone**: tap **Open in media player** (Android) or **Open in VLC** (iPhone/iPad) on the channel page to hand the stream to an installed player app; if no player responds, copy the URL instead
    - **VLC**: Media → Open Network Stream → Paste URL
    - **Plex / Jellyfin**: not supported yet — these need a tuner device that HD Homey does not emulate. Track [issue #40](https://github.com/shaunburdick/hd-homey/issues/40).
    - **Other**: Paste URL into any player that supports HTTP streams

@@ -36,6 +36,7 @@ Click a channel to view its details page:
 **Available Actions**:
 - **Watch in Browser** - Start video player
 - **Copy Stream URL** - For external players (VLC, Plex)
+- **Open in media player** (Android) / **Open in VLC** (iPhone/iPad) - Hand the stream straight to an installed player app, when shown
 
 ## Channel Discovery
 
@@ -86,6 +87,8 @@ For VLC, mpv, or other players that accept an HTTP stream:
 1. Navigate to channel details page
 2. Copy the stream URL
 3. Paste into your media player
+
+On mobile, you can skip the copy-and-paste: on Android phones the channel page shows an **Open in media player** link that presents the system chooser of installed players, and on iPhone/iPad it shows **Open in VLC**, which opens the stream in the VLC app. If no supported player is installed, nothing happens — use Copy to Clipboard as above. Desktop browsers show neither link.
 
 ::: warning Token Expiration
 Stream URLs include time-limited tokens (default: 12 hours). Generate a new URL from the channel page when tokens expire.
