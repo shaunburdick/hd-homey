@@ -205,7 +205,7 @@ jobs:
                   2. Download \`${ASSET_NAME}\` from this prerelease.
                   3. Open the APK to install, then launch HD Homey.
 
-                  Requires Android 9+ and an HD Homey 1.1.0+ server.
+                  Requires Android 9+ and an HD Homey 1.0.0+ server.
                   EOF
                   if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
                     echo "Release $TAG already exists; skipping publish."
