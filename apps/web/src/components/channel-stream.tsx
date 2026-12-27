@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import Logger from '@/lib/logger';
 import type { Channel } from '@/lib/database/schema';
 
@@ -24,6 +24,73 @@ function resolveAbsoluteUrl(streamUrl: string): string {
     return streamUrl;
 }
 
+type MobilePlatform = 'android' | 'ios' | 'desktop';
+
+function detectMobilePlatform(userAgent: string): MobilePlatform {
+    if (/iphone|ipad|ipod/i.test(userAgent)) {
+        return 'ios';
+    }
+    if (/android/i.test(userAgent)) {
+        return 'android';
+    }
+    return 'desktop';
+}
+
+/** The user agent cannot change during a page load, so there is nothing to clean up. */
+function noopSubscriptionCleanup(): void {
+    // Intentionally empty: no subscription was ever made.
+}
+
+function subscribeToMobilePlatform(): () => void {
+    return noopSubscriptionCleanup;
+}
+
+function getMobilePlatformSnapshot(): MobilePlatform {
+    return detectMobilePlatform(window.navigator.userAgent);
+}
+
+/** Unknown platform on the server and during hydration, so initial markup always matches. */
+function getMobilePlatformServerSnapshot(): null {
+    return null;
+}
+
+/**
+ * Builds an Android intent URL for the stream. No package is pinned, so
+ * Chrome presents the system chooser of installed players.
+ */
+function buildAndroidIntentUrl(absoluteUrl: string): string | null {
+    try {
+        const parsed = new URL(absoluteUrl);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            return null;
+        }
+        const scheme = parsed.protocol.slice(0, -1);
+        const withoutHash = absoluteUrl.split('#')[0];
+        const afterScheme = withoutHash.slice(withoutHash.indexOf('://') + 3);
+        return `intent://${afterScheme}#Intent;type=video/any;scheme=${scheme};end`;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Builds the VLC x-callback URL for the stream. The stream URL must be
+ * percent-encoded, or its ?token= parameter would be swallowed as a
+ * parameter of the player link itself.
+ */
+function buildVlcUrl(absoluteUrl: string): string {
+    return `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(absoluteUrl)}`;
+}
+
+/** Renders a mobile "open in player" link that hands the stream to another app. */
+function MobilePlayerLink({ href, label }: { href: string; label: string }) {
+    return (
+        <div style={{ marginBottom: 'var(--space-4)' }}>
+            <a href={href}>{label}</a>
+        </div>
+    );
+}
+
 /** Instruction list for opening the stream in VLC. */
 function VlcInstructions() {
     return (
@@ -38,10 +105,9 @@ function VlcInstructions() {
     );
 }
 
-export default function ChannelStream({ streamUrl }: ChannelStreamProps) {
+/** Renders the read-only stream link field and its copy-to-clipboard button. */
+function CopyLinkSection({ channelLink }: { channelLink: string }) {
     const [isCopied, setIsCopied] = useState(false);
-
-    const channelLink = resolveAbsoluteUrl(streamUrl);
 
     const handleCopy = async () => {
         try {
@@ -55,37 +121,59 @@ export default function ChannelStream({ streamUrl }: ChannelStreamProps) {
     };
 
     return (
+        <div style={{ marginBottom: 'var(--space-4)' }}>
+            <input
+                id="channelLink"
+                type="text"
+                value={channelLink}
+                onFocus={(inputEvent) => inputEvent.target.select()}
+                readOnly
+                style={{
+                    width: '100%',
+                    fontFamily: 'monospace',
+                    fontSize: '0.85em',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    marginBottom: 'var(--space-3)',
+                }}
+            />
+            <button
+                type="button"
+                onClick={handleCopy}
+                style={{
+                    backgroundColor: isCopied ? 'var(--color-success)' : undefined,
+                }}
+            >
+                {isCopied ? '✓ Copied!' : '📋 Copy to Clipboard'}
+            </button>
+        </div>
+    );
+}
+
+export default function ChannelStream({ streamUrl }: ChannelStreamProps) {
+    const platform = useSyncExternalStore(
+        subscribeToMobilePlatform,
+        getMobilePlatformSnapshot,
+        getMobilePlatformServerSnapshot
+    );
+
+    const channelLink = resolveAbsoluteUrl(streamUrl);
+    const androidIntentUrl = platform === 'android' ? buildAndroidIntentUrl(channelLink) : null;
+
+    return (
         <>
             <p>
                 Copy this <a href={channelLink}>Link</a> into your favorite media player.
             </p>
-            <div style={{ marginBottom: 'var(--space-4)' }}>
-                <input
-                    id="channelLink"
-                    type="text"
-                    value={channelLink}
-                    onFocus={(inputEvent) => inputEvent.target.select()}
-                    readOnly
-                    style={{
-                        width: '100%',
-                        fontFamily: 'monospace',
-                        fontSize: '0.85em',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        marginBottom: 'var(--space-3)',
-                    }}
-                />
-                <button
-                    type="button"
-                    onClick={handleCopy}
-                    style={{
-                        backgroundColor: isCopied ? 'var(--color-success)' : undefined,
-                    }}
-                >
-                    {isCopied ? '✓ Copied!' : '📋 Copy to Clipboard'}
-                </button>
-            </div>
+            <CopyLinkSection channelLink={channelLink} />
+
+            {platform === 'android' && androidIntentUrl !== null && (
+                <MobilePlayerLink href={androidIntentUrl} label="📺 Open in media player" />
+            )}
+            {platform === 'ios' && (
+                <MobilePlayerLink href={buildVlcUrl(channelLink)} label="📺 Open in VLC" />
+            )}
 
             <h3>Playback Instructions</h3>
             <VlcInstructions />
