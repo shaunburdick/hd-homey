@@ -81,7 +81,7 @@ Branches come off `main` and are squash-merged, so the PR title becomes the comm
 
 In the PR description, say what changed, why, and how you tested it. Include screenshots for interface changes. Link the issue it closes. Keep one concern per PR — a bug fix and a feature in one diff will be asked to split.
 
-CI runs lint, type check, unit tests, the build, and Android lint and tests. It must be green.
+CI runs lint, type check, unit tests, the build, and Android lint, tests, and build. On pull requests, web jobs run for web changes and Android jobs for Android changes; shared files run both. It must be green.
 
 ## AI-assisted contributions
 

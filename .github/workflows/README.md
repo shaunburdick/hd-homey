@@ -6,18 +6,30 @@ This directory contains automated workflows for CI/CD, security, and release man
 
 ### 🧪 CI (test.yml)
 
-**Triggers:** Push to main/develop, Pull Requests, Manual
+**Triggers:** Push to main/develop (docs-only changes ignored), Pull Requests, Manual, Reusable workflow calls (`release.yml`, `android-release.yml`)
 
 Runs comprehensive quality checks in parallel:
 
--   **Lint**: ESLint validation
+-   **Lint**: ESLint validation (web and docs)
 -   **Type Check**: TypeScript compilation
 -   **Test**: Unit tests with coverage
 -   **Build**: Next.js production build
+-   **Android Lint**: Android lint
+-   **Android Test**: Android unit tests
+-   **Android Build**: Debug APK build
+
+**Path filtering (pull requests):**
+
+-   `Detect Changes` uses `dorny/paths-filter` to set the `web` and `android` job toggles
+-   Web jobs run for `apps/web/**` changes; Android jobs run for `apps/android/**` changes
+-   Shared files (`package.json`, `package-lock.json`, `.github/workflows/**`, version files) run both suites
+-   Docs-only pull requests skip all jobs; skipped required checks report as skipped and do not block merging
+-   Push, manual dispatch, and reusable workflow calls run both suites (push keeps ignoring docs-only changes)
 
 **Features:**
 
 -   Parallel job execution for faster feedback
+-   Job-level path filtering keeps web-only and Android-only pull requests from running the other suite
 -   Caching for npm and Next.js builds
 -   Coverage artifact uploads
 -   Build artifact uploads
