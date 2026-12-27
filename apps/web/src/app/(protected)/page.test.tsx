@@ -1,9 +1,14 @@
-import { expect, test, beforeAll, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { expect, test, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
 import { setupTestDatabase } from '@/test-utils/setup-test-db';
 import type { DB } from '@/lib/database/db';
 import type { Session } from '@/lib/auth/types';
 import { AuthRoles } from '@/lib/auth-roles';
+import { channels, userChannelPreferences } from '@/lib/database/schema';
+
+const { TEST_VIEWER_UUID } = vi.hoisted(() => ({
+    TEST_VIEWER_UUID: 'test-viewer-uuid',
+}));
 
 let testDb: DB;
 
@@ -19,7 +24,7 @@ vi.mock('@/lib/auth/auth', () => ({
             getSession: vi.fn(() => Promise.resolve({
                 session: {
                     id: 'test-session-id',
-                    userId: 'test-viewer-uuid',
+                    userId: TEST_VIEWER_UUID,
                     expiresAt: new Date(Date.now() + 86400000),
                     token: 'test-token',
                     ipAddress: '127.0.0.1',
@@ -28,7 +33,7 @@ vi.mock('@/lib/auth/auth', () => ({
                     updatedAt: new Date(),
                 },
                 user: {
-                    id: 'test-viewer-uuid',
+                    id: TEST_VIEWER_UUID,
                     email: 'viewer@test.com',
                     username: 'viewer',
                     name: 'Test User',
@@ -51,14 +56,57 @@ vi.mock('next/headers', () => ({
 
 const { refreshDb } = setupTestDatabase();
 
-// Set up test database
-beforeAll(async () => {
+// Set up a fresh seeded database for each test
+beforeEach(async () => {
     testDb = await refreshDb({ seed: true });
 });
 
-test('Page', async () => {
+afterEach(() => {
+    cleanup();
+});
+
+test('Page shows the welcome heading and hides Settings and the user count for viewers', async () => {
     const pageModule = await import('./page');
     const Page = pageModule.default;
     render(await Page());
     expect(screen.getByRole('heading', { level: 1, name: /Welcome back, Test User/i })).toBeDefined();
+    expect(screen.queryByRole('link', { name: /Settings/ })).toBeNull();
+    expect(screen.queryByText(/Users/)).toBeNull();
+    const browseTunersLink = screen.getByRole('link', { name: /Browse Tuners/ });
+    expect(browseTunersLink.getAttribute('href')).toBe('/tuners');
+    expect(screen.queryByRole('link', { name: /About/ })).toBeNull();
+    expect(screen.getByText(/1 Tuner/)).toBeDefined();
+    expect(screen.getByText(/2 Channels/)).toBeDefined();
+});
+
+test('shows a favorite tile linking to the channel detail page', async () => {
+    const [seededChannel] = testDb.select().from(channels).all();
+    testDb.insert(userChannelPreferences).values({
+        userId: TEST_VIEWER_UUID,
+        channelId: seededChannel.id,
+        isFavorite: true,
+        isHidden: false,
+    }).run();
+
+    const pageModule = await import('./page');
+    const Page = pageModule.default;
+    render(await Page());
+
+    const favoriteLink = screen.getByRole('link', { name: 'View WSTMNBC channel details' });
+    expect(favoriteLink.getAttribute('href')).toBe(
+        `/tuners/${seededChannel.fk_tuner}/channel/${seededChannel.id}`
+    );
+    expect(screen.getByRole('heading', { level: 2, name: /Your favorites/ })).toBeDefined();
+    expect(screen.getByText('Test HDHomeRun')).toBeDefined();
+});
+
+test('shows the no-favorites line when the user has no favorites', async () => {
+    const pageModule = await import('./page');
+    const Page = pageModule.default;
+    render(await Page());
+
+    expect(screen.getByText(/No favorites yet/)).toBeDefined();
+    expect(screen.queryByRole('link', { name: /channel details/ })).toBeNull();
+    const starLink = screen.getByRole('link', { name: /Star a channel/ });
+    expect(starLink.getAttribute('href')).toBe('/tuners');
 });

@@ -55,7 +55,7 @@
     }
     
     /* Hide separator before version on mobile */
-    .separator:last-of-type {
+    .separatorBeforeVersion {
         display: none;
     }
     
