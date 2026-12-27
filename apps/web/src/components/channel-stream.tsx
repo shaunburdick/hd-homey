@@ -82,11 +82,24 @@ function buildVlcUrl(absoluteUrl: string): string {
     return `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(absoluteUrl)}`;
 }
 
-/** Renders a mobile "open in player" link that hands the stream to another app. */
+/** Renders a mobile "open in player" link, styled as a primary button, that hands the stream to another app. */
 function MobilePlayerLink({ href, label }: { href: string; label: string }) {
     return (
         <div style={{ marginBottom: 'var(--space-4)' }}>
-            <a href={href}>{label}</a>
+            <a
+                href={href}
+                style={{
+                    display: 'inline-block',
+                    backgroundColor: 'var(--color-accent)',
+                    color: 'white',
+                    padding: 'var(--space-3) var(--space-5)',
+                    borderRadius: 'var(--radius-md)',
+                    fontWeight: 'var(--font-weight-medium)',
+                    textDecoration: 'none',
+                }}
+            >
+                {label}
+            </a>
         </div>
     );
 }
