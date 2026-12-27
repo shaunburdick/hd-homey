@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2-alpha] - 2026-12-26
+
+### Fixed
+
+- Android channel loading after sign-in: send the session token using both Better-Auth cookie names so channel requests no longer fail with HTTP 401 on servers using secure cookie naming
+
 ## [0.1.1-alpha] - 2026-12-26
 
 ### Fixed
