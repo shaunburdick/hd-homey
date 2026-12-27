@@ -97,15 +97,15 @@ Creates tags and GitHub releases when `package.json` changes to a version with n
 
 ### 🤖 Android Release (android-release.yml)
 
-**Triggers:** Push to `main` touching `apps/android/**` or this workflow, Manual (`workflow_dispatch`, no inputs; behaves like a push)
+**Triggers:** Push to `main` touching `apps/android/**` or this workflow. Manual dispatch is disabled.
 
 Validates and automatically publishes a versioned Android prerelease when no release exists for the detected version yet:
 
 -   **Version**: reads `apps/android/version.properties`; tag `android-v<VERSION_NAME>`
--   **Candidate**: `validate` (reusable `test.yml`) and `build-candidate` (signed APK with repository secrets, signature/version verification). The full TV Remote harness is a local development tool and does not run in CI
--   **Publication**: `publish-prerelease` runs when `release_exists` is not `true` for the detected version, needs `detect-version` and `build-candidate`, is serialized per version via job-level `concurrency`, re-verifies the candidate digest/signature, re-checks that the release still does not exist, and creates the GitHub prerelease with the APK asset
--   **Push safety**: pushes to `main` build and validate candidates and publish only if that version has no release yet; there is no direct `gh release create` bypass outside this workflow
--   **Secrets**: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
+-   **Candidate**: `validate` (reusable `test.yml`) and `build-candidate` (signed APK with signature/version verification). The full TV Remote harness is a local development tool and does not run in CI
+-   **Publication**: `publish-prerelease` runs only on `refs/heads/main` and when `release_exists` is not `true`; it re-verifies the candidate digest/signature, re-checks that the release still does not exist, and creates the GitHub prerelease with the APK asset
+-   **Push safety**: The workflow has no manual trigger. Only pushes to `main` that touch the listed paths start a run; publication still waits for validation and the signed candidate build, and skips versions that already have a release
+-   **Secrets**: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` remain repository Actions secrets
 -   **Out of scope**: Google Play Store preparation/publishing
 
 ## Dependabot Configuration

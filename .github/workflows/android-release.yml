@@ -6,7 +6,6 @@ on:
         paths:
             - "apps/android/**"
             - ".github/workflows/android-release.yml"
-    workflow_dispatch:
 
 permissions:
     contents: read
@@ -141,7 +140,7 @@ jobs:
     publish-prerelease:
         name: Publish Android Prerelease
         needs: [detect-version, build-candidate]
-        if: needs.detect-version.outputs.release_exists != 'true'
+        if: github.ref == 'refs/heads/main' && needs.detect-version.outputs.release_exists != 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 10
         permissions:
