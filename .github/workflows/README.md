@@ -22,7 +22,7 @@ Runs comprehensive quality checks in parallel:
 
 -   `Detect Changes` uses `dorny/paths-filter` to set the `web`, `android`, and `docs` job toggles
 -   Web jobs run for `apps/web/**` changes; Android jobs run for `apps/android/**` changes; Lint runs the docs ESLint step for `apps/docs/**` changes
--   Shared files (`package.json`, `package-lock.json`, `.github/workflows/**`, version files) run all suites
+-   Root manifests (`package.json`, `package-lock.json`) run web jobs and docs lint; `.github/workflows/test.yml` runs all suites, `release.yml` runs web jobs, and `android-release.yml` runs Android jobs
 -   Docs-only pull requests run only the docs ESLint step in Lint; other required checks report as skipped and do not block merging
 -   Push, manual dispatch, and reusable workflow calls run all suites (push keeps ignoring docs-only changes)
 

@@ -47,23 +47,21 @@ jobs:
               uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
               with:
                   filters: |
-                      shared: &shared
+                      manifests: &manifests
                         - 'package.json'
                         - 'package-lock.json'
-                        - '.github/workflows/**'
-                        - 'apps/web/scripts/ensure-version.mjs'
-                        - 'apps/web/scripts/generate-version.mjs'
-                        - 'apps/web/scripts/sync-version.mjs'
-                        - 'apps/web/src/lib/version.ts'
-                        - 'apps/android/version.properties'
                       web:
-                        - *shared
+                        - *manifests
+                        - '.github/workflows/test.yml'
+                        - '.github/workflows/release.yml'
                         - 'apps/web/**'
                       android:
-                        - *shared
+                        - '.github/workflows/test.yml'
+                        - '.github/workflows/android-release.yml'
                         - 'apps/android/**'
                       docs:
-                        - *shared
+                        - *manifests
+                        - '.github/workflows/test.yml'
                         - 'apps/docs/**'
 
     # Lint job runs independently for fast feedback
