@@ -45,6 +45,9 @@ jobs:
         name: Validate Release
         needs: check-version
         if: needs.check-version.outputs.should_release == 'true'
+        permissions:
+            contents: read
+            pull-requests: read
         uses: ./.github/workflows/test.yml
 
     # Create tag and GitHub Release

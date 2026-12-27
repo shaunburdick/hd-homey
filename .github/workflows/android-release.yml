@@ -52,6 +52,9 @@ jobs:
 
     validate:
         name: Validate
+        permissions:
+            contents: read
+            pull-requests: read
         uses: ./.github/workflows/test.yml
 
     build-candidate:
