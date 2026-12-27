@@ -10,7 +10,7 @@ This directory contains automated workflows for CI/CD, security, and release man
 
 Runs comprehensive quality checks in parallel:
 
--   **Lint**: ESLint validation (web and docs)
+-   **Lint**: ESLint validation (web and docs; each step runs only when its paths change)
 -   **Type Check**: TypeScript compilation
 -   **Test**: Unit tests with coverage
 -   **Build**: Next.js production build
@@ -20,16 +20,16 @@ Runs comprehensive quality checks in parallel:
 
 **Path filtering (pull requests):**
 
--   `Detect Changes` uses `dorny/paths-filter` to set the `web` and `android` job toggles
--   Web jobs run for `apps/web/**` changes; Android jobs run for `apps/android/**` changes
--   Shared files (`package.json`, `package-lock.json`, `.github/workflows/**`, version files) run both suites
--   Docs-only pull requests skip all jobs; skipped required checks report as skipped and do not block merging
--   Push, manual dispatch, and reusable workflow calls run both suites (push keeps ignoring docs-only changes)
+-   `Detect Changes` uses `dorny/paths-filter` to set the `web`, `android`, and `docs` job toggles
+-   Web jobs run for `apps/web/**` changes; Android jobs run for `apps/android/**` changes; Lint runs the docs ESLint step for `apps/docs/**` changes
+-   Shared files (`package.json`, `package-lock.json`, `.github/workflows/**`, version files) run all suites
+-   Docs-only pull requests run only the docs ESLint step in Lint; other required checks report as skipped and do not block merging
+-   Push, manual dispatch, and reusable workflow calls run all suites (push keeps ignoring docs-only changes)
 
 **Features:**
 
 -   Parallel job execution for faster feedback
--   Job-level path filtering keeps web-only and Android-only pull requests from running the other suite
+-   Job-level path filtering keeps web-only, Android-only, and docs-only pull requests from running unrelated jobs
 -   Caching for npm and Next.js builds
 -   Coverage artifact uploads
 -   Build artifact uploads

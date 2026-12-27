@@ -27,7 +27,7 @@ env:
     SKIP_INSTRUMENTATION: true
 
 jobs:
-    # Detect changed paths for pull requests; every other event runs both suites
+    # Detect changed paths for pull requests; every other event runs all suites
     changes:
         name: Detect Changes
         runs-on: ubuntu-latest
@@ -37,11 +37,12 @@ jobs:
         outputs:
             web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.web != 'false' }}
             android: ${{ github.event_name != 'pull_request' || steps.filter.outputs.android != 'false' }}
+            docs: ${{ github.event_name != 'pull_request' || steps.filter.outputs.docs != 'false' }}
         steps:
             - name: Detect changed paths
               id: filter
               if: github.event_name == 'pull_request'
-              # Fail closed: an empty output makes both suites run
+              # Fail closed: an empty output makes every suite run
               continue-on-error: true
               uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
               with:
@@ -61,13 +62,16 @@ jobs:
                       android:
                         - *shared
                         - 'apps/android/**'
+                      docs:
+                        - *shared
+                        - 'apps/docs/**'
 
     # Lint job runs independently for fast feedback
     lint:
         name: Lint
         runs-on: ubuntu-latest
         needs: changes
-        if: needs.changes.outputs.web == 'true'
+        if: needs.changes.outputs.web == 'true' || needs.changes.outputs.docs == 'true'
         timeout-minutes: 5
         steps:
             - name: Checkout
@@ -83,10 +87,12 @@ jobs:
               run: npm ci --prefer-offline
 
             - name: Run ESLint (web)
+              if: needs.changes.outputs.web == 'true'
               working-directory: apps/web
               run: npm run lint
 
             - name: Run ESLint (docs)
+              if: needs.changes.outputs.docs == 'true'
               working-directory: apps/docs
               run: npm run lint
 
