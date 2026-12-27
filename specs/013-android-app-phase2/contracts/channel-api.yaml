@@ -20,7 +20,10 @@ paths:
       summary: Get channel lineup for a tuner
       description: |
         Returns all channels discovered on the specified tuner.
-        Requires valid JWT session authentication (Authorization header).
+        Requires a valid Better-Auth JWT session cookie. Depending on the server's
+        secure-cookie configuration, the cookie name is either
+        `better-auth.session_token` or `__Secure-better-auth.session_token`.
+        The Android app sends the same session token under both names.
         
         Channels are returned in database order (by ID).
         Android app should sort by guideNumber for display.
@@ -28,7 +31,8 @@ paths:
       tags:
         - Channels
       security:
-        - bearerAuth: []
+        - sessionCookieAuth: []
+        - secureSessionCookieAuth: []
       parameters:
         - name: tunerId
           in: path
@@ -193,14 +197,14 @@ components:
 
   responses:
     Unauthorized:
-      description: Missing or invalid JWT token
+      description: Missing or invalid Better-Auth session cookie
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
           example:
             error: "Unauthorized"
-            message: "Valid authentication token required"
+            message: "Authentication required. Please sign in."
     
     TunerNotFound:
       description: Tuner does not exist or was deleted
@@ -223,16 +227,23 @@ components:
             message: "An unexpected error occurred"
 
   securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
+    sessionCookieAuth:
+      type: apiKey
+      in: cookie
+      name: better-auth.session_token
       description: |
-        JWT token obtained from device pairing flow.
-        Include in Authorization header: `Authorization: Bearer <token>`
-        
-        Token expiry: 7 days
-        Refresh: Re-authenticate via device pairing flow when expired
+        Better-Auth JWT session token, obtained from the device pairing flow.
+        Send as `Cookie: better-auth.session_token=<TOKEN>`.
+        Used when secure cookies are disabled.
+    secureSessionCookieAuth:
+      type: apiKey
+      in: cookie
+      name: __Secure-better-auth.session_token
+      description: |
+        Better-Auth JWT session token, obtained from the device pairing flow.
+        Send as `Cookie: __Secure-better-auth.session_token=<TOKEN>`.
+        Used when secure cookies are enabled. The Android app sends this cookie
+        and the unprefixed session cookie with the same token.
 
 tags:
   - name: Channels
