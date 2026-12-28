@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import com.hdhomey.app.api.DeviceCodeService
+import com.hdhomey.app.api.UsernameSignInService
 import com.hdhomey.app.api.models.DeviceCodeResponse
 import com.hdhomey.app.data.provider.CurrentServerProvider
 import com.hdhomey.app.data.repository.ServerRepository
@@ -36,6 +37,10 @@ import javax.inject.Inject
  * @property isExpired True after the device code expires without authorization.
  * @property isAuthorized True after the user successfully authorises on the remote device.
  * @property errorMessage A user-facing error description, or null when no error.
+ * @property signInUsername Username entered on the non-TV form; retained after a failed attempt.
+ * @property isSigningIn True while a username/password sign-in request is in flight.
+ * @property signInError Error from the last username/password attempt, or null.
+ * @property isSignedIn True after a successful username/password sign-in.
  */
 data class AuthenticationUiState(
     val deviceCode: String = "",
@@ -45,7 +50,11 @@ data class AuthenticationUiState(
     val isPolling: Boolean = false,
     val isExpired: Boolean = false,
     val isAuthorized: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val signInUsername: String = "",
+    val isSigningIn: Boolean = false,
+    val signInError: String? = null,
+    val isSignedIn: Boolean = false
 )
 
 /**
@@ -85,6 +94,9 @@ class AuthenticationViewModel @Inject constructor(
 
     /** Cached device-code response so [retryPairing] can resume polling without re-fetching. */
     private var lastDeviceCodeResponse: DeviceCodeResponse? = null
+
+    /** In-flight username/password sign-in, if any. The password itself is never retained. */
+    private var signInJob: Job? = null
 
     /** QR code dimension in pixels (2× display size for sharp rendering on TV). */
     private companion object {
@@ -233,6 +245,79 @@ class AuthenticationViewModel @Inject constructor(
         }
     }
 
+    /** Updates the username held for the non-TV sign-in form and clears any stale error. */
+    fun onSignInUsernameChange(username: String) {
+        _uiState.value = _uiState.value.copy(signInUsername = username, signInError = null)
+    }
+
+    /**
+     * Signs in with username/password for non-TV onboarding.
+     *
+     * On success only the resulting session (signed cookie value, expiry,
+     * username, role) is persisted via [ServerRepository.updateServerAuthentication];
+     * [password] is used for the request and then dropped — it is never stored
+     * in UI state or app storage. On failure no session is stored, the error is
+     * surfaced, and the entered username is retained for retry.
+     */
+    fun signIn(serverId: String, password: String) {
+        val username = _uiState.value.signInUsername.trim()
+        if (username.isEmpty() || password.isEmpty()) {
+            _uiState.value = _uiState.value.copy(
+                signInError = "Enter your username and password"
+            )
+            return
+        }
+        currentServerId = serverId
+        signInJob?.cancel()
+        signInJob = viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isSigningIn = true,
+                signInError = null,
+                isSignedIn = false
+            )
+            try {
+                val server = serverRepository.getServerById(serverId)
+                if (server == null) {
+                    _uiState.value = _uiState.value.copy(
+                        isSigningIn = false,
+                        signInError = "Server not found. Please select a different server."
+                    )
+                    return@launch
+                }
+
+                val session = UsernameSignInService(server.url, okHttpClient)
+                    .signIn(username, password)
+
+                serverRepository.updateServerAuthentication(
+                    serverId = serverId,
+                    jwt = session.jwt,
+                    expiresAt = session.expiresAtMillis,
+                    username = session.username,
+                    userRole = session.role
+                )
+                currentServerProvider.switchToServer(serverId)
+
+                _uiState.value = _uiState.value.copy(
+                    isSigningIn = false,
+                    signInError = null,
+                    isSignedIn = true
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: UsernameSignInService.InvalidCredentialsException) {
+                _uiState.value = _uiState.value.copy(
+                    isSigningIn = false,
+                    signInError = e.message ?: "Invalid username or password"
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isSigningIn = false,
+                    signInError = e.message ?: "Sign in failed. Please try again."
+                )
+            }
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Internal
     // ─────────────────────────────────────────────────────────────────────────
@@ -356,5 +441,7 @@ class AuthenticationViewModel @Inject constructor(
         super.onCleared()
         pollingJob?.cancel()
         pollingJob = null
+        signInJob?.cancel()
+        signInJob = null
     }
 }
