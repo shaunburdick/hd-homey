@@ -451,7 +451,7 @@ After every material Android UI change, run `cd apps/android && ANDROID_HOME=/op
 
 #### Pre-PR Requirement
 
-**Always run both Android unit tests and instrumentation tests before opening or updating a PR that touches Android code.** CI runs them anyway, but catching failures locally is much faster than waiting for a CI round-trip (1-2 min locally vs 5+ min on CI).
+**Always run both Android unit tests and instrumentation tests before opening or updating a PR that touches Android code.** CI runs them anyway, but catching failures locally is much faster than waiting for a CI round-trip (1-2 min locally vs 5+ min on CI). A PR that touches Android code is not ready until the change has an entry under [Unreleased] in `apps/android/CHANGELOG.md`.
 
 ## Contributing
 
@@ -461,7 +461,7 @@ After every material Android UI change, run `cd apps/android && ANDROID_HOME=/op
 4. Add/update tests
 5. Run Android tests (unit + instrumentation) if Android code changed
 6. Ensure linting passes: `npm run lint`
-7. Update apps/web/CHANGELOG.md
+7. Update the changelog for what changed: `apps/web/CHANGELOG.md` for web changes, `apps/android/CHANGELOG.md` for Android changes
 8. Commit with descriptive messages
 
 ## Releases

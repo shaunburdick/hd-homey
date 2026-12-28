@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Android sign-in on phones and other non-TV devices: after entering a server, sign in with username and password instead of pairing; TV onboarding and pairing are unchanged
+
 ## [0.1.2-alpha] - 2026-12-26
 
 ### Fixed
