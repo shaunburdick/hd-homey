@@ -1,6 +1,6 @@
 # HD Homey Feature Status
 
-**Last Updated**: 2026-12-20  
+**Last Updated**: 2026-12-28  
 This document provides a quick overview of all features and their implementation status.
 
 ---
@@ -205,6 +205,22 @@ Comprehensive documentation website hosted on GitHub Pages:
 
 ---
 
+### SPEC-019: Programme Guide — Now/Next Lines (First Slice)
+**Status**: 📝 Planned (Spec Complete — Draft)
+**Created**: 2026-12-28
+**Priority**: P2 (Guide data and display, first slice)
+
+Deferred now/next guide lines on existing channel lists and the web favourites home:
+- Channel lists render immediately; guide data loads deferred via a separate endpoint
+- Live Guide API fetch on demand (no background job, no stored programme database)
+- `DeviceAuth` read server-side per fetch, never sent to clients
+- Layered tunable caches (~30m server, ~10m browser); clients compute progress/rollover locally
+- Upstream failure degrades to the plain channel list; tap-to-watch unchanged
+
+**Files**: `.specify/features/019-programme-guide.md` (implementation TBD)
+
+---
+
 ## 🔄 In Progress Features
 
 ### SPEC-007: Tuner Autodiscovery
@@ -267,7 +283,7 @@ No known issues at this time! 🎉
 These features are explicitly out of scope per the Constitution but may be considered for future versions:
 
 1. **DVR/Recording Functionality**
-2. **EPG/Program Guide Integration**
+2. **EPG/Program Guide Integration** *(first slice now planned as SPEC-019)*
 3. **Adaptive Bitrate Streaming (ABR)**
 4. **Mobile Applications (iOS/Android)**
 5. **Advanced Stream Management**
