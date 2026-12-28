@@ -14,6 +14,8 @@ import androidx.navigation.NavController
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.domain.model.Channel
 import com.hdhomey.app.domain.model.ChannelWithMetadata
+import com.hdhomey.app.domain.model.GuideProgramme
+import com.hdhomey.app.domain.model.NowNextGuide
 import com.hdhomey.app.ui.account.AccountScreen
 import com.hdhomey.app.ui.account.AccountUiState
 import com.hdhomey.app.ui.account.AccountViewModel
@@ -345,8 +347,22 @@ class TvScreenshotCaptureTest {
     @Test
     fun channelListSuccess() = captureChannelList(
         "success",
-        ChannelListUiState.Success(channels = channels(), tunerName = "Harness Tuner")
+        ChannelListUiState.Success(
+            channels = channels(),
+            tunerName = "Harness Tuner",
+            guide = guideFixture()
+        )
     )
+
+    private fun guideFixture(): Map<String, NowNextGuide> {
+        val nowSeconds = System.currentTimeMillis() / 1000
+        return mapOf(
+            "2.1" to NowNextGuide(
+                now = GuideProgramme("Evening News Tonight", nowSeconds - 900, nowSeconds + 1800),
+                next = GuideProgramme("Late Show With Guests", nowSeconds + 1800, nowSeconds + 5400)
+            )
+        )
+    }
 
     @Test
     fun channelListHiddenSection() = captureChannelList(

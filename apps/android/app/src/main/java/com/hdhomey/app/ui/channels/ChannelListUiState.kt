@@ -1,6 +1,7 @@
 package com.hdhomey.app.ui.channels
 
 import com.hdhomey.app.domain.model.ChannelWithMetadata
+import com.hdhomey.app.domain.model.NowNextGuide
 
 /**
  * UI state for the channel list screen.
@@ -22,13 +23,16 @@ sealed interface ChannelListUiState {
      * @property isOffline Whether the list came from the offline cache and writes are read-only
      * @property searchQuery Current-tuner search text
      * @property showHidden Whether hidden channels are revealed
+     * @property guide Deferred now/next guide entries keyed by guide number;
+     *   empty until the deferred guide load completes (SPEC-019)
      */
     data class Success(
         val channels: List<ChannelWithMetadata>,
         val tunerName: String,
         val isOffline: Boolean = false,
         val searchQuery: String = "",
-        val showHidden: Boolean = false
+        val showHidden: Boolean = false,
+        val guide: Map<String, NowNextGuide> = emptyMap()
     ) : ChannelListUiState {
 
         /**

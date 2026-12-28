@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavController
 import com.hdhomey.app.domain.model.Channel
 import com.hdhomey.app.domain.model.ChannelWithMetadata
+import com.hdhomey.app.domain.model.GuideProgramme
+import com.hdhomey.app.domain.model.NowNextGuide
 import com.hdhomey.app.ui.navigation.Account
 import com.hdhomey.app.ui.theme.HdHomeyTheme
 import io.mockk.every
@@ -196,6 +198,29 @@ class ChannelListScreenTest {
         // Both channel names should be rendered as Text inside ChannelCard.
         composeTestRule.onNodeWithText("CBS").assertIsDisplayed()
         composeTestRule.onNodeWithText("NBC").assertIsDisplayed()
+    }
+
+    // ── Guide lines (SPEC-019) ───────────────────────────────────────────────
+
+    @Test
+    fun guideLinesShowNowAndNextTitlesOnChannelCard() {
+        val nowSeconds = System.currentTimeMillis() / 1000
+        uiState.value = ChannelListUiState.Success(
+            channels = listOf(channel(id = 1, number = "2.1", name = "CBS")),
+            tunerName = "Living Room",
+            guide = mapOf(
+                "2.1" to NowNextGuide(
+                    now = GuideProgramme("Evening News", nowSeconds - 600, nowSeconds + 1800),
+                    next = GuideProgramme("Late Show", nowSeconds + 1800, nowSeconds + 5400)
+                )
+            )
+        )
+        setScreen()
+
+        composeTestRule.onNodeWithText("CBS").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Evening News").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Next: Late Show").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("guide_now_2.1", useUnmergedTree = true).assertIsDisplayed()
     }
 
     // ── Empty state tests ───────────────────────────────────────────────────

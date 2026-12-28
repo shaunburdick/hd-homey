@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { ChannelWithPreference } from '@/lib/database/schema';
 import { Card } from '@/components/Card';
+import { DeferredGuideLines } from '@/components/GuideLines';
 
 /** Accessible minimum tap target size for action buttons. */
 const ACTION_BUTTON_TAP_SIZE = '44px';
@@ -324,6 +325,7 @@ function ChannelCardBody({ channel, tunerId }: {
                     <GuideNumberBadge guideNumber={channel.guideNumber} />
                     <div style={{ flex: 1, minWidth: 0, paddingRight: '60px' }}>
                         <ChannelNameRow channel={channel} />
+                        <DeferredGuideLines guideNumber={channel.guideNumber} />
                     </div>
                 </div>
             </Card>

@@ -115,10 +115,36 @@ class ChannelListViewModel @Inject constructor(
             if (generation != loadGeneration) return@launch
 
             when (result) {
-                is ChannelsResult.Success -> applyLoadSuccess(result, tunerId)
+                is ChannelsResult.Success -> {
+                    applyLoadSuccess(result, tunerId)
+                    if (!result.isOffline && result.channels.isNotEmpty()) {
+                        loadGuideDeferred(server, generation)
+                    }
+                }
                 is ChannelsResult.Error -> _uiState.value = ChannelListUiState.Error(
                     message = result.message.ifBlank { "Failed to load channels" }
                 )
+            }
+        }
+    }
+
+    /**
+     * Loads the now/next guide after the channel list has rendered and merges
+     * it into the Success state (SPEC-019 FR-001). Any failure leaves the
+     * list exactly as shown, with no guide lines (FR-008).
+     */
+    private fun loadGuideDeferred(server: Server, generation: Long) {
+        viewModelScope.launch {
+            try {
+                val guide = getChannelsUseCase.loadNowNextGuide(server)
+                if (generation != loadGeneration) return@launch
+                val current = _uiState.value as? ChannelListUiState.Success ?: return@launch
+                if (current.guide == guide) return@launch
+                _uiState.value = current.copy(guide = guide)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Guide data is decorative: keep the plain channel list.
             }
         }
     }

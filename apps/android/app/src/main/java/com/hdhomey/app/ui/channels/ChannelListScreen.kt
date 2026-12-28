@@ -50,7 +50,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,7 +69,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import kotlinx.coroutines.delay
 import com.hdhomey.app.domain.model.ChannelWithMetadata
+import com.hdhomey.app.domain.model.NowNextGuide
+import com.hdhomey.app.domain.model.resolveNowNext
 import com.hdhomey.app.ui.components.AdaptiveValues
 import com.hdhomey.app.ui.components.ChannelCard
 import com.hdhomey.app.ui.components.adaptiveValues
@@ -111,6 +116,16 @@ fun ChannelListScreen(
 
     LaunchedEffect(Unit) {
         viewModel.loadChannels()
+    }
+
+    // Local clock for guide progress/rollover, refreshed without a new
+    // request so lines roll over at programme boundaries (SPEC-019 FR-006).
+    var guideNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            guideNowMs = System.currentTimeMillis()
+            delay(GUIDE_TICK_INTERVAL_MS)
+        }
     }
 
     Scaffold(
@@ -270,6 +285,8 @@ fun ChannelListScreen(
                                     channelItems(
                                         channels = visibleChannels,
                                         isOffline = state.isOffline,
+                                        guide = state.guide,
+                                        guideNowMs = guideNowMs,
                                         viewModel = viewModel,
                                         navController = navController,
                                         focusRequesters = channelFocusRequesters,
@@ -290,6 +307,8 @@ fun ChannelListScreen(
                                         channelItems(
                                             channels = hiddenChannels,
                                             isOffline = state.isOffline,
+                                            guide = state.guide,
+                                            guideNowMs = guideNowMs,
                                             viewModel = viewModel,
                                             navController = navController,
                                             focusRequesters = channelFocusRequesters,
@@ -325,6 +344,9 @@ fun ChannelListScreen(
     }
 }
 
+/** Interval between local guide-line recomputations (SPEC-019 FR-006). */
+private const val GUIDE_TICK_INTERVAL_MS = 30_000L
+
 // ── Channel rows ─────────────────────────────────────────────────────────────
 
 private fun hideToggleFocusTarget(
@@ -347,6 +369,8 @@ private fun hideToggleFocusTarget(
 private fun LazyListScope.channelItems(
     channels: List<ChannelWithMetadata>,
     isOffline: Boolean,
+    guide: Map<String, NowNextGuide>,
+    guideNowMs: Long,
     viewModel: ChannelListViewModel,
     navController: NavController,
     focusRequesters: MutableMap<Int, FocusRequester>,
@@ -357,6 +381,8 @@ private fun LazyListScope.channelItems(
         val cardFocusRequester = remember(channelId) {
             focusRequesters.getOrPut(channelId) { FocusRequester() }
         }
+        val resolvedGuide = guide[channel.channel.number]
+            ?.let { resolveNowNext(it, guideNowMs) }
         ChannelCard(
             channelNumber = channel.channel.number,
             channelName = channel.channel.name,
@@ -391,7 +417,10 @@ private fun LazyListScope.channelItems(
                 }
             },
             modifier = Modifier.testTag("channel_row_$channelId"),
-            providedFocusRequester = cardFocusRequester
+            providedFocusRequester = cardFocusRequester,
+            nowProgrammeTitle = resolvedGuide?.now?.title,
+            nextProgrammeTitle = resolvedGuide?.next?.title,
+            nowProgress = resolvedGuide?.progress
         )
     }
 }

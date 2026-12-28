@@ -11,6 +11,7 @@ import com.hdhomey.app.data.repository.PreferencesResult
 import com.hdhomey.app.domain.model.Channel
 import com.hdhomey.app.domain.model.ChannelPreferences
 import com.hdhomey.app.domain.model.ChannelWithMetadata
+import com.hdhomey.app.domain.model.NowNextGuide
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -73,6 +74,14 @@ class GetChannelsUseCase @Inject constructor(
             isOffline = false
         )
     }
+
+    /**
+     * Fetch the deferred now/next programme guide, keyed by guide number.
+     * Loaded separately from the channel list so the list renders immediately
+     * and a guide failure never blocks it (SPEC-019 FR-001/FR-008).
+     */
+    suspend fun loadNowNextGuide(server: Server): Map<String, NowNextGuide> =
+        channelRepository.getNowNextGuide(server)
 
     suspend fun setFavorite(
         server: Server,

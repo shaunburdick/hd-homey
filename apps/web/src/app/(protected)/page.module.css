@@ -137,6 +137,12 @@
     max-width: 100%;
 }
 
+.favoriteGuideLines {
+    width: 100%;
+    margin-top: var(--space-2);
+    text-align: left;
+}
+
 .favoriteChevron {
     display: none;
 }

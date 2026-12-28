@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Programme guide now/next lines (SPEC-019, first slice): channel rows on the channel list now show the currently airing programme with a progress bar and the next programme title, loaded deferred from the server after the list renders. A guide outage simply leaves the plain channel list, and tapping a channel still opens the player as before.
+
 ## [0.1.3-alpha] - 2026-12-28
 
 ### Added

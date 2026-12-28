@@ -2,7 +2,7 @@
 
 **Feature ID**: `019-programme-guide`
 **Created**: 2026-12-28
-**Status**: Draft
+**Status**: Complete
 **Version**: 1.1
 **Dependencies**: SPEC-001 (Tuner Management), SPEC-002 (Channel Streaming), SPEC-003 (User Authentication), SPEC-012 (Channel Favorites and Organization)
 
@@ -34,14 +34,14 @@ An authenticated user opens any existing channel list or the web favourites home
 
 ## Acceptance Criteria
 
-- [ ] **AC-001**: Given the deferred guide request is delayed or failing, when a channel list loads, then all channels render with working watch actions and no guide lines. Verification: `npm test` (run in `apps/web`) includes a case with the guide fetch mocked to fail/time out asserting list content and watch actions present.
-- [ ] **AC-002**: Given a recorded Guide API sample, when the deferred endpoint responds, then each matched channel entry contains now and next objects each with title, start time, and stop time. Verification: `npm test` (run in `apps/web`) with a recorded-sample fixture asserting the entry shape keyed by guide number.
-- [ ] **AC-003**: Given a fixture `DeviceAuth` value used upstream, when the deferred endpoint responds, then neither the response body nor headers contain that value. Verification: `npm test` (run in `apps/web`) asserting the credential string is absent from body and headers.
-- [ ] **AC-004**: Given two guide requests within the server cache window, when the second request is served, then the upstream Guide API is fetched once. Verification: `npm test` (run in `apps/web`) with a counting fake upstream and the cache constant at its default.
-- [ ] **AC-005**: Given a favourited channel with a guide match, when the web favourites home loads and guide data arrives, then that channel shows its now/next lines. Verification: `npm test` (run in `apps/web`) rendering the favourites home with fixture guide data.
-- [ ] **AC-006**: Given now/next entries with stop/start times straddling a programme boundary, when local time passes the boundary with no new request, then the displayed current programme becomes the former next programme. Verification: `npm test` (run in `apps/web`) with fake timers advancing past the boundary.
-- [ ] **AC-007**: Given no authenticated session, when the deferred guide endpoint is requested, then access is rejected the same way as other protected routes. Verification: `curl -i <deferred guide endpoint>` without a session returns the proxy's unauthenticated response (redirect/401), not guide data.
-- [ ] **AC-008**: Given existing watch behaviour, when a channel is activated on a list showing guide lines, then it watches exactly as before. Verification: `npm test` (run in `apps/web`) — existing channel/watch tests still pass, plus Android `./gradlew testDebug` (run in `apps/android`) for the Android channel list.
+- [x] **AC-001**: Given the deferred guide request is delayed or failing, when a channel list loads, then all channels render with working watch actions and no guide lines. Verification: `npm test` (run in `apps/web`) includes a case with the guide fetch mocked to fail/time out asserting list content and watch actions present.
+- [x] **AC-002**: Given a recorded Guide API sample, when the deferred endpoint responds, then each matched channel entry contains now and next objects each with title, start time, and stop time. Verification: `npm test` (run in `apps/web`) with a recorded-sample fixture asserting the entry shape keyed by guide number.
+- [x] **AC-003**: Given a fixture `DeviceAuth` value used upstream, when the deferred endpoint responds, then neither the response body nor headers contain that value. Verification: `npm test` (run in `apps/web`) asserting the credential string is absent from body and headers.
+- [x] **AC-004**: Given two guide requests within the server cache window, when the second request is served, then the upstream Guide API is fetched once. Verification: `npm test` (run in `apps/web`) with a counting fake upstream and the cache constant at its default.
+- [x] **AC-005**: Given a favourited channel with a guide match, when the web favourites home loads and guide data arrives, then that channel shows its now/next lines. Verification: `npm test` (run in `apps/web`) rendering the favourites home with fixture guide data.
+- [x] **AC-006**: Given now/next entries with stop/start times straddling a programme boundary, when local time passes the boundary with no new request, then the displayed current programme becomes the former next programme. Verification: `npm test` (run in `apps/web`) with fake timers advancing past the boundary.
+- [x] **AC-007**: Given no authenticated session, when the deferred guide endpoint is requested, then access is rejected the same way as other protected routes. Verification: `curl -i <deferred guide endpoint>` without a session returns the proxy's unauthenticated response (redirect/401), not guide data.
+- [x] **AC-008**: Given existing watch behaviour, when a channel is activated on a list showing guide lines, then it watches exactly as before. Verification: `npm test` (run in `apps/web`) — existing channel/watch tests still pass, plus Android `./gradlew testDebug` (run in `apps/android`) for the Android channel list.
 
 ---
 
@@ -106,4 +106,4 @@ Premises verified from the issue #77 live probe (FLEX 4K, 68 channels) and Silic
 
 ---
 
-**Version**: 1.1 | **Created**: 2026-12-28 | **Last Updated**: 2026-12-28 | **Status**: Draft
+**Version**: 1.1 | **Created**: 2026-12-28 | **Last Updated**: 2026-12-28 | **Status**: Complete

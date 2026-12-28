@@ -181,6 +181,22 @@ One-time-use invitation links for secure user onboarding:
 
 ---
 
+### SPEC-019: Programme Guide — Now/Next Lines (First Slice)
+**Status**: ✅ Complete  
+**Completed**: 2026-12-28
+
+Deferred now/next guide lines on existing channel lists and the web favourites home:
+- Channel lists render immediately; guide data loads deferred via `GET /api/guide/now-next`
+- Live Guide API fetch on demand (no background job, no stored programme database)
+- `DeviceAuth` read server-side per fetch (concatenated across active tuners), never sent to clients
+- Layered tunable caches (~30m server, ~10m browser); clients compute progress/rollover locally
+- Upstream failure degrades to the plain channel list; tap-to-watch unchanged
+- Web channel cards, web favourites tiles, and the Android channel list show now/next lines
+
+**Files**: `.specify/features/019-programme-guide.md`, `src/lib/guide/**`, `src/app/api/guide/now-next/route.ts`, `src/components/GuideLines.tsx`
+
+---
+
 ## 📝 Planned Features
 
 ---
@@ -205,21 +221,6 @@ Comprehensive documentation website hosted on GitHub Pages:
 
 ---
 
-### SPEC-019: Programme Guide — Now/Next Lines (First Slice)
-**Status**: 📝 Planned (Spec Complete — Draft)
-**Created**: 2026-12-28
-**Priority**: P2 (Guide data and display, first slice)
-
-Deferred now/next guide lines on existing channel lists and the web favourites home:
-- Channel lists render immediately; guide data loads deferred via a separate endpoint
-- Live Guide API fetch on demand (no background job, no stored programme database)
-- `DeviceAuth` read server-side per fetch, never sent to clients
-- Layered tunable caches (~30m server, ~10m browser); clients compute progress/rollover locally
-- Upstream failure degrades to the plain channel list; tap-to-watch unchanged
-
-**Files**: `.specify/features/019-programme-guide.md` (implementation TBD)
-
----
 
 ## 🔄 In Progress Features
 
