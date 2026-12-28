@@ -1,5 +1,11 @@
 # Spec Changelog
 
+## 013-android-app — v1.8 — 2026-12-27
+
+**Why**: Phones and tablets have real keyboards, so forcing them through TV pairing (enter a code in a browser, or tap through to the pairing page) is slow when a standard username/password sign-in is faster there. TV onboarding stays exactly as it was — typing on a remote is still painful, so TV keeps QR/device-code pairing. Owner-confirmed layout: shared server entry, branch at the sign-in step, manual URL entry only for now, token storage unchanged in this work with encryption handled separately.
+
+**Changed**: ~3 FRs / +4 ACs — FR-006/FR-007 scoped to TV devices; FR-008 rewritten from "username/password authentication as fallback" to the non-TV onboarding method against the existing `POST /api/auth/sign-in/username`, with the password itself never persisted (only the resulting session, per FR-009). Story 4's prose "easier" criterion replaced with route assertions; AC-008…AC-011 added (route taken per device type, successful non-TV sign-in reaches the channel list with no password stored, failed sign-in stays on the form with an error and the username retained, TV pairing unchanged). Server entry (FR-012) and token storage (FR-009/NFR-013) unchanged; no QR-scan/discovery or storage-encryption requirements added to this change.
+
 ## 013-android-app — v1.7 — 2026-12-21
 
 **Why**: The Android app's first tester distribution is a versioned GitHub prerelease APK. The user also asked for a TV Remote-only validation pass over all user-facing flows before touch-driven validation and screenshot review for every screen and its applicable key states.

@@ -1,32 +1,33 @@
 package com.hdhomey.app.ui.auth
 
 import android.graphics.Bitmap
-import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import org.junit.Assert.assertTrue
-import com.hdhomey.app.ui.theme.HdHomeyTheme
+import androidx.compose.ui.test.performTextInput
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.hdhomey.app.ui.theme.HdHomeyTheme
+import org.junit.Assert.assertEquals
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
  * Compose UI tests for [AuthenticationScreen].
  *
- * Verifies that the device code is prominently displayed, the QR code bitmap is
- * rendered when available, the live countdown expiry message is shown, and the
- * retry button appears when the code has expired.
- *
- * Uses Compose 1.11 v2 test APIs ([createComposeRule]).
+ * TV tests pin the device-code pairing behaviour ([isTvOverride] = true);
+ * phone tests pin the username/password form shown instead on non-TV devices.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -35,21 +36,16 @@ class AuthenticationScreenTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /**
-     * Shared mock [AuthenticationViewModel]. The `uiState` property is backed by a
-     * real [MutableStateFlow] so that the screen's
-     * [androidx.lifecycle.compose.collectAsStateWithLifecycle] call works correctly.
-     */
     private val uiState = MutableStateFlow(AuthenticationUiState())
 
     private val mockViewModel: AuthenticationViewModel = mockk<AuthenticationViewModel>(relaxed = true).apply {
         every { uiState } returns this@AuthenticationScreenTest.uiState.asStateFlow()
     }
 
-    // ── Device code ────────────────────────────────────────────────────────────
+    // ── TV pairing ─────────────────────────────────────────────────────────────
 
     @Test
-    fun deviceCodeDisplaysProminently() {
+    fun deviceCodeDisplaysProminentlyOnTv() {
         uiState.value = AuthenticationUiState(
             deviceCode = "ABC123",
             isPolling = true
@@ -60,7 +56,8 @@ class AuthenticationScreenTest {
                 AuthenticationScreen(
                     serverId = "test-server",
                     serverName = "Test Server",
-                    viewModel = mockViewModel
+                    viewModel = mockViewModel,
+                    isTvOverride = true
                 )
             }
         }
@@ -68,33 +65,8 @@ class AuthenticationScreenTest {
         composeTestRule.onNodeWithText("ABC123").assertIsDisplayed()
     }
 
-    // ── QR code ────────────────────────────────────────────────────────────────
-
     @Test
-    fun deviceCodeFitsOnOneLine() {
-        uiState.value = AuthenticationUiState(
-            deviceCode = "ABC123",
-            isPolling = true
-        )
-
-        composeTestRule.setContent {
-            HdHomeyTheme {
-                AuthenticationScreen(
-                    serverId = "test-server",
-                    serverName = "Test Server",
-                    viewModel = mockViewModel
-                )
-            }
-        }
-
-        val bounds = composeTestRule.onNodeWithText("ABC123").fetchSemanticsNode().boundsInRoot
-        // Wrapped at the old fixed 96sp the height is over half the width;
-        // one fitted line is well under it.
-        assertTrue(bounds.height < bounds.width * 0.5f)
-    }
-
-    @Test
-    fun browserButtonShownInsteadOfQrCodeOnPhone() {
+    fun qrCodeShownOnTv() {
         val qrBitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
         uiState.value = AuthenticationUiState(
             deviceCode = "ABC123",
@@ -108,45 +80,19 @@ class AuthenticationScreenTest {
                 AuthenticationScreen(
                     serverId = "test-server",
                     serverName = "Test Server",
-                    viewModel = mockViewModel
+                    viewModel = mockViewModel,
+                    isTvOverride = true
                 )
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Pairing QR code").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Continue in browser")
-            .assertIsDisplayed()
-            .assertHasClickAction()
-            .performClick()
-    }
-
-    @Test
-    fun browserButtonHiddenWhenCodeExpired() {
-        uiState.value = AuthenticationUiState(
-            deviceCode = "ABC123",
-            pairingUrl = "http://test.example.com/pair?code=ABC123",
-            isExpired = true
-        )
-
-        composeTestRule.setContent {
-            HdHomeyTheme {
-                AuthenticationScreen(
-                    serverId = "test-server",
-                    serverName = "Test Server",
-                    viewModel = mockViewModel
-                )
-            }
-        }
-
+        composeTestRule.onNodeWithContentDescription("Pairing QR code").assertIsDisplayed()
         composeTestRule.onNodeWithText("Continue in browser").assertDoesNotExist()
+        verify(exactly = 1) { mockViewModel.startPairing("test-server") }
     }
-
-    // ── Expiry message ─────────────────────────────────────────────────────────
 
     @Test
     fun expiryMessageShownWhenExpiresAtSet() {
-        // Set expiresAt far enough in the future that the initial LaunchedEffect
-        // tick computes a positive remainingMillis before the delay fires.
         uiState.value = AuthenticationUiState(
             deviceCode = "ABC123",
             expiresAt = System.currentTimeMillis() + 300_000L,
@@ -158,19 +104,15 @@ class AuthenticationScreenTest {
                 AuthenticationScreen(
                     serverId = "test-server",
                     serverName = "Test Server",
-                    viewModel = mockViewModel
+                    viewModel = mockViewModel,
+                    isTvOverride = true
                 )
             }
         }
 
         composeTestRule.waitForIdle()
-
-        // The countdown text is "Expires in M:SS" — match as a substring since the
-        // exact seconds value depends on timing granularity.
         composeTestRule.onNodeWithText("Expires in", substring = true).assertIsDisplayed()
     }
-
-    // ── Cancel pairing ─────────────────────────────────────────────────────────
 
     @Test
     fun cancelButtonInvokesOnBackWhilePairing() {
@@ -186,7 +128,8 @@ class AuthenticationScreenTest {
                     serverId = "test-server",
                     serverName = "Test Server",
                     viewModel = mockViewModel,
-                    onBack = { cancelled = true }
+                    onBack = { cancelled = true },
+                    isTvOverride = true
                 )
             }
         }
@@ -194,8 +137,6 @@ class AuthenticationScreenTest {
         composeTestRule.onNodeWithText("Cancel").assertIsDisplayed().performClick()
         assertTrue(cancelled)
     }
-
-    // ── Expired state / retry button ───────────────────────────────────────────
 
     @Test
     fun retryButtonVisibleWhenExpired() {
@@ -209,12 +150,88 @@ class AuthenticationScreenTest {
                 AuthenticationScreen(
                     serverId = "test-server",
                     serverName = "Test Server",
-                    viewModel = mockViewModel
+                    viewModel = mockViewModel,
+                    isTvOverride = true
                 )
             }
         }
 
         composeTestRule.onNodeWithText("Code expired").assertIsDisplayed()
         composeTestRule.onNodeWithText("Try Again").assertIsDisplayed()
+    }
+
+    // ── Non-TV username/password form ──────────────────────────────────────────
+
+    @Test
+    fun phoneShowsUsernamePasswordFormAndNeverRequestsDeviceCode() {
+        uiState.value = AuthenticationUiState(
+            deviceCode = "ABC123",
+            pairingUrl = "http://test.example.com/pair?code=ABC123",
+            qrCodeBitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888),
+            isPolling = true
+        )
+
+        composeTestRule.setContent {
+            HdHomeyTheme {
+                AuthenticationScreen(
+                    serverId = "test-server",
+                    serverName = "Test Server",
+                    viewModel = mockViewModel,
+                    isTvOverride = false
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("username_field").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("password_field").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Sign in").assertIsDisplayed()
+        composeTestRule.onNodeWithText("ABC123").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Pairing QR code").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Continue in browser").assertDoesNotExist()
+        verify(exactly = 0) { mockViewModel.startPairing(any()) }
+    }
+
+    @Test
+    fun phoneShowsErrorAndRetainsEnteredUsername() {
+        uiState.value = AuthenticationUiState(
+            signInUsername = "alice",
+            signInError = "Invalid username or password"
+        )
+
+        composeTestRule.setContent {
+            HdHomeyTheme {
+                AuthenticationScreen(
+                    serverId = "test-server",
+                    serverName = "Test Server",
+                    viewModel = mockViewModel,
+                    isTvOverride = false
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Invalid username or password").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("username_field").assertTextContains("alice")
+    }
+
+    @Test
+    fun phoneSignInSubmitPassesEnteredCredentialsToViewModel() {
+        uiState.value = AuthenticationUiState(signInUsername = "alice")
+
+        composeTestRule.setContent {
+            HdHomeyTheme {
+                AuthenticationScreen(
+                    serverId = "test-server",
+                    serverName = "Test Server",
+                    viewModel = mockViewModel,
+                    isTvOverride = false
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("password_field").performTextInput("secret-pw-123")
+        composeTestRule.onNodeWithText("Sign in").performClick()
+
+        verify(exactly = 1) { mockViewModel.signIn("test-server", "secret-pw-123") }
+        assertEquals("alice", uiState.value.signInUsername)
     }
 }

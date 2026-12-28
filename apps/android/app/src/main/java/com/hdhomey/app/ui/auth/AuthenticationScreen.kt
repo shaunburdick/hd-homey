@@ -1,10 +1,6 @@
 package com.hdhomey.app.ui.auth
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.content.res.Configuration
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -20,12 +16,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,11 +39,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,17 +58,17 @@ import com.hdhomey.app.ui.components.adaptiveValues
 import com.hdhomey.app.ui.theme.HdHomeyBlue
 
 /**
- * Authentication (device code pairing) screen composable.
+ * Authentication screen composable, branching by device type.
  *
- * Implements the OAuth 2.0 Device Authorization Flow:
+ * On non-TV devices this shows a username/password sign-in form
+ * ([UsernamePasswordSignInForm]) and never requests a device code. On TV it
+ * implements the OAuth 2.0 Device Authorization Flow:
  * 1. Calls [AuthenticationViewModel.startPairing] on first composition to
  *    fetch a device code and QR code from the remote server.
- * 2. Displays the 6-character device code prominently (up to 96 sp monospace,
- *    shrunk to fit the screen width on phones) on a [Surface] chip so the user
- *    can enter it on another device.
- * 3. On TV, renders the QR code bitmap (when available) via [Image] +
- *    [BitmapPainter]. On other devices, where the user cannot scan their own
- *    screen, shows a button that opens the pairing URL in the browser instead.
+ * 2. Displays the 6-character device code prominently on a [Surface] chip so
+ *    the user can enter it on another device.
+ * 3. Renders the QR code bitmap (when available) via [Image] +
+ *    [BitmapPainter].
  * 4. Shows a live countdown timer ("Expires in X:XX") that ticks every second
  *    based on [AuthenticationUiState.expiresAt].
  * 5. Shows a subtle "Waiting for authorization..." text while [isPolling] is
@@ -87,6 +90,7 @@ import com.hdhomey.app.ui.theme.HdHomeyBlue
  * @param onBack Callback invoked when the user presses back or cancels pairing.
  * @param onAuthorized Callback invoked with (serverId, serverName) when authorization
  *   succeeds, so the caller can navigate to the [com.hdhomey.app.ui.success.SuccessScreen].
+ * @param isTvOverride Forces the TV or non-TV branch; null derives it from the configuration.
  */
 @Composable
 fun AuthenticationScreen(
@@ -94,15 +98,31 @@ fun AuthenticationScreen(
     serverName: String,
     viewModel: AuthenticationViewModel = hiltViewModel(),
     onBack: () -> Unit = {},
-    onAuthorized: (serverId: String, serverName: String) -> Unit = { _, _ -> }
+    onAuthorized: (serverId: String, serverName: String) -> Unit = { _, _ -> },
+    isTvOverride: Boolean? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val adaptive = adaptiveValues()
-    val isTv = LocalConfiguration.current.uiMode and
+    val configurationIsTv = LocalConfiguration.current.uiMode and
         Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
+    val isTv = isTvOverride ?: configurationIsTv
+
+    // Non-TV devices onboard with username/password instead of pairing: no
+    // device code is requested and no QR/browser step is shown.
+    if (!isTv) {
+        UsernamePasswordSignInForm(
+            serverId = serverId,
+            serverName = serverName,
+            viewModel = viewModel,
+            uiState = uiState,
+            onBack = onBack,
+            onAuthorized = onAuthorized
+        )
+        return
+    }
+
     val deviceCodeMaxFontSize = if (isTv) 64.sp else 96.sp
     val qrCodeSize = 140.dp
-    val context = LocalContext.current
     val density = LocalDensity.current
 
     // ── Countdown state ──────────────────────────────────────────────────────
@@ -222,32 +242,6 @@ fun AuthenticationScreen(
             }
         }
 
-        // ── Continue in browser (non-TV only) ─────────────────────────────────
-        if (!isTv && uiState.pairingUrl.isNotBlank() && !uiState.isExpired && uiState.errorMessage == null) {
-            Button(
-                onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uiState.pairingUrl)).apply {
-                        if (context !is Activity) {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                    }
-                    try {
-                        context.startActivity(intent)
-                    } catch (_: ActivityNotFoundException) {
-                        // No browser available; the code above still works on another device.
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = HdHomeyBlue
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Continue in browser")
-            }
-
-            Spacer(modifier = Modifier.height(adaptive.contentSpacing))
-        }
-
         // ── Expired state ────────────────────────────────────────────────────
         if (uiState.isExpired) {
             Text(
@@ -338,6 +332,145 @@ fun AuthenticationScreen(
                     Text("Try Again")
                 }
             }
+        }
+    }
+}
+
+/**
+ * Username/password sign-in form for non-TV devices.
+ *
+ * The username lives in [AuthenticationUiState.signInUsername] so it survives a
+ * failed attempt; the password is held only in local composition state, cleared
+ * on submit, and never passed anywhere but the sign-in call itself.
+ */
+@Composable
+private fun UsernamePasswordSignInForm(
+    serverId: String,
+    serverName: String,
+    viewModel: AuthenticationViewModel,
+    uiState: AuthenticationUiState,
+    onBack: () -> Unit,
+    onAuthorized: (serverId: String, serverName: String) -> Unit
+) {
+    val adaptive = adaptiveValues()
+    var password by remember { mutableStateOf("") }
+
+    LaunchedEffect(uiState.isSignedIn) {
+        if (uiState.isSignedIn) {
+            onAuthorized(serverId, serverName)
+        }
+    }
+
+    BackHandler { onBack() }
+
+    fun submit() {
+        val enteredPassword = password
+        if (uiState.signInUsername.isBlank() || enteredPassword.isEmpty() || uiState.isSigningIn) {
+            return
+        }
+        password = ""
+        viewModel.signIn(serverId, enteredPassword)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = adaptive.screenPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "Sign in to $serverName",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Enter your username and password for $serverName.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(adaptive.contentSpacing))
+
+        OutlinedTextField(
+            value = uiState.signInUsername,
+            onValueChange = viewModel::onSignInUsernameChange,
+            label = { Text("Username") },
+            singleLine = true,
+            enabled = !uiState.isSigningIn,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("username_field")
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text("Password") },
+            singleLine = true,
+            enabled = !uiState.isSigningIn,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("password_field")
+        )
+
+        if (uiState.signInError != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = uiState.signInError,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (uiState.isSigningIn) {
+            Spacer(modifier = Modifier.height(16.dp))
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = HdHomeyBlue,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        }
+
+        Spacer(modifier = Modifier.height(adaptive.contentSpacing))
+
+        Button(
+            onClick = { submit() },
+            enabled = uiState.signInUsername.isNotBlank() && password.isNotEmpty() && !uiState.isSigningIn,
+            colors = ButtonDefaults.buttonColors(containerColor = HdHomeyBlue),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (uiState.isSigningIn) "Signing in…" else "Sign in")
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = onBack,
+            enabled = !uiState.isSigningIn,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Cancel")
         }
     }
 }

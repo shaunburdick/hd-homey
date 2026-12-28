@@ -2,14 +2,14 @@
 
 **Feature ID**: `013-android-app`  
 **Created**: 2025-12-07  
-**Status**: Implemented (Phase 2) | Phase 3 merged to main in 24e63f9 (PR #51) | TV preview merged to main in 85f9c55 (PR #53) and cc32bad (PR #54); prerelease `android-v0.1.0-alpha` published | 2026-12-22
+**Status**: Implemented (Phase 2) | Phase 3 merged to main in 24e63f9 (PR #51) | TV preview merged to main in 85f9c55 (PR #53) and cc32bad (PR #54); prerelease `android-v0.1.0-alpha` published | non-TV username/password onboarding (v1.8) implemented | 2026-12-27
 **Owner**: HD Homey Core Team  
-**Version**: 1.7
+**Version**: 1.8
 **Dependencies**: Phase 0 (Repository Reorganization) - ✅ COMPLETE
 
 ## Overview
 
-The HD Homey Android app brings live TV streaming to Android TV devices, phones, and tablets through a universal native application. The app is built with a fully native MVVM architecture: Phase 1 delivered native fragments for server management and device pairing, and Phase 2 adds native channel browsing (RecyclerView), ViewModels for state management, and AndroidX Media3 ExoPlayer for video playback. The app supports multiple authentication methods (QR code, device code, username/password), automatic server discovery, and graceful fallback from MPEG-2 to HLS transcoding based on device capabilities.
+The HD Homey Android app brings live TV streaming to Android TV devices, phones, and tablets through a universal native application. The app is built with a fully native MVVM architecture: Phase 1 delivered native fragments for server management and device pairing, and Phase 2 adds native channel browsing (RecyclerView), ViewModels for state management, and AndroidX Media3 ExoPlayer for video playback. Onboarding branches by device type at the sign-in step: TV devices pair with QR/device code exactly as before, while phones and tablets sign in with username/password against the existing server sign-in endpoint. The app also supports automatic server discovery and graceful fallback from MPEG-2 to HLS transcoding based on device capabilities.
 
 **NOTE**: Phase 0 (Repository Reorganization) is ✅ COMPLETE. The monorepo structure (`apps/web/`, `apps/android/`, `apps/docs/`) is live on `main`.
 
@@ -181,7 +181,8 @@ Phase 0 reorganized the repository into a monorepo (`apps/web/`, `apps/android/`
 - **Given** I install on Android TV, **When** app launches, **Then** I see 10-foot interface optimized for D-pad
 - **Given** I install on tablet, **When** app launches, **Then** I see touch-optimized interface with appropriate spacing
 - **Given** I install on phone, **When** app launches, **Then** I see compact mobile interface
-- **Given** I'm on phone/tablet, **When** authenticating, **Then** username/password entry is easier (no D-pad keyboard)
+- **Given** I'm on phone/tablet, **When** authenticating after server entry, **Then** app shows username/password form — no device code, QR code, or browser-pairing step — and signs in via `POST /api/auth/sign-in/username`
+- **Given** I'm on phone/tablet and sign-in is rejected, **Then** app stays on that form with an error visible and the entered username retained
 - **Given** I'm on any device, **When** watching video, **Then** player controls adapt to input method (touch vs D-pad)
 
 ---
@@ -261,9 +262,9 @@ Phase 0 reorganized the repository into a monorepo (`apps/web/`, `apps/android/`
 - **FR-005**: App MUST detect device type (TV/tablet/phone) and adapt UI accordingly
 
 #### Authentication
-- **FR-006**: App MUST support QR code pairing (TV shows QR, user scans with phone)
-- **FR-007**: App MUST support device code pairing (TV shows 6-char code, user enters on web)
-- **FR-008**: App MUST support username/password authentication as fallback
+- **FR-006**: On TV devices, app MUST support QR code pairing (TV shows QR, user scans with phone)
+- **FR-007**: On TV devices, app MUST support device code pairing (TV shows 6-char code, user enters on web)
+- **FR-008**: On non-TV devices (phone/tablet), app MUST onboard with username/password sign-in against the existing server sign-in endpoint (`POST /api/auth/sign-in/username`), replacing QR/device-code pairing on those devices; the entered password MUST NOT be persisted — only the resulting session is stored (FR-009)
 - **FR-009**: App MUST store JWT session tokens securely using Android Keystore, and MUST provide an account screen opened from the channel list toolbar that shows the current server and signed-in user; its Sign out action MUST clear the active server's stored authentication and return the app to setup/sign-in
 - **FR-010**: App MUST auto-refresh expired sessions when possible
 
@@ -313,6 +314,13 @@ Phase 0 reorganized the repository into a monorepo (`apps/web/`, `apps/android/`
 - **AC-005 (FR-048 — TV Remote validation)**: A local harness run displays the app in Android TV mode and completes a TV Remote-only pass before any touch-driven validation. The pass covers all user-facing flows: pairing/connection, server list, channel browsing and controls, account/sign-out, and playback; it includes the applicable loading, empty, error, and offline states.
 - **AC-006 (FR-049 — screenshot review)**: For the initial preview candidate and after every material UI update, screenshots cover every app screen and its applicable loading, empty, error, and offline states, and the assistant reviews them for visual correctness.
 - **AC-007 (FR-050 — first tester distribution)**: Testers can download and install the app from a versioned GitHub prerelease APK before Google Play Store publication work begins.
+
+### Acceptance Criteria (Onboarding by Device Type)
+
+- **AC-008 (FR-005, FR-006, FR-007, FR-008 — route by device type)**: After the shared server-entry step, a TV device shows the pairing screen: the app has requested a device code (`POST /api/auth/device/code`) and displays the 6-character code (and QR code on TV). A phone/tablet shows a username/password form instead: no device code is requested and no QR code or "continue in browser" pairing step is shown as the onboarding path.
+- **AC-009 (FR-008, FR-009 — successful non-TV sign-in)**: On a phone/tablet, submitting valid credentials sends them to the existing sign-in endpoint (`POST /api/auth/sign-in/username`); the resulting session is stored for that server, the entered password is not stored anywhere in app storage, and the app proceeds to the channel list.
+- **AC-010 (FR-008 — failed non-TV sign-in)**: On a phone/tablet, submitting invalid credentials leaves the app on the username/password form with an error visible, stores no session, and keeps the entered username so the user can retry without retyping it.
+- **AC-011 (FR-006, FR-007 — TV pairing unchanged)**: On a TV device, authorizing the displayed device code in the web pairing page (`/pair`) completes pairing exactly as before this amendment: polling returns the session, the session is stored, and the app proceeds past pairing to the server/channel list.
 
 ### Non-Functional Requirements
 
@@ -502,7 +510,7 @@ player.addListener(object : Player.Listener {
   - Show message: "Code expired. Please try again."
   - Generate new code automatically
   
-- **Scenario 2**: User enters wrong username/password (fallback method)
+- **Scenario 2**: User enters wrong username/password (non-TV onboarding method)
 - **Handling**: 
   - Show error: "Invalid credentials"
   - Allow retry without losing entered username
@@ -539,7 +547,7 @@ player.addListener(object : Player.Listener {
 - **Handling**: 
   - Detect missing `/api/auth/device/code` endpoint (404)
   - Show error: "HD Homey server is outdated. Please upgrade to 1.1.0+"
-  - Allow username/password fallback if supported
+  - Allow username/password sign-in if supported
 
 ### Network Switching
 - **Scenario**: User starts on WiFi (local), then switches to cellular (remote)
@@ -632,6 +640,8 @@ Explicitly list what this feature does NOT include:
 - ❌ **Offline video playback** - Live streaming only; only the channel list is cached for offline browsing
 - ❌ **Channel up/down remote buttons** - Special TV remote button mapping
 - ❌ **Google Play Store preparation or publishing for the initial tester preview** - The first tester distribution is the versioned GitHub prerelease APK
+- ❌ **Server-discovery or QR-scan changes in this onboarding change** - Server entry stays shared and unchanged (manual URL entry, FR-012); this change branches only at the sign-in step
+- ❌ **Token-storage encryption changes in this onboarding change** - Session storage stays exactly as FR-009/NFR-013 already specify; encryption work is separate
 
 ### Out of Scope Entirely
 - ❌ **Fire TV app** - Different platform (requires separate project)
@@ -827,7 +837,7 @@ fun detectDeviceType(context: Context): DeviceType {
 }
 ```
 
-### Authentication Flow (Device Code)
+### Authentication Flow (Device Code — TV Devices)
 
 ```
 1. App: POST /api/auth/device/code
@@ -855,6 +865,18 @@ fun detectDeviceType(context: Context): DeviceType {
 
 5. App stores session token in encrypted SharedPreferences
    Navigates to ChannelListFragment (Phase 2) or ServerListFragment (Phase 1)
+```
+
+### Authentication Flow (Username/Password — Non-TV Devices)
+
+Branch point: after the shared server-entry step, detected device type (FR-005) selects the TV flow above or this one (phone/tablet).
+
+```
+1. App shows username/password form for the entered server
+2. App submits credentials: POST /api/auth/sign-in/username { username, password }
+3. Server returns session; app stores only the resulting session per FR-009 — password is not persisted
+4. App proceeds to the channel list
+   On failure: stay on the form, show error, retain entered username (AC-010)
 ```
 
 ## Distribution & Release Strategy
@@ -970,7 +992,7 @@ fun detectDeviceType(context: Context): DeviceType {
 **Rationale**:
 - ✅ QR code is fastest (1-2 seconds with phone camera)
 - ✅ Device code works if QR scanner fails
-- ✅ Username/password fallback for edge cases
+- ✅ Username/password sign-in for phones/tablets, where typing is easy; pairing stays primary on TV
 - ✅ Typing passwords on TV remote is painful - avoid when possible
 - ✅ Matches UX of popular streaming apps (Netflix, YouTube TV, Disney+)
 
@@ -1309,6 +1331,6 @@ alignment plan.
 
 ---
 
-**Version**: 1.6 | **Created**: 2025-12-07 | **Last Updated**: 2026-12-20
+**Version**: 1.8 | **Created**: 2025-12-07 | **Last Updated**: 2026-12-27
 
 *Phase 1 merged to main! Phase 2 (channel browsing & streaming) ready to begin on branch `013-android-app-phase2`. Architecture: fully native MVVM — no WebView.*
