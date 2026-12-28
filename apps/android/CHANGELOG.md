@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Android sign-in on phones and other non-TV devices: after entering a server, sign in with username and password instead of pairing; TV onboarding and pairing are unchanged
 
+### Fixed
+
+- Android video playback on phones such as the Pixel: selecting a channel no longer shows a black screen with only playback controls — the device cannot decode the raw MPEG-2 video stream, so the app now switches to the transcoded stream automatically
+
 ## [0.1.2-alpha] - 2026-12-26
 
 ### Fixed
