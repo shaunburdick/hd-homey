@@ -1,5 +1,11 @@
 # Spec Changelog
 
+## 019-programme-guide — v1.1 — 2026-12-28
+
+**Why**: Two Open Questions in SPEC-019 needed owner decisions before implementation: whether per-load Guide API use is acceptable given SiliconDust directs apps maintaining guide data to XMLTV, and whether ATSC 1.0/3.0 duplicate numbers may show the same listings. The owner decided "Keep Guide API per load" — "Let's go with the Guide API for now as we are not "storing" it (yet anyways)" — and "Same listings on both numbers". The constitution's "EPG/Program Guide Integration — No TV guide" out-of-scope line contradicted SPEC-019 and was amended following the SPEC-015 Video Quality Analytics precedent (constitution v1.2.0).
+
+**Changed**: Open Questions only; no functional requirements or acceptance criteria changed. The Guide API terms and ATSC 1.0/3.0 duplicates items moved from unsettled to resolved owner decisions (per-load use accepted for this slice because nothing is stored; duplicate numbers showing the same listings accepted, matching by `GuideNumber`), and the constitution-conflict item is recorded as resolved by the v1.2.0 amendment. Multiple-tuner `DeviceAuth` concatenation and unmeasured latency remain recorded as unsettled premises for implementation to verify, unchanged.
+
 ## 013-android-app — v1.8 — 2026-12-27
 
 **Why**: Phones and tablets have real keyboards, so forcing them through TV pairing (enter a code in a browser, or tap through to the pairing page) is slow when a standard username/password sign-in is faster there. TV onboarding stays exactly as it was — typing on a remote is still painful, so TV keeps QR/device-code pairing. Owner-confirmed layout: shared server entry, branch at the sign-in step, manual URL entry only for now, token storage unchanged in this work with encryption handled separately.

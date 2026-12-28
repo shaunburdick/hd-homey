@@ -1,9 +1,9 @@
 # HD Homey Constitution
 
 **Project**: HD Homey - HD HomeRun Proxy Application  
-**Version**: 1.1.0  
+**Version**: 1.2.0  
 **Ratified**: 2025-11-15  
-**Last Amended**: 2026-06-23
+**Last Amended**: 2026-12-28
 
 ## Project Purpose
 
@@ -194,7 +194,7 @@ src/app/
 These features are intentionally not part of HD Homey's mission:
 
 ❌ **DVR/Recording Functionality** - Not a DVR system  
-❌ **EPG/Program Guide Integration** - No TV guide  
+~~❌ **EPG/Program Guide Integration** - No TV guide~~ *(now in-scope via Programme Guide feature)*  
 ❌ **Advanced Stream Management** - Beyond shared transcoding  
 ❌ **iOS Applications** - Android-first, web-responsive (iOS app is not planned)  
 ❌ **Adaptive Bitrate Streaming** - Single quality transcoding only  
@@ -275,6 +275,6 @@ These features are intentionally not part of HD Homey's mission:
 
 ---
 
-**Version**: 1.1.0 | **Ratified**: 2025-11-15 | **Last Amended**: 2026-06-23
+**Version**: 1.2.0 | **Ratified**: 2025-11-15 | **Last Amended**: 2026-12-28
 
 *This constitution guides all development decisions. When in doubt, refer to these principles. Simplicity, security, and user experience are our north stars.*

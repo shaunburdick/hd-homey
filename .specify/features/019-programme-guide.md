@@ -3,7 +3,7 @@
 **Feature ID**: `019-programme-guide`
 **Created**: 2026-12-28
 **Status**: Draft
-**Version**: 1.0
+**Version**: 1.1
 **Dependencies**: SPEC-001 (Tuner Management), SPEC-002 (Channel Streaming), SPEC-003 (User Authentication), SPEC-012 (Channel Favorites and Organization)
 
 ---
@@ -76,13 +76,16 @@ Premises verified from the issue #77 live probe (FLEX 4K, 68 channels) and Silic
 - Guide API (`GET /api/guide`) returns channels keyed directly by `GuideNumber` with per-programme `StartTime`, `EndTime`, and `Title` (probe: 2,286 programmes in a 24h window; docs parameters `Start`, `Duration`, `Channel`). Matching by guide number needs no fuzzy name matching.
 - The free account window is about 2 days (probe at +7d/+13d returned HTTP 400), which covers now/next for this slice without a subscription.
 
-**Unsettled — owner/planning must resolve; do not treat as settled behaviour:**
+**Resolved — owner decisions, 2026-12-28:**
 
-- **Terms for per-load Guide API use**: SiliconDust's Guide API docs say "Do not use this API to bulk download guide data" and direct apps maintaining guide data to XMLTV. This slice's per-load on-demand fetch with layered caches is the owner's decision, but its terms position is not confirmed by SiliconDust. Confirm before implementation ships.
+- **Terms for per-load Guide API use (owner decision: "Keep Guide API per load")**: per-load Guide API use is accepted for this slice because nothing is stored — the slice fetches live on demand with layered caches and keeps no programme database (FR-004, FR-007). SiliconDust's Guide API docs say "Do not use this API to bulk download guide data" and direct apps maintaining guide data to XMLTV. Owner basis, verbatim: "Let's go with the Guide API for now as we are not "storing" it (yet anyways)".
+- **ATSC 1.0/3.0 duplicates (owner decision: "Same listings on both numbers")**: ATSC 1.0/3.0 duplicate numbers showing the same listings is accepted for this slice. The probe found 4 duplicated XMLTV station IDs (likely simulcasts); this slice matches by `GuideNumber`, so the same listings show under both numbers and no deduplication is required.
+- **Constitution conflict**: resolved by amending `.specify/memory/constitution.md`, following the SPEC-015 Video Quality Analytics precedent — the "EPG/Program Guide Integration — No TV guide" out-of-scope line is now struck through as *(now in-scope via Programme Guide feature)* (constitution v1.2.0).
+
+**Unsettled — recorded as premises for implementation to verify; do not treat as settled behaviour:**
+
 - **Multiple tuners**: docs state `DeviceAuth` is the concatenation of all tuners; the probe covered a single tuner only, so multi-tuner concatenation is untested live.
-- **ATSC 1.0/3.0 duplicates**: the probe found 4 duplicated XMLTV station IDs (likely simulcasts); their pairing is unconfirmed. This slice matches by `GuideNumber`, so confirm showing the same listings under both numbers is acceptable.
 - **Latency**: tuner read plus cloud call latency is unmeasured (probe recorded acceptance, not timings). This spec assumes no figure; FR-001/FR-008 degradation covers slow upstream behaviour.
-- **Constitution conflict**: `.specify/memory/constitution.md` lists "EPG/Program Guide Integration — No TV guide" as out of scope. This feature contradicts that line; amend the constitution (following the SPEC-015 analytics precedent) before implementation. Not edited in this spec-only pass.
 
 ---
 
@@ -103,4 +106,4 @@ Premises verified from the issue #77 live probe (FLEX 4K, 68 channels) and Silic
 
 ---
 
-**Version**: 1.0 | **Created**: 2026-12-28 | **Status**: Draft
+**Version**: 1.1 | **Created**: 2026-12-28 | **Last Updated**: 2026-12-28 | **Status**: Draft
