@@ -2,7 +2,7 @@
 
 **Feature ID**: `013-android-app`  
 **Created**: 2025-12-07  
-**Status**: Implemented (Phase 2) | Phase 3 merged to main in 24e63f9 (PR #51) | TV preview merged to main in 85f9c55 (PR #53) and cc32bad (PR #54); prerelease `android-v0.1.0-alpha` published | 2026-12-22
+**Status**: Implemented (Phase 2) | Phase 3 merged to main in 24e63f9 (PR #51) | TV preview merged to main in 85f9c55 (PR #53) and cc32bad (PR #54); prerelease `android-v0.1.0-alpha` published | non-TV username/password onboarding (v1.8) implemented | 2026-12-27
 **Owner**: HD Homey Core Team  
 **Version**: 1.8
 **Dependencies**: Phase 0 (Repository Reorganization) - ✅ COMPLETE
