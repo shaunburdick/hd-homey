@@ -45,10 +45,12 @@ import javax.inject.Inject
  * A single HMAC token is requested once and reused for both URLs so the fallback transition
  * is instantaneous with no extra round-trip.
  *
- * If ExoPlayer raises [androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED]
- * or the raw stream ends before becoming ready (all tracks unsupported), [PlayerEventListener]
- * fires a fallback callback and [fallbackToHls] seamlessly switches to the HLS source — the
- * user never sees an error.
+ * If ExoPlayer raises a decoder error, drops the video track as unsupported (no
+ * MPEG-2 decoder on the device — playback would otherwise continue audio-only
+ * over a black surface), or the raw stream ends before becoming ready (all
+ * tracks unsupported), [PlayerEventListener] fires a fallback callback and
+ * [fallbackToHls] seamlessly switches to the HLS source — the user never sees
+ * an error.
  *
  * The active server is obtained from [CurrentServerProvider] — the [serverUrl] passed into
  * [loadStream] is used for URL building, while the full [Server] object (with JWT) is retrieved
@@ -173,7 +175,8 @@ class PlayerViewModel @Inject constructor(
      * Start playback with the raw MPEG-TS proxy stream.
      *
      * Registers a [PlayerEventListener] with [onDecoderInitFailed] wired to [fallbackToHls].
-     * If the device's hardware decoder cannot handle MPEG-2, [fallbackToHls] is invoked
+     * If the device cannot decode MPEG-2 (decoder error, or ExoPlayer drops the
+     * unsupported video track and plays audio-only), [fallbackToHls] is invoked
      * seamlessly — no error is shown to the user.
      *
      * Raw streams use a plain [MediaItem] (no cache wrapper) because:
