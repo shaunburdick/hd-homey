@@ -56,7 +56,7 @@ After adding a tuner, HD Homey automatically discovers available channels.
 
 2. **View discovered channels**
    - Click on your tuner name to see details
-   - Or navigate to **"Channels"** to see all channels from all tuners
+   - The Home page shows your favorite channels across tuners; each tuner's page lists all of its channels
 
 3. **Channel information includes**:
    - Channel number (e.g., "2.1", "7.1")
@@ -78,8 +78,8 @@ Now for the exciting part - watching live TV!
 
 ### In-Browser Playback (Recommended)
 
-1. **Go to the Home page or Channels page**
-   - Click **"Home"** or **"Channels"** in the navigation
+1. **Go to the Home page or a tuner's page**
+   - Click **"Home"**, or open a tuner from **Tuners**
 
 2. **Choose a channel**
    - Browse the list of available channels
@@ -101,7 +101,7 @@ HD Homey automatically transcodes MPEG-2 streams from your HDHomeRun into H.264/
 For use with VLC, mpv, or other players that accept an HTTP stream:
 
 1. **Navigate to a channel's details page**
-   - Click any channel from Home or Channels
+   - Click any channel from Home or a tuner's page
 
 2. **Copy the stream URL**
    - Look for the "Stream URL" section
@@ -124,12 +124,13 @@ Want to share your HD Homey with family members or friends?
 
 ### Create a Viewer Account
 
-1. **Navigate to Users**
-   - Click **"Users"** in the main navigation (admin only)
+1. **Navigate to Settings → User Management**
+   - Sign in as an admin, then open **Settings** in the main navigation
 
 2. **Click "Add User"**
 
 3. **Create viewer account**:
+   - **Display Name**: The viewer's name
    - **Username**: Choose a username for the viewer
    - **Password**: Set a password (communicate this securely)
    - **Role**: Select **"Viewer"**
@@ -141,23 +142,20 @@ Want to share your HD Homey with family members or friends?
    - Provide their username and password
    - They can browse and watch channels, but cannot modify tuners or settings
 
-### Invite Users (Email-Based)
+### Invite Users (Link-Based)
 
-If you've configured email invitations:
+HD Homey does not send email — invitations are links you copy and share yourself:
 
-1. **Navigate to Users → Invitations tab**
+1. **Navigate to Settings → User Invitations** (admin only)
 
-2. **Click "Send Invitation"**
-
-3. **Enter details**:
-   - **Email address**: Recipient's email
+2. **Create an invitation**:
    - **Role**: Admin or Viewer
-   - **Expiration**: How long the invitation link remains valid
+   - **Note** (optional, up to 200 characters): a label so you remember who the link is for
 
-4. **Send invitation**
-   - The user receives an email with a signup link
-   - They create their own password
-   - Their account is automatically created with the specified role
+3. **Copy the link and share it** through any secure channel (chat, email, password manager — your choice)
+   - The link (`/invite/<token>`) is valid for 30 days and can be used once
+   - The invitee creates their own account with a display name, username, and password
+   - Unused links can be revoked from the same page
 
 ::: tip Viewer Permissions
 Viewers can:
@@ -180,24 +178,18 @@ HD Homey's in-browser video player provides:
 - **Play/Pause**: Click the video or use the play button
 - **Volume**: Adjust or mute audio
 - **Fullscreen**: Expand video to full screen
-- **Progress bar**: Shows current playback position (limited for live streams)
 
 ### Live Streaming Features
-- **Low latency**: ~6-10 seconds behind live
-- **Automatic quality**: Streams at 4Mbps video / 192kbps audio
+- **Latency**: HLS playback typically trails live TV by a few seconds; the exact delay depends on your network and server load
+- **Automatic quality**: The default medium preset streams at 2000 kbps video / 128 kbps audio — change presets (low 1000/96, high 4000/192, or custom) in Settings → Transcoding
 - **Shared sessions**: Multiple viewers share one transcoding process
 - **Auto cleanup**: Transcoding stops when the last viewer disconnects
 
 ### Browser Compatibility
-Works on all modern browsers:
-- ✅ Chrome/Chromium (desktop and mobile)
-- ✅ Firefox (desktop and mobile)
-- ✅ Safari (desktop and mobile)
-- ✅ Edge
-- ✅ Opera
+Use a modern browser with HTML5 video and HLS support — HLS.js where needed, native HLS on Safari. Exact browser-version support is not published; if playback fails, work through the troubleshooting steps below and check the browser console.
 
 ::: warning Performance Note
-Each 1080p stream uses approximately 15-20% of one CPU core for transcoding. Ensure your server has adequate CPU resources for the number of concurrent viewers you expect.
+Transcoding is CPU-intensive, and shared sessions mean viewers of the same channel cost one transcode between them. Ensure your server has adequate CPU for the number of *distinct* channels being watched concurrently.
 :::
 
 ## Troubleshooting
@@ -229,7 +221,7 @@ Each 1080p stream uses approximately 15-20% of one CPU core for transcoding. Ens
 **Error**: Video plays but audio is choppy or missing
 
 **Solutions**:
-- This should be resolved in HD Homey 1.0.0-beta.3+
+- Check the HD Homey log for transcoding errors while the stream plays
 - Verify you're running the latest version: Check **About** page
 - Check browser audio settings (not muted, correct output device)
 - Test direct HDHomeRun stream: `ffplay http://tuner:5004/auto/vX.X`
@@ -261,7 +253,7 @@ Congratulations! You've successfully:
 
 ### Advanced Topics
 
-- **[API Access](/api/)** - Integrate with Plex, Emby, or other DVR software
+- **[API Access](/api/)** - M3U playlist and stream-token endpoints for VLC and other HTTP-stream players. Plex/Jellyfin tuner support is not implemented (see [issue #40](https://github.com/shaunburdick/hd-homey/issues/40))
 - **[Security](/features/stream-security)** - Manage stream authentication and tokens
 - **[Remote Access](/troubleshooting/)** - Expose HD Homey to the internet securely
 

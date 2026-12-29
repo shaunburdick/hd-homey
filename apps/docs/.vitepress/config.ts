@@ -24,7 +24,9 @@ export default defineConfig({
         nav: [
             { text: 'Guide', link: '/getting-started/' },
             { text: 'Features', link: '/features/' },
+            { text: 'Configuration', link: '/config/' },
             { text: 'API', link: '/api/' },
+            { text: 'Troubleshooting', link: '/troubleshooting/' },
             { text: 'Contributing', link: '/contributing/' },
             {
                 text: appVersion,
@@ -86,7 +88,8 @@ export default defineConfig({
                 {
                     text: 'API Reference',
                     items: [
-                        { text: 'Overview', link: '/api/' }
+                        { text: 'Overview', link: '/api/' },
+                        { text: 'Device Pairing', link: '/api/device-pairing' }
                     ]
                 }
             ],

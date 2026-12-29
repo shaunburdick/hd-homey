@@ -17,7 +17,7 @@ HD Homey chose SQLite for several key advantages:
 
 - ✅ **Zero configuration** - No separate database server required
 - ✅ **Single file** - Easy backups and migrations
-- ✅ **Excellent performance** - Perfect for <100 concurrent users
+- ✅ **Zero administration** - No separate database server to run or tune
 - ✅ **ACID compliant** - Data integrity guarantees
 - ✅ **Portable** - Works on any platform
 - ✅ **Reliable** - Battle-tested for decades
@@ -30,8 +30,8 @@ The database file path is specified by `HD_HOMEY_DB_PATH`:
 
 **Default value**: `./data/db/hd_homey.db`
 
-::: warning Path Change in v1.0.0-beta.3+
-Starting in v1.0.0-beta.3, `HD_HOMEY_DB_PATH` specifies the full path to the database file (including filename), not just the directory. The parent directory is created automatically if it doesn't exist.
+::: warning Full File Path Required
+`HD_HOMEY_DB_PATH` specifies the full path to the database file, including the filename — not just a directory. The parent directory is created automatically if it doesn't exist.
 :::
 
 ### Docker Volumes
@@ -40,7 +40,7 @@ Docker Compose automatically creates persistent volumes:
 
 ```yaml
 volumes:
-  - hd-homey-data:/app/data  # Contains database
+  - data:/app/data  # Named volume declared in the shipped compose.yml; contains the database
 ```
 
 The database file is stored at:
@@ -74,37 +74,39 @@ HD Homey's database contains these tables:
 
 #### Authentication Tables (Better-Auth)
 
-- **user** - User accounts with credentials and roles
-  - Fields: id, name, email, username, role, isActive, createdAt, etc.
-  
-- **session** - User login sessions (JWT-based, this table is for future use)
-  - Fields: id, token, expiresAt, userId, ipAddress, userAgent
-  
-- **account** - Authentication credentials and OAuth tokens
-  - Fields: id, accountId, providerId, password, accessToken, etc.
-  
-- **verification** - Email verification and password reset tokens
-  - Fields: id, identifier, value, expiresAt
+Better-Auth generates these tables. Database columns are **snake_case** (`created_at`, `is_active`); the camelCase names (`createdAt`, `isActive`) exist only in TypeScript. Timestamps in these tables are stored as epoch milliseconds.
 
-- **invitation** - User invitation tokens
-  - Fields: id, email, role, token, expiresAt, invitedBy
+- **user** - User accounts
+  - Columns: `id`, `name`, `email`, `email_verified`, `image`, `created_at`, `updated_at`, `username`, `display_username`, `role` (`admin`/`viewer`), `is_active`, `deleted_at` (soft delete)
+- **session** - Database-backed sessions (kept for future use; sign-in currently uses JWT sessions)
+  - Columns: `id`, `expires_at`, `token`, `created_at`, `updated_at`, `ip_address`, `user_agent`, `user_id`
+- **account** - Credential/password records
+  - Columns: `id`, `account_id`, `provider_id`, `user_id`, `access_token`, `refresh_token`, `id_token`, `access_token_expires_at`, `refresh_token_expires_at`, `scope`, `password`, `created_at`, `updated_at`
+- **verification** - Verification/password-reset tokens
+  - Columns: `id`, `identifier`, `value`, `expires_at`, `created_at`, `updated_at`
+- **playlist_keys** - Per-user M3U playlist keys (digest + encrypted key; see [Stream Security](/features/stream-security))
+  - Columns: `user_id` (primary key), `key_digest`, `encrypted_key`
 
 #### Application Tables
 
-- **tuners** - HDHomeRun device configurations
-  - Fields: id, name, url, friendlyName, modelNumber, tunerCount, createdAt
-  
-- **channels** - TV channel lineup
-  - Fields: id, tunerId, guideNumber, guideName, hd, url
-  
-- **settings** - Application configuration
-  - Fields: key, value
+- **tuners** - HDHomeRun devices
+  - Columns: `id`, `name`, `path` (device base URL), `last_scanned`, `is_active`, `created_at`, `modified_at`, `deleted_at`
+- **channels** - Channel lineup, unique per (`fk_tuner`, `guideNumber`)
+  - Columns: `id`, `fk_tuner` (→ `tuners.id`), `guideNumber`, `guideName`, `videoCodec`, `audioCodec`, `hd`, `url`, `is_active`, `created_at`, `modified_at`, `deleted_at`
+- **settings** - Application configuration key/value store
+  - Columns: `key`, `value`, `created_at`, `modified_at`
+- **invitations** - One-time invitation links (see [User Invitations](/features/user-invitations))
+  - Columns: `id`, `token`, `role` (`admin`/`viewer`), `note` (max 200 chars), `created_by`, `created_at`, `expires_at`, `used_at`, `used_by`, `revoked_at`, `revoked_by`
+- **device_codes** - Device-pairing codes (see [Device Pairing API](/api/device-pairing))
+  - Columns: `id`, `code`, `device_name`, `device_type`, `status` (`pending`/`authorized`/`expired`/`denied`), `created_at`, `expires_at`, `authorized_at`, `authorized_by`, `ip_address`, `user_agent`
+- **user_channel_preferences** - Per-user favorites/hidden flags (see [Channel Favorites](/features/channel-favorites))
+  - Columns: `id`, `user_id`, `channel_id`, `is_favorite`, `is_hidden`, `updated_at`; unique on (`user_id`, `channel_id`)
 
 ### Schema File
 
 The complete schema is defined in:
 ```
-src/lib/database/schema.ts
+apps/web/src/lib/database/schema.ts
 ```
 
 View the schema using Drizzle Studio (see [Database Tools](#database-tools) below).
@@ -122,20 +124,25 @@ HD Homey automatically runs database migrations on startup:
 
 **Docker**: Migrations run automatically via `docker-entrypoint.sh`
 
-**From Source**: Migrations run via `npm run dev` or `npm start`
+**From Source**: Migrations run via `npm run dev` (the `predev` hook) or manually. `npm start` does **not** run them — apply them first with `npm run db:migrate` (see [Installation](/getting-started/installation#production-build))
 
 ### Migration Files
 
 Migration SQL files are stored in:
 ```
-migrations/
-├── 0000_large_microchip.sql       # Initial schema
-├── 0001_plain_junta.sql           # Better-Auth migration
+apps/web/migrations/
+├── 0000_large_microchip.sql
+├── 0001_plain_junta.sql
+├── 0003_curly_celestials.sql
+├── 0003_smart_bruce_banner.sql
+├── 0004_sudden_shadowcat.sql
 └── meta/
-    ├── _journal.json              # Migration history
-    ├── 0000_snapshot.json
-    └── 0001_snapshot.json
+    └── _journal.json              # Migration history
 ```
+
+::: warning Duplicate 0003 Prefix
+Two migration files share the `0003` prefix (`0003_curly_celestials.sql` and `0003_smart_bruce_banner.sql`). Drizzle orders them by journal entry, so fresh installs apply both — but it is a known wart worth an engineer cleanup.
+:::
 
 ### Manual Migration
 
@@ -153,14 +160,14 @@ npm run db:migrate
 
 If you're developing HD Homey and modifying the schema:
 
-1. **Edit schema**: Modify `src/lib/database/schema.ts`
+1. **Edit schema**: Modify `apps/web/src/lib/database/schema.ts`
 
 2. **Generate migration**:
    ```bash
    npm run db:generate
    ```
 
-3. **Review migration**: Check `migrations/` for new SQL file
+3. **Review migration**: Check `apps/web/migrations/` for the new SQL file
 
 4. **Apply migration**:
    ```bash
@@ -181,7 +188,7 @@ Drizzle Studio provides a web-based database browser:
 # From source
 npm run db:studio
 
-# Opens at http://localhost:4983
+# Opens at http://localhost:3002
 ```
 
 **Features**:
@@ -218,11 +225,15 @@ sqlite3 ./data/db/hd_homey.db
 SELECT COUNT(*) FROM user;
 
 -- View tuners
-SELECT id, name, url FROM tuners;
+SELECT id, name, path, is_active FROM tuners;
 
--- View channels by tuner
-SELECT guideName, guideNumber FROM channels 
-WHERE tunerId = 'your-tuner-id';
+-- View channels by tuner (tuners.id is an integer; channels reference it via fk_tuner)
+SELECT guideName, guideNumber FROM channels
+WHERE fk_tuner = 1 AND deleted_at IS NULL;
+
+-- Pending invitations
+SELECT id, role, note, expires_at FROM invitations
+WHERE used_at IS NULL AND revoked_at IS NULL;
 ```
 
 **Exit**: Type `.quit`
@@ -268,15 +279,17 @@ sqlite3 ./data/db/hd_homey.db ".backup ./backups/hd_homey-$(date +%Y%m%d).db"
 
 Backup the entire data volume:
 
+The shipped compose file stores data in the named volume `data`, mounted at `/app/data` in the container. Docker prefixes the volume with your compose project name, so find the real name first with `docker volume ls` (it will look like `<project>_data`):
+
 ```bash
 # Stop HD Homey
 docker compose stop
 
-# Backup volume
+# Backup volume (replace <project>_data with the volume name from `docker volume ls`)
 docker run --rm \
-  -v hd-homey_data:/data \
+  -v <project>_data:/app/data \
   -v $(pwd)/backups:/backup \
-  alpine tar czf /backup/hd-homey-data-$(date +%Y%m%d).tar.gz /data
+  alpine tar czf /backup/hd-homey-data-$(date +%Y%m%d).tar.gz /app/data
 
 # Restart HD Homey
 docker compose start
@@ -348,12 +361,12 @@ docker compose start
 # Stop and remove container
 docker compose down
 
-# Remove current data volume
-docker volume rm hd-homey_data
+# Remove current data volume (confirm the real name with `docker volume ls`)
+docker volume rm <project>_data
 
-# Restore from backup
+# Restore from backup into /app/data inside the volume
 docker run --rm \
-  -v hd-homey_data:/data \
+  -v <project>_data:/app/data \
   -v $(pwd)/backups:/backup \
   alpine tar xzf /backup/hd-homey-data-20231115.tar.gz -C /
 
@@ -420,7 +433,7 @@ SELECT 'Database Size: ' || (page_count * page_size / 1024 / 1024) || ' MB' FROM
 SELECT 'Users: ' || COUNT(*) FROM user;
 SELECT 'Tuners: ' || COUNT(*) FROM tuners;
 SELECT 'Channels: ' || COUNT(*) FROM channels;
-SELECT 'Invitations: ' || COUNT(*) FROM invitation;
+SELECT 'Invitations: ' || COUNT(*) FROM invitations;
 EOF
 ```
 
@@ -485,24 +498,19 @@ Database corruption can result in data loss. Always maintain regular backups.
 
 **Solutions**:
 1. Run `VACUUM` to optimize database
-2. Check database size (should be <100MB for normal use)
-3. Review indexes (already optimized in HD Homey)
-4. Consider hardware upgrade if >50 concurrent users
+2. Check the database file size and disk headroom on the volume
+3. Check that only one HD Homey instance uses this database file
+4. Consider faster storage (NVMe/SSD) if queries feel slow
 
 ## Database Limits
 
-SQLite is ideal for HD Homey's use case, but has some limits:
+SQLite stores everything in one file and allows one writer at a time (readers can proceed concurrently). That fits HD Homey's single-instance deployment: one server process, one database file.
 
-| Aspect | Limit | HD Homey Typical |
-|--------|-------|------------------|
-| **Database Size** | 281 TB max | <100 MB |
-| **Concurrent Writers** | 1 | 1 (single instance) |
-| **Concurrent Readers** | Unlimited | <100 |
-| **Table Rows** | 2^64 | <10,000 |
-| **String Length** | 1 GB | <1 KB |
-| **BLOB Size** | 2 GB | Not used |
+::: warning Single Instance Only
+Do not point two HD Homey instances at the same database file, and do not run multiple replicas against one SQLite file. There is no PostgreSQL (or other server-database) backend today — if you outgrow a single instance, that is a product limitation to raise on GitHub Issues, not a configuration change.
+:::
 
-**Recommendation**: If you exceed 100 concurrent users or need multiple HD Homey instances, consider migrating to PostgreSQL (not currently supported).
+Typical HD Homey databases are small (users, tuners, and channel lineups). The practical limits you will hit first are disk space for the file plus transcoding temp files, and CPU for transcoding — not SQLite row limits.
 
 ## Next Steps
 

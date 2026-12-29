@@ -41,7 +41,7 @@ After installation, you'll want to:
 1. **Add Your Tuners**: Configure your HDHomeRun devices in the Tuners page
 2. **Scan Channels**: Discover available channels from your tuners
 3. **Create Users**: Set up viewer accounts for family or friends
-4. **Configure Streaming**: Set transcoding preferences and stream security options
+4. **Configure Streaming (optional)**: Transcoding turns on automatically when FFmpeg is detected; tune presets and stream security in Settings
 
 ## Getting Help
 

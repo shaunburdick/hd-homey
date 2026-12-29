@@ -31,6 +31,16 @@ npm run docs:dev      # http://localhost:5173/hd-homey/
 npm run docs:build    # fails on dead internal links
 ```
 
+### Rendered UI snippets
+
+Some pages embed `<UiSnippet name="…" />` — static HTML rendered from real `apps/web` components (no screenshots). The committed HTML lives in `apps/docs/.vitepress/ui-snippets/` and is styled in the docs theme. Regenerate it after changing the underlying web components:
+
+```bash
+node_modules/.bin/tsx --tsconfig apps/web/tsconfig.json apps/docs/scripts/render-ui-snippets.tsx
+```
+
+Snippets are presentational only: interactive or data-fetching surfaces (the video player, live signal graphs, forms) are never rendered this way. If a snippet would mislead — for example the channel card's deferred guide lines cannot render server-side — the page says so next to the snippet. The published-docs workflow regenerates the snippets on every build and fails if the committed HTML differs, so re-run the command (and commit the result) when web components change.
+
 ## Reporting a problem
 
 - Bugs and feature requests: [GitHub Issues](https://github.com/shaunburdick/hd-homey/issues)

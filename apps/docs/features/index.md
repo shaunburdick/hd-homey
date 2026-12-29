@@ -5,15 +5,14 @@ HD Homey provides a complete solution for remotely accessing your HDHomeRun live
 ## Core Features
 
 ### 📺 Tuner Management
-Add, configure, and manage multiple HDHomeRun devices with automatic channel discovery and connection validation.
+Add, configure, and manage multiple HDHomeRun devices. There is no network auto-discovery — you add each tuner manually by its URL, and HD Homey validates the connection and scans its channels.
 
 [Learn More →](/features/tuner-management)
 
 **Key capabilities:**
-- Auto-discovery of HDHomeRun devices on your network
-- Connection testing and validation
+- Manual tuner setup by URL with connection validation on create
+- Automatic channel scanning from the device lineup
 - Multiple tuner support
-- Manual tuner configuration
 
 ### 📃 M3U Playlist
 Import all eligible channels into a compatible external player with one per-user playlist key.
@@ -29,10 +28,9 @@ Browse and stream live TV channels through your web browser or external media pl
 [Learn More →](/features/channel-management)
 
 **Key capabilities:**
-- Channel lineup browsing
-- Direct streaming in browser (native MPEG-2)
-- HLS transcoded streams for compatibility
-- External player support (VLC, mpv, etc.)
+- Channel lineup browsing per tuner, plus favorites on the Home page
+- In-browser playback over transcoded HLS when transcoding is enabled
+- Raw stream URLs for external players (VLC, mpv, etc.)
 
 ### ⭐ Channel Favorites
 Personalize your viewing experience by organizing channels with favorites and hiding unwanted content.
@@ -111,7 +109,6 @@ HMAC stream tokens and per-user playlist keys keep external-player access author
 **Key capabilities:**
 - HMAC-SHA256 stream tokens
 - Time-limited access tokens
-- Device fingerprinting
 - Long-lived per-user playlist keys
 - Secure token validation
 
@@ -148,10 +145,9 @@ First-class Docker support for easy deployment:
 ### Build Identification
 Comprehensive version tracking and build metadata for debugging and monitoring:
 - **Version Display**: Shows semantic version with commit SHA (e.g., `<version> (<commit>)`)
-- **Context-Aware Formatting**: 
-  - Production: `VERSION (COMMIT)`
-  - Development feature branch: `VERSION (BRANCH@COMMIT)`
-  - Development with uncommitted changes: `VERSION (BRANCH@COMMIT-dirty)`
+- **Context-Aware Formatting**:
+  - Production (and development on `main`/`master`): `VERSION (COMMIT)`
+  - Development on a feature branch: `VERSION (BRANCH@COMMIT)`
 - **UI Locations**: About page, footer (responsive layout), and startup log
 - **API Access**: `/api/health` endpoint includes complete version metadata
 - **Build Metadata**: Includes version, commit SHA, branch name, build date, and environment
@@ -172,7 +168,7 @@ What is implemented today:
 | Authentication | ✅ Complete |
 | Signal Monitoring | ✅ Complete |
 | Program Guide (Now/Next) | ✅ Complete |
-| Device Pairing | ⚠️ Partial — approval works, token exchange does not |
+| Device Pairing | ✅ Complete — code request, browser approval, and token polling |
 | HDHomeRun Emulation | ❌ Not started — [issue #40](https://github.com/shaunburdick/hd-homey/issues/40) |
 | M3U Playlist | ✅ Complete |
 
@@ -190,22 +186,14 @@ Future features under consideration:
 
 ## Performance Characteristics
 
-HD Homey is designed for efficiency:
+HD Homey is designed for efficiency, but exact memory/CPU/startup figures depend on your hardware, tuner count, and how many distinct channels are being transcoded, so no fixed numbers are published here:
 
-- **Low resource usage**: ~50-100MB RAM for base application
-- **Scalable transcoding**: Shares sessions across multiple viewers
-- **Efficient streaming**: Direct passthrough when transcoding not needed
-- **Quick startup**: Typically under 5 seconds to fully operational
+- **Shared transcoding**: Multiple viewers of the same channel share one transcoding session
+- **Raw passthrough**: External-player stream URLs carry the MPEG-TS stream directly, without transcoding
 
 ## Browser Compatibility
 
-HD Homey works with all modern browsers:
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
-- Mobile browsers (iOS Safari, Chrome Mobile)
-
-Native MPEG-2 playback requires browser codec support or transcoding.
+Use a modern browser with HTML5 video and HLS support (HLS.js, or native HLS on Safari). Specific browser-version support matrices are not published; if playback fails, see [Troubleshooting](/troubleshooting/).
 
 ## Next Steps
 

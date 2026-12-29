@@ -42,6 +42,26 @@ features:
     details: Better-Auth powered authentication with scrypt password hashing and JWT sessions.
     link: /features/stream-security
   
+  - icon: 📡
+    title: Signal Monitoring
+    details: Real-time RF signal gauges for antenna tuning on every tuner, with an admin tuning mode.
+    link: /features/signal-monitoring
+
+  - icon: 📅
+    title: Program Guide
+    details: Now/next program titles with progress on channel cards and favorites, plus rich detail on the channel page.
+    link: /features/program-guide
+
+  - icon: ⭐
+    title: Channel Favorites
+    details: Mark favorites and hide channels you never watch. Preferences are per-user; hidden channels stay in the M3U playlist.
+    link: /features/channel-favorites
+
+  - icon: 🔐
+    title: Device Pairing
+    details: TVs and other keyboard-less devices pair with a six-character code approved in the browser. See the Device Pairing API.
+    link: /api/device-pairing
+
   - icon: ⚙️
     title: Easy Configuration
     details: Simple environment variable configuration with Docker Compose support for quick deployment.
@@ -84,7 +104,7 @@ Visit `http://localhost:3000` and create your admin account!
 
 HD Homey is in active development and ready for production use. All core features are complete with comprehensive test coverage and security hardening.
 
-- ✅ Tuner management with auto-discovery
+- ✅ Tuner management — add tuners manually by URL, with automatic channel scanning
 - ✅ Channel streaming with HLS support
 - ✅ User authentication and authorization
 - ✅ Video transcoding with FFmpeg

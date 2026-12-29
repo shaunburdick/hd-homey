@@ -149,7 +149,7 @@ function ChannelDetailsPanel({
                 <h2 className="mt-0 mb-4">Stream URL</h2>
                 <ChannelStream channel={channel} streamUrl={streamUrl} />
                 <p className="mt-4 m-0 text-sm text-tertiary">
-                    💡 Copy this URL to use in VLC, Plex, or other media players
+                    💡 Copy this URL to use in VLC or other media players
                 </p>
             </Card>
         </div>
@@ -175,7 +175,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     const token = await generateStreamToken(parseInt(id, 10), parseInt(channel_id, 10));
     // Include the basePath prefix so the URL works when served under a sub-path
     // (e.g., https://example.com/hd-homey/tuners/.../stream?token=...).
-    // External media players (VLC, Plex) need the full URL path including the prefix.
+    // External media players need the full URL path including the prefix.
     const streamUrl = `${Config.BASE_PATH}/tuners/${id}/channel/${channel_id}/stream?token=${token}`;
     const settings = await getTranscodingSettings();
     const hasAC4Audio = isAC4Audio(channel.audioCodec);

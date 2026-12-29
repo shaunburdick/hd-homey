@@ -9,15 +9,15 @@ Before diving into specific issues, check these basics:
 1. **Check container/process status**:
    ```bash
    docker ps  # If using Docker
-   # or
-   systemctl status hd-homey  # If using systemd
+   # From source: the terminal running `npm run dev` / `npm start`.
+   # HD Homey ships no systemd unit — if you wrapped it in a service
+   # yourself, use whatever command your unit defines.
    ```
 
 2. **View logs**:
    ```bash
    docker logs hd-homey  # Docker
-   # or
-   journalctl -u hd-homey  # systemd
+   # From source: stdout of the dev/production server process
    ```
 
 3. **Verify environment variables**:
@@ -41,7 +41,7 @@ Before diving into specific issues, check these basics:
 **Solutions**:
 1. Verify `AUTH_SECRET` is set and consistent across restarts
 2. Clear browser cookies for the site
-3. Check that `BETTER_AUTH_URL` matches your access URL (or leave blank for auto-detection)
+3. Check that `BETTER_AUTH_URL` matches your access URL — it is **not** auto-detected from headers; unset it falls back to `http://localhost:3000`, which breaks sign-in on non-localhost origins
 4. Ensure system time is correct (JWT tokens are time-sensitive)
 5. **If accessing over HTTP** (e.g., local LAN without HTTPS): Set `AUTH_SECURE_COOKIES=false` (see below)
 
@@ -104,9 +104,10 @@ If you need both secure external access (via HTTPS proxy) and local HTTP access,
 
 **Solutions**:
 1. **Check tuner connectivity**:
-   - Go to Tuners page
-   - Click "Test Connection" on your tuner
-   - Verify tuner shows green/online status
+   - Go to the Tuners page and open your tuner's detail page
+   - (There is no "Test Connection" button — the reachability probe runs on the Add Tuner form. To re-check a tuner, reach it directly:)
+   - `curl http://YOUR_HDHR_IP/discover.json` from the HD Homey host/container
+   - Use **Refresh Channels** on the tuner detail page (admin) to force a fresh lineup read
 
 2. **Verify channel availability**:
    - Refresh channel lineup
@@ -119,7 +120,7 @@ If you need both secure external access (via HTTPS proxy) and local HTTP access,
    - Or use external player like VLC
 
 4. **Check stream tokens**:
-   - Tokens are time-limited (default 24 hours)
+   - Tokens are time-limited (default 12 hours)
    - Regenerate stream URL if expired
    - Check `HD_HOMEY_PROXY_HOST` is set correctly (or verify auto-detection works)
 
@@ -149,7 +150,7 @@ If you need both secure external access (via HTTPS proxy) and local HTTP access,
 ### Tuner Issues
 
 #### HDHomeRun device not found
-**Symptoms**: Auto-discovery doesn't find tuner, manual add fails
+**Symptoms**: Manual add fails (HD Homey has no auto-discovery — tuners are always added manually by URL)
 
 **Solutions**:
 1. **Check network connectivity**:
@@ -159,13 +160,13 @@ If you need both secure external access (via HTTPS proxy) and local HTTP access,
    curl http://YOUR_HDHR_IP/discover.json
    ```
 
-2. **Verify Docker network mode**:
-   - Use `network_mode: host` for auto-discovery
-   - Or manually add tuner with IP address
+2. **Check Docker networking**:
+   - The container must be able to route to the tuner's IP — with the default bridge network this works when the tuner is on a reachable LAN
+   - `network_mode: host` is **not** needed for discovery (there is none); only consider it if normal routing cannot reach the device
 
 3. **Check firewall rules**:
-   - HDHomeRun uses port 80 for API
-   - UDP port 65001 for discovery
+   - HDHomeRun uses port 80 for its HTTP API (discovery/lineup/status)
+   - Streams use port 5004 on the device; the native control protocol uses port 65001
 
 4. **Verify HDHomeRun is online**:
    - Check LED on device
@@ -177,8 +178,8 @@ If you need both secure external access (via HTTPS proxy) and local HTTP access,
 
 **Solutions**:
 1. **Manual refresh**:
-   - Go to Channels page
-   - Click "Refresh Lineup"
+   - Go to Tuners → your tuner
+   - Click "Refresh Channels" (admin only)
    
 2. **Check tuner configuration**:
    - Verify tuner is online
@@ -243,14 +244,12 @@ If you need both secure external access (via HTTPS proxy) and local HTTP access,
 **Symptoms**: Works on local network, not from internet
 
 **Solutions**:
-[See detailed guide →](/troubleshooting/)
-
 Quick checklist:
 1. Port forwarding configured (port 3000)
 2. Firewall allows incoming connections
-3. `HD_HOMEY_PROXY_HOST` set to external URL (or verify auto-detection works)
-4. `AUTH_TRUST_HOST=true` if behind reverse proxy (for auto-detection)
-5. HTTPS recommended for security
+3. `HD_HOMEY_PROXY_HOST` set to your external URL (or verify auto-detection works for stream URLs)
+4. `BETTER_AUTH_URL` set explicitly to your external origin — auth URLs are not auto-detected from headers
+5. HTTPS recommended for security; if sign-in loops over HTTP, see `AUTH_SECURE_COOKIES=false` above
 
 ### Performance Issues
 
@@ -284,12 +283,11 @@ Quick checklist:
 
 **Solutions**:
 1. **Check active transcode sessions**:
-   - Multiple users streaming = multiple transcodes
-   - Consider hardware transcoding (future feature)
+   - Cost scales with distinct channels transcoding at once — viewers of the same channel share one session
+   - Hardware-acceleration encoders exist in the settings model but have no UI selector today; assume software encoding when sizing
 
 2. **Reduce transcode quality**:
-   - Lower bitrate in transcoding settings
-   - Adjust preset (faster = less CPU, lower quality)
+   - Lower the preset/bitrate in Settings → Transcoding (these settings exist today)
 
 3. **Limit concurrent streams**:
    - Add message for users about capacity

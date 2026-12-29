@@ -24,12 +24,11 @@ AUTH_SECRET=your-secret-key-here
 # Optional - Auto-detection and defaults
 HD_HOMEY_PROXY_HOST=                              # Auto-detects from request if blank
 HD_HOMEY_DB_PATH=./data/db/hd_homey.db            # Full path to database file
-HD_HOMEY_TRANSCODE_DIR=./data/transcoding         # Defaults to ${HD_HOMEY_DB_PATH}/transcoding
+HD_HOMEY_TRANSCODE_DIR=./data/transcoding         # Defaults to ./data/transcoding (relative to the working directory)
 HD_HOMEY_STREAM_TOKEN_EXPIRY=43200                # 12 hours
-FFMPEG_PATH=ffmpeg                                # Auto-detected from PATH
-BETTER_AUTH_URL=http://localhost:3000             # Auto-detected if not set
+FFMPEG_PATH=ffmpeg                                # Resolved through the system PATH
+BETTER_AUTH_URL=http://localhost:3000             # Falls back to NEXTAUTH_URL, then http://localhost:3000 — set explicitly on non-localhost origins
 AUTH_SECURE_COOKIES=                              # Defaults to true in production
-LOG_LEVEL=info
 NODE_ENV=production
 ```
 
@@ -51,7 +50,6 @@ Pass variables directly with `-e` flags:
 docker run -d \
   -e AUTH_SECRET=your-secret-key \
   -e HD_HOMEY_PROXY_HOST=https://tuner.example.com \
-  -e LOG_LEVEL=debug \
   ghcr.io/shaunburdick/hd-homey:latest
 ```
 
@@ -72,7 +70,7 @@ The `.env` file is automatically loaded by Next.js during development and produc
 
 **Purpose**: Encryption key for Better-Auth session tokens and cryptographic operations.
 
-**Format**: String, minimum 32 characters (base64 recommended)
+**Format**: A long random string (base64 recommended)
 
 **Example**:
 ```bash
@@ -91,9 +89,8 @@ openssl rand -base64 32
 - ⚠️ **Changing this invalidates all existing sessions** - users will need to sign in again
 - ✅ Use a different value for each environment (dev, staging, production)
 
-::: danger Critical Security Requirement
-`AUTH_SECRET` must be set before starting HD Homey. The application will not start without it. Never use the example value in production.
-:::
+::: danger Keep It Secret and Stable
+Set a strong `AUTH_SECRET` before first use and never use the example value in production. Anyone with this value can forge session tokens. Changing it signs every user out and revokes all playlist keys (owners re-provision their key from their profile page).
 
 ## Optional Variables
 
@@ -103,7 +100,7 @@ openssl rand -base64 32
 
 **Format**: Full URL including protocol (http:// or https://)
 
-**Default**: Auto-detected from incoming request headers (Host, X-Forwarded-Host, etc.)
+**Default**: When blank, derived per request from the request URL origin (scheme + host as seen by the server)
 
 **Required**: No - leave blank for auto-detection
 
@@ -127,21 +124,15 @@ HD_HOMEY_PROXY_HOST=https://tuner.example.com
 - Single access point (one domain/IP)
 
 ::: tip Auto-Detection Behavior
-HD Homey automatically detects your external URL from:
-1. `X-Forwarded-Host` header (if `AUTH_TRUST_HOST=true`)
-2. `Host` header from the request
-3. Request protocol (http/https)
-
-This works for most configurations including simple reverse proxies. Only set `HD_HOMEY_PROXY_HOST` if you experience issues with stream URLs.
+When `HD_HOMEY_PROXY_HOST` is blank, stream and playlist URLs are built from the incoming request's origin (the scheme and host the server sees). This works for most configurations including simple reverse proxies. Only set `HD_HOMEY_PROXY_HOST` explicitly if generated URLs use the wrong host.
 :::
 
 ::: tip Reverse Proxy Setup
 When using a reverse proxy:
-1. Leave `HD_HOMEY_PROXY_HOST` blank to use auto-detection
-2. Set `AUTH_TRUST_HOST=true` to trust proxy headers
-3. Configure proxy to forward `Host` and `X-Forwarded-Host` headers
-4. Ensure WebSocket support for future features
-5. Use HTTPS with valid SSL certificates for security
+1. Leave `HD_HOMEY_PROXY_HOST` blank to use auto-detection, or set it explicitly if URLs come out wrong
+2. Set `BETTER_AUTH_URL` to your external origin — auth URLs are not detected from headers
+3. Configure the proxy to forward `Host` and `X-Forwarded-Host` headers, and to not buffer the signal SSE stream (the server sets `X-Accel-Buffering: no`)
+4. Use HTTPS with valid SSL certificates for security
 :::
 
 ### HD_HOMEY_DB_PATH
@@ -173,8 +164,8 @@ HD_HOMEY_DB_PATH=/var/lib/hd-homey/database.db
 - Should be backed up regularly
 - Use Docker volumes for persistence in containers
 
-::: warning Path Change in v1.0.0-beta.3+
-Prior versions used `HD_HOMEY_DB_PATH` as a directory path. Starting in v1.0.0-beta.3, this variable must include the full database filename (e.g., `/path/to/hd_homey.db`).
+::: warning Full File Path Required
+`HD_HOMEY_DB_PATH` must be the full path to the database file, including the filename (e.g., `/path/to/hd_homey.db`) — not just a directory. The parent directory is created automatically if it doesn't exist.
 :::
 
 ### HD_HOMEY_TRANSCODE_DIR
@@ -183,7 +174,7 @@ Prior versions used `HD_HOMEY_DB_PATH` as a directory path. Starting in v1.0.0-b
 
 **Format**: Filesystem path (relative or absolute)
 
-**Default**: `${HD_HOMEY_DB_PATH}/transcoding` (parent directory of database + `/transcoding`)
+**Default**: `./data/transcoding`, relative to the process working directory. This default is **not** derived from `HD_HOMEY_DB_PATH` — the two paths are configured independently.
 
 **Required**: No - uses default if not specified
 
@@ -191,11 +182,11 @@ Prior versions used `HD_HOMEY_DB_PATH` as a directory path. Starting in v1.0.0-b
 ```bash
 # Custom location
 HD_HOMEY_TRANSCODE_DIR=/tmp/transcoding
-
-# Will default to:
-# If HD_HOMEY_DB_PATH=./data/db/hd_homey.db
-# Then HD_HOMEY_TRANSCODE_DIR=./data/db/transcoding
 ```
+
+::: tip Docker Compose Default
+The shipped `compose.yml` sets `HD_HOMEY_TRANSCODE_DIR=/tmp/transcoding` and backs it with a tmpfs volume, so in Docker the segments live in RAM rather than the `./data/transcoding` default. If you fork the compose file, keep the two in sync.
+:::
 
 **Automatic Cleanup**:
 - Segments are automatically deleted when transcoding session ends
@@ -264,9 +255,9 @@ Users can generate new tokens anytime by visiting the channel details page.
 
 **Format**: Filesystem path to executable
 
-**Default**: `ffmpeg` (auto-detected from system PATH)
+**Default**: `ffmpeg`
 
-**Required**: No - FFmpeg is automatically detected if available in PATH
+**Required**: No - the value is used as-is, so `ffmpeg` is resolved through the system PATH by the operating system. HD Homey does not probe other locations.
 
 **Example**:
 ```bash
@@ -280,20 +271,13 @@ FFMPEG_PATH=/usr/local/bin/ffmpeg
 FFMPEG_PATH=/opt/ffmpeg-6.1/bin/ffmpeg
 ```
 
-**Auto-Detection**:
-HD Homey automatically searches for FFmpeg in:
-1. System PATH environment variable
-2. Common installation locations (`/usr/bin/ffmpeg`, `/usr/local/bin/ffmpeg`)
-3. Docker images include FFmpeg pre-installed
-
 **When to set explicitly**:
-- FFmpeg installed in non-standard location
-- Multiple FFmpeg versions installed (need specific one)
-- Auto-detection fails
+- FFmpeg is not on the PATH of the user running HD Homey
+- Multiple FFmpeg installs exist and you need a specific one
 
 **Requirements**:
-- FFmpeg version 4.0+ (5.0+ recommended)
-- Compiled with H.264 (libx264) and AAC codecs
+- HD Homey imposes no FFmpeg version gate — any version string FFmpeg reports is accepted
+- Use a build with the H.264 (libx264) encoder and AAC support for transcoding; a current release is recommended
 - Docker images include FFmpeg automatically
 
 **Verification**:
@@ -329,24 +313,19 @@ See [FFmpeg Compilation Guide](https://trac.ffmpeg.org/wiki/CompilationGuide)
 
 **Format**: Full URL including protocol (origin only, no path)
 
-**Default**: Auto-detected from request headers or falls back to `NEXTAUTH_URL`
+**Default**: Falls back to `NEXTAUTH_URL` if set, otherwise `http://localhost:3000`
 
-**Required**: No - auto-detection works for most configurations
+**Required**: No for localhost use — but set it explicitly whenever you access HD Homey on a non-localhost origin (reverse proxy, remote hostname). Unlike stream URLs, this value is **not** auto-detected from request headers.
 
 **Example**:
 ```bash
-# Auto-detect (recommended - leave blank)
-# BETTER_AUTH_URL=
-
-# Explicit URL if auto-detection fails
 BETTER_AUTH_URL=https://tuner.example.com
 ```
 
-**Auto-Detection Order**:
+**Resolution order**:
 1. `BETTER_AUTH_URL` environment variable (if set)
 2. `NEXTAUTH_URL` environment variable (if set)
-3. Auto-detect from request headers (Host, X-Forwarded-Host)
-4. Fallback to `http://localhost:3000`
+3. `http://localhost:3000`
 
 **When to set explicitly**:
 - Running behind a reverse proxy with complex routing
@@ -355,13 +334,11 @@ BETTER_AUTH_URL=https://tuner.example.com
 - Multiple domains pointing to same instance
 - Required when using `HD_HOMEY_BASE_PATH` — set this to the origin only (e.g., `https://example.com`)
 
-**When to leave blank (auto-detect)**:
-- Simple reverse proxy configurations
-- Single access point (one domain)
-- `HD_HOMEY_PROXY_HOST` is sufficient for most cases
+**When to leave blank**:
+- Localhost-only access (the `http://localhost:3000` fallback matches)
 
 ::: tip Relationship to HD_HOMEY_PROXY_HOST
-In most configurations, you don't need to set `BETTER_AUTH_URL` if `HD_HOMEY_PROXY_HOST` is configured correctly. Auto-detection will use the same URL as your stream proxy host.
+`HD_HOMEY_PROXY_HOST` only affects stream/playlist URLs. It does not influence auth URLs — set `BETTER_AUTH_URL` separately when needed. On a reverse-proxied origin, leaving it unset can break sign-in redirects and invitation links.
 :::
 
 ### HD_HOMEY_BASE_PATH
@@ -398,39 +375,20 @@ When `HD_HOMEY_BASE_PATH` is set, you should also set:
 **Important**:
 - Must start with `/`
 - Must NOT end with `/`
-- Is applied at build time via Next.js `basePath` — **requires rebuilding the image when changed**
-- When using Docker, rebuild with `docker compose build` after changing this variable
+- Is applied at **runtime**: the value is injected into each page when it is served, so changing it only requires a restart — no image rebuild
 
 **Reverse proxy configuration**:
 
-When serving HD Homey at a sub-path, configure your reverse proxy to strip the prefix before forwarding to HD Homey, OR pass it through (Next.js handles either case). For Nginx, a typical config:
+When serving HD Homey at a sub-path, configure your reverse proxy to forward the sub-path to HD Homey (stripping the prefix or passing it through, per your proxy setup) and to forward the `Host` and `X-Forwarded-*` headers. The exact proxy block depends on your proxy; test sign-in and stream URLs after configuring it.
 
-```nginx
-location /hd-homey/ {
-    proxy_pass http://localhost:3000/hd-homey/;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-}
-```
-
-For Caddy:
-```
-example.com/hd-homey/* {
-    reverse_proxy localhost:3000
-}
-```
-
-::: warning Build-Time Variable
-`HD_HOMEY_BASE_PATH` is applied at **build time** by Next.js. If you change this value, you must **rebuild the Docker image** (or restart from source). Changing it in `.env` without rebuilding will have no effect on the application.
-:::
+::: tip Restart, Don't Rebuild
+`HD_HOMEY_BASE_PATH` is read from the environment at runtime by the running server — it is not baked into the build. After changing it, restart the container (`docker compose restart`) and you are done.
 
 ::: tip Full Sub-Path Example
 ```bash
 # .env for sub-path deployment at https://example.com/hd-homey
 HD_HOMEY_BASE_PATH=/hd-homey
 BETTER_AUTH_URL=https://example.com
-AUTH_TRUST_HOST=true
 AUTH_SECRET=your-secret-key
 ```
 :::
@@ -441,7 +399,7 @@ AUTH_SECRET=your-secret-key
 
 **Format**: Full URL including protocol
 
-**Default**: Auto-detected
+**Default**: Only consulted as a fallback when `BETTER_AUTH_URL` is unset; final fallback is `http://localhost:3000`
 
 **Example**:
 ```bash
@@ -456,49 +414,18 @@ NEXTAUTH_URL=https://tuner.example.com
 
 **Format**: String (`development`, `production`, `test`)
 
-**Default**: `development`
+**Default**: Managed by Next.js itself (`development` for `next dev`, `production` for `next start`)
 
 **Example**:
 ```bash
 NODE_ENV=production
 ```
 
-**Effects**:
-- `development`: Enables hot reloading, verbose logs, dev tools
-- `production`: Optimized builds, reduced logging, performance mode
-- `test`: Test environment configuration
+**Effects relevant to HD Homey**:
+- `AUTH_SECURE_COOKIES` defaults to `true` when `NODE_ENV=production`, `false` otherwise (an explicit `AUTH_SECURE_COOKIES` value always wins)
+- Outside production the logger pretty-prints to the console; in production it emits structured logs
 
-**Docker default**: Set to `production` in Docker images.
-
-### LOG_LEVEL
-
-**Purpose**: Logging verbosity level.
-
-**Format**: String (`trace`, `debug`, `info`, `warn`, `error`, `fatal`)
-
-**Default**: `info`
-
-**Example**:
-```bash
-# More verbose (for debugging)
-LOG_LEVEL=debug
-
-# Less verbose (production)
-LOG_LEVEL=warn
-```
-
-**Log Levels**:
-- `trace`: Extremely verbose (every function call)
-- `debug`: Detailed debugging information
-- `info`: General informational messages (default)
-- `warn`: Warning messages (potential issues)
-- `error`: Error messages (failures)
-- `fatal`: Fatal errors (application crashes)
-
-**Recommended**:
-- **Development**: `debug`
-- **Production**: `info` or `warn`
-- **Troubleshooting**: `debug` or `trace`
+**Docker default**: The Docker image sets `NODE_ENV=production`.
 
 ### AUTH_SECURE_COOKIES
 
@@ -531,48 +458,6 @@ AUTH_SECURE_COOKIES=true
 Setting `AUTH_SECURE_COOKIES=false` allows the session cookie to be transmitted over unencrypted HTTP. Only do this on trusted networks. Your session token can be intercepted by anyone on the same network.
 :::
 
-### AUTH_TRUST_HOST
-
-**Purpose**: Trust the `X-Forwarded-Host` header from reverse proxies.
-
-**Format**: Boolean (`true`, `false`)
-
-**Default**: `false`
-
-**Example**:
-```bash
-AUTH_TRUST_HOST=true
-```
-
-**When to enable**:
-- Running behind a reverse proxy (nginx, Caddy, Traefik)
-- Proxy sets `X-Forwarded-Host` header correctly
-
-**Security warning**: Only enable if you trust your reverse proxy. Malicious `X-Forwarded-Host` headers could redirect authentication to attacker-controlled domains.
-
-### FFMPEG_THREADS
-
-**Purpose**: Number of threads FFmpeg uses for transcoding.
-
-**Format**: Integer (number of CPU threads)
-
-**Default**: `2`
-
-**Example**:
-```bash
-# Use 4 threads per transcoding session
-FFMPEG_THREADS=4
-
-# Use 1 thread (lowest CPU usage)
-FFMPEG_THREADS=1
-```
-
-**Considerations**:
-- More threads = faster transcoding startup, higher CPU usage
-- Fewer threads = slower transcoding startup, lower CPU usage
-- **Recommended**: 2-4 threads for most systems
-- Total CPU usage = `FFMPEG_THREADS × concurrent_streams × 15-20%`
-
 ## Configuration Examples
 
 ### Local Network Only
@@ -584,9 +469,9 @@ AUTH_SECRET=xK8fN2mP9vQ7wR5tY3uI6oL1nM4bV0cZ
 # Optional - Use defaults and auto-detection
 # HD_HOMEY_PROXY_HOST=          # Auto-detect from request
 # HD_HOMEY_DB_PATH=./data/db/hd_homey.db  # Default location
-# BETTER_AUTH_URL=              # Auto-detect
+# BETTER_AUTH_URL=http://localhost:3000  # Fallback only when unset; set explicitly on non-localhost origins
 
-LOG_LEVEL=info
+NODE_ENV=production
 ```
 
 ### Remote Access with Reverse Proxy
@@ -598,10 +483,9 @@ AUTH_SECRET=xK8fN2mP9vQ7wR5tY3uI6oL1nM4bV0cZ
 # Explicit external URL (or leave blank to auto-detect)
 HD_HOMEY_PROXY_HOST=https://tuner.example.com
 
-# Trust proxy headers for auto-detection
-AUTH_TRUST_HOST=true
+# Auth URLs are not auto-detected; set the origin explicitly
+BETTER_AUTH_URL=https://tuner.example.com
 
-LOG_LEVEL=info
 NODE_ENV=production
 ```
 
@@ -615,7 +499,6 @@ AUTH_SECRET=dev-secret-not-for-production
 HD_HOMEY_DB_PATH=./dev-data/db/hd_homey.db
 HD_HOMEY_TRANSCODE_DIR=./dev-data/transcoding
 
-LOG_LEVEL=debug
 NODE_ENV=development
 ```
 
@@ -628,10 +511,6 @@ AUTH_SECRET=xK8fN2mP9vQ7wR5tY3uI6oL1nM4bV0cZ
 # Use tmpfs for transcoding (configure in docker-compose)
 HD_HOMEY_TRANSCODE_DIR=/tmp/transcoding
 
-# Increase transcode threads for faster encoding
-FFMPEG_THREADS=4
-
-LOG_LEVEL=warn
 NODE_ENV=production
 ```
 
@@ -649,18 +528,15 @@ HD_HOMEY_BASE_PATH=/hd-homey
 # Origin without the sub-path (required with HD_HOMEY_BASE_PATH)
 BETTER_AUTH_URL=https://example.com
 
-# Trust proxy headers so HD Homey can detect the external URL
-AUTH_TRUST_HOST=true
-
-LOG_LEVEL=info
 NODE_ENV=production
 ```
 
-::: warning Rebuild Required
-After setting or changing `HD_HOMEY_BASE_PATH`, rebuild the Docker image:
+::: tip Restart Only
+After setting or changing `HD_HOMEY_BASE_PATH`, just restart:
 ```bash
-docker compose build && docker compose up -d
+docker compose restart
 ```
+It is applied at runtime — no image rebuild is needed.
 :::
 
 ## Environment Variable Priority
@@ -684,9 +560,7 @@ docker compose exec hd-homey env | grep HD_HOMEY
 docker exec hd-homey env | grep HD_HOMEY
 ```
 
-View configuration in the HD Homey UI:
-- Navigate to **About** page
-- Configuration summary is displayed (sensitive values hidden)
+At startup HD Homey logs the active non-secret configuration (database path, proxy host, transcoding directory, token expiry, and similar) — check the startup log with `docker compose logs hd-homey`. The About page shows the version and tech stack only; it does not display configuration.
 
 ## Troubleshooting
 
@@ -706,32 +580,27 @@ docker restart hd-homey
 npm run dev
 ```
 
-### AUTH_SECRET Not Set Error
+### Sign-In Problems After Changing Configuration
 
-**Error**: "AUTH_SECRET environment variable is required"
+If sign-in loops or stream URLs stop working after an environment change:
 
-**Solution**:
-1. Verify `.env` file exists
-2. Check `AUTH_SECRET` is set in `.env`
-3. Ensure Docker Compose references `${AUTH_SECRET}`
-4. Restart container
+1. Verify `.env` file exists and `AUTH_SECRET` is set in `.env`
+2. Ensure Docker Compose references `${AUTH_SECRET}` — and that the value did not change accidentally (a new secret signs everyone out and revokes playlist keys)
+3. Restart the container and check the startup log for the active configuration
 
 ### Stream URLs Using Wrong Domain
 
 **Problem**: Stream URLs contain internal IP instead of external domain
 
 **Solution**:
-1. **Try auto-detection first**: Leave `HD_HOMEY_PROXY_HOST` blank and ensure:
-   - `AUTH_TRUST_HOST=true` if behind a reverse proxy
-   - Proxy forwards `Host` or `X-Forwarded-Host` headers correctly
+1. **Try auto-detection first**: Leave `HD_HOMEY_PROXY_HOST` blank and ensure the proxy forwards `Host` / `X-Forwarded-Host` headers correctly
 2. **If auto-detection fails**: Set `HD_HOMEY_PROXY_HOST` explicitly to your external URL
 3. Restart HD Homey and verify stream URLs
 
 ## Security Best Practices
 
-1. **Use strong AUTH_SECRET**
-   - Minimum 32 characters
-   - Random, cryptographically secure
+1. **Use a strong AUTH_SECRET**
+   - Long and random (`openssl rand -base64 32` yields 44 characters)
    - Different for each environment
 
 2. **Protect .env files**
@@ -741,9 +610,9 @@ npm run dev
    - Add `.env` to `.gitignore`
    - Never commit to version control
 
-3. **Rotate secrets periodically**
-   - Update `AUTH_SECRET` every 90 days
-   - Regenerate stream secrets monthly (via Settings page)
+3. **Rotate secrets only when needed**
+   - Changing `AUTH_SECRET` signs everyone out and revokes all playlist keys, so treat it as an incident response (suspected compromise), not routine maintenance
+   - Regenerate the stream secret (Settings → Stream Authentication) if stream URLs have leaked; this invalidates HMAC stream tokens but not playlist keys
 
 4. **Use HTTPS for remote access**
    - Set `HD_HOMEY_PROXY_HOST` with `https://`

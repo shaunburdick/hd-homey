@@ -26,16 +26,11 @@ services:
         
         environment:
             - NODE_ENV=production
-            - AUTH_TRUST_HOST=true
             - AUTH_SECRET=${AUTH_SECRET:-please-change-this-secret-in-production}
             - HD_HOMEY_DB_PATH=${HD_HOMEY_DB_PATH:-./data/db/hd_homey.db}
             
             # Transcoding optimization
             - HD_HOMEY_TRANSCODE_DIR=/tmp/transcoding
-            - FFMPEG_THREADS=${FFMPEG_THREADS:-2}
-            
-            # Logging level
-            - LOG_LEVEL=${LOG_LEVEL:-info}
             
             # Sub-path deployment (optional).
             # Uncomment and set if serving HD Homey from a URL prefix

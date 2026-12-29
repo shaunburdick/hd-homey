@@ -55,6 +55,7 @@ Each user can view and rotate their playlist key from the Playlist Key section o
 | `GET` | `/api/tuners/{id}/channels` | Session | Stored channels for a tuner |
 | `GET` | `/api/tuners/{id}/poll` | Session | Re-read the device lineup and store changes |
 | `GET` | `/api/preferences/channels?tunerId={id}` | Session | The signed-in user's favourites and hidden channels |
+| `POST` | `/api/preferences/channels` | Session | Set a channel preference: `{ channelId, isFavorite?, isHidden? }` (at least one flag; both true is rejected) |
 
 Responses wrap their payload in `data`:
 
@@ -131,27 +132,32 @@ Transcoding must be enabled in settings for the HLS routes to work; when it is o
 | `POST` | `/api/signal/{tunerId}/tune` | Admin | Tune a physical slot to a channel |
 | `POST` | `/api/signal/{tunerId}/clear` | Admin | Release a physical slot |
 
-Tune and clear take a channel guide number and the physical slot resource:
+Tune and clear take a channel guide number and the physical slot resource in the JSON body. `force` is different: it is a **query parameter**, not a body field:
 
 ```bash
-curl -X POST http://localhost:3000/api/signal/1/tune \
+# Body: { "guideNumber": "5.1", "resource": "tuner0" }
+# Add ?force=true to interrupt active viewers instead of receiving 409:
+curl -X POST "http://localhost:3000/api/signal/1/tune?force=true" \
   -H "Content-Type: application/json" \
   -b cookies.txt \
-  -d '{"guideNumber": "5.1", "resource": "tuner0", "force": false}'
+  -d '{"guideNumber": "5.1", "resource": "tuner0"}'
 ```
 
-A `409` means viewers are streaming from that tuner; pass `"force": true` to interrupt them. A `502` means the device did not answer the native control protocol on port 65001.
+A `409` means viewers are streaming from that tuner; add `?force=true` to interrupt them. A `502` means the device did not answer the native control protocol on port 65001. Tuning and clearing are admin-only.
 
 ### Device pairing
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
 | `POST` | `/api/auth/device/code` | None | Start pairing; returns a six-character code |
-| `GET` | `/api/auth/device/validate?code={code}` | None | Check a code is still pending |
+| `GET` | `/api/auth/device/validate?code={code}` | None | Liveness check: is the code still pending? |
 | `POST` | `/api/auth/device/authorize` | Session | Approve a code |
+| `GET` | `/api/auth/device/poll?code={code}` | None | Collect the outcome; on approval, returns a signed session token |
 
-::: warning Token exchange is incomplete
-Approving a code marks it `authorized` in the database, but no endpoint issues a token to the waiting device yet. The Android app expects `GET /api/auth/device/poll`, which does not exist. Do not build against the pairing flow until that lands.
+Token exchange is implemented: after approval, the device polls `GET /api/auth/device/poll?code={code}`. While pending it returns `{ "status": "pending" }` (also `denied`/`expired`). Once authorized it returns `{ "status": "authorized", "token": "<signed session token>", "expiresAt": <epoch milliseconds>, "user": { "username": ..., "role": ... } }`.
+
+::: warning Polling mints a session each time
+Every authorized poll creates a **new** session and does not consume the code, so polling twice creates two sessions. Stop polling as soon as you receive `authorized`, and treat the token as a credential. Note `validate` returning `409` is **not** the token path — the device must poll `/poll` to receive the token. See [Device Pairing API](/api/device-pairing).
 :::
 
 See [Device Pairing API](/api/device-pairing) for the full flow.
@@ -168,7 +174,7 @@ Older ones return a bare string body with the status code, for example `Unauthor
 
 ## Rate limiting and CORS
 
-HD Homey does not implement rate limiting. If you expose it to the internet, do it at the reverse proxy.
+HD Homey implements no HTTP rate limiting — if you expose it to the internet, rate-limit at the reverse proxy. One exception: the signal SSE stream caps connections at 5 per user and 50 total, returning `429` beyond that.
 
 CORS is wide open only on raw stream and HLS routes; the playlist endpoint is intended to be imported by external media players, not fetched as a cross-origin browser API. Its embedded key authorizes each raw stream entry without cookies.
 

@@ -97,12 +97,11 @@ Before adding a tuner, ensure:
 
 Navigate to `/tuners` to see all configured tuners:
 
-**Display Information**:
+**Display Information** (each tuner is a card):
 - Tuner name
-- Network address (URL)
-- Number of channels
-- Last scanned timestamp
-- Status indicator (active/inactive)
+- Network address (path)
+- An inactive badge when the tuner is deactivated
+- A **View channels →** link to the tuner's channel list
 
 **Available Actions**:
 - **View Details** - Click tuner name to see channels
@@ -115,9 +114,8 @@ Click any tuner to view its details at `/tuners/[id]`:
 
 **Display Information**:
 - Tuner name and URL
-- Device information (if available)
-- Complete channel lineup
-- Last refresh timestamp
+- Complete channel lineup, organized into Favorites / Channels / Hidden sections (see [Channel Favorites](/features/channel-favorites))
+- Refresh, Edit, Delete, and Signal Monitor actions (admin-gated where noted)
 
 **Channel List Includes**:
 - Guide number (e.g., 2.1, 7.1)
@@ -158,12 +156,11 @@ Trigger a manual refresh:
 
 **Database Updates**:
 - **New channels**: Created and added to database
-- **Existing channels**: Updated with latest information
-- **Missing channels**: Soft-deleted (marked inactive)
-- **Reappearing channels**: Reactivated
+- **Existing channels**: Updated with latest information (name, codecs, HD flag, URL)
+- **Missing channels**: Soft-deleted (`deleted_at` set, `is_active` false)
 
-::: info Soft Deletes
-Channels are never permanently deleted. If a channel disappears and later returns (e.g., reception issues), it's simply reactivated with all its historical data intact.
+::: warning Reappearing Channels Are Not Auto-Reactivated
+Soft deletes preserve channel rows, but the current lineup upsert updates fields on conflict without clearing `deleted_at`/`is_active`. A channel that disappears and later reappears in the lineup therefore stays hidden until an engineer fixes the upsert (or the row is repaired in the database). Do not assume a refresh alone will resurrect it.
 :::
 
 ### Refresh Limitations
@@ -203,15 +200,12 @@ Administrators can modify tuner settings after creation.
 ### Validation Rules
 
 **Tuner Name**:
-- Required (cannot be empty)
-- Maximum 255 characters
-- Duplicate names allowed (path is unique identifier)
+- Required, minimum 3 characters (the 255-character column limit is a database constraint, not a form validation rule)
+- Duplicate names allowed (the URL/path identifies the tuner)
 
 **Tuner URL**:
-- Required (cannot be empty)
-- Must be valid HTTP(S) URL
-- Must be reachable from HD Homey server
-- Protocol required (http:// or https://)
+- Required, minimum 3 characters, must parse as a URI (protocol such as `http://` required)
+- On **create**, HD Homey also probes the device and fails if it cannot be reached; on **edit** only the format is validated, so double-check the address before saving
 
 ## Deleting Tuners
 
@@ -280,6 +274,7 @@ To recover a deleted tuner:
 - **Guide Name**: Station name (e.g., CBS)
 - **HD Flag**: 1 for HD, 0 for SD
 - **Stream URL**: Direct link to video stream
+- **Video/Audio codecs** (`VideoCodec`/`AudioCodec` when the device reports them; empty string otherwise)
 
 ### Channel Organization
 
@@ -288,9 +283,8 @@ To recover a deleted tuner:
 - Natural sorting (2.1, 2.2, 10.1, not 10.1, 2.1, 2.2)
 - Consistent across all views
 
-**Grouping** (future enhancement):
-- Currently: Channels grouped by tuner
-- Future: Custom channel groups/favorites
+**Grouping**:
+- Channels are grouped by tuner, and each user can further organize them into Favorites / Channels / Hidden — see [Channel Favorites](/features/channel-favorites)
 
 ## Troubleshooting
 
@@ -366,8 +360,8 @@ To recover a deleted tuner:
 4. **Check antenna**: Ensure proper connection and positioning
 5. **Check reception**: Weather, obstructions can affect signal
 
-::: tip Recovery
-If channels disappeared due to reception issues and later return, simply refresh the channel lineup. Soft-deleted channels will be reactivated automatically.
+::: warning Recovery Limitation
+If channels disappeared due to reception issues and later return, refreshing the lineup updates their stored fields but does **not** clear their soft-delete (`deleted_at`/`is_active`) — see "Reappearing Channels Are Not Auto-Reactivated" above. Until that upsert is fixed, a returning channel needs a database repair by an administrator.
 :::
 
 ### Edit Fails with Validation Errors
@@ -380,56 +374,62 @@ If channels disappeared due to reception issues and later return, simply refresh
 - URL not reachable
 
 **Solutions**:
-1. **Tuner name**: Ensure not empty, under 255 characters
-2. **URL format**: Must start with `http://` or `https://`
-3. **No trailing slash**: Remove `/` from end of URL
-4. **Reachability**: Ensure HD Homey can connect to new URL before saving
+1. **Tuner name**: At least 3 characters
+2. **URL format**: Must parse as a URI with a protocol (e.g. `http://192.168.1.100`)
+3. **Recommended format**: `http://IP_ADDRESS` with no port and no trailing slash — a trailing slash parses as a valid URI, but the plain form is what the rest of HD Homey expects
+4. **Reachability on edit**: Edit does not probe the device — verify the new address works (e.g. `curl http://NEW_IP/discover.json`) before saving
 
 ## Technical Details
 
 ### Database Schema
 
-**Tuners Table**:
+Actual columns from `apps/web/src/lib/database/schema.ts` (see also [Database Configuration](/config/database)):
+
+**Tuners Table** (`tuners`):
 - `id`: Primary key (auto-increment)
 - `name`: Display name (string, 255 chars)
-- `url`: Network address (string)
-- `friendly_name`: Device model name (from discovery)
-- `model_number`: Device model (from discovery)
-- `tuner_count`: Number of tuners (from discovery)
-- `created_at`: Creation timestamp
-- `updated_at`: Last modification timestamp
-- `deleted_at`: Soft delete timestamp (null if active)
+- `path`: Device base URL (string) — this is the address you entered when adding the tuner
+- `last_scanned`: Last lineup scan timestamp
+- `is_active`: Whether the tuner is active
+- `created_at`, `modified_at`: Timestamps
+- `deleted_at`: Soft-delete timestamp (null when active)
+
+**Channels Table** (`channels`):
+- `id`: Primary key (auto-increment)
+- `fk_tuner`: Tuner id (foreign key → `tuners.id`)
+- `guideNumber`, `guideName`: From the device lineup
+- `videoCodec`, `audioCodec`, `hd`, `url`: From the device lineup
+- `is_active`, `created_at`, `modified_at`, `deleted_at`
+- Unique constraint on (`fk_tuner`, `guideNumber`)
 
 **Relationships**:
-- One tuner → Many channels (one-to-many)
-- Foreign key: `channels.tuner_id` → `tuners.id`
+- One tuner → many channels (one-to-many via `channels.fk_tuner`)
 
 ### API Endpoints
 
-**Tuner Operations**:
-- `GET /api/tuners` - List all active tuners
-- `POST /api/tuners` - Create new tuner (admin)
-- `GET /api/tuners/[id]` - Get tuner details
-- `PUT /api/tuners/[id]` - Update tuner (admin)
-- `DELETE /api/tuners/[id]` - Soft-delete tuner (admin)
-- `POST /api/tuners/[id]/poll` - Refresh channels (admin)
+Tuner creation and deletion are **Server Actions** in the web UI, not REST endpoints. The HTTP API that exists today:
 
-**HDHomeRun Integration**:
-- Device discovery: `http://TUNER_IP/discover.json`
+- `GET /api/tuners` - List active tuners (session)
+- `GET /api/tuners/{id}` - One tuner
+- `POST /api/tuners/{id}` - Update a tuner from form data (admin)
+- `GET /api/tuners/{id}/channels` - Stored channels for a tuner
+- `GET /api/tuners/{id}/poll` - Re-read the device lineup and store changes
+
+See the [API Reference](/api/) for the full list. There are no `POST /api/tuners`, `PUT`, or `DELETE` tuner endpoints.
+
+**HDHomeRun Integration** (calls HD Homey makes to the device):
+- Device info: `http://TUNER_IP/discover.json`
 - Channel lineup: `http://TUNER_IP/lineup.json`
 - Stream endpoint: `http://TUNER_IP:5004/auto/vX.X`
 
 ### Performance Considerations
 
 **Tuner List Page**:
-- Target load time: < 500ms
-- Query optimization: Indexes on `deleted_at`
-- Channel counts: Aggregated queries
+- Each card shows name, path, inactive badge, and a View channels link (no per-card channel count or last-scanned rendering)
 
 **Channel Refresh**:
-- Target completion: < 5 seconds
-- HTTP timeout: 10 seconds
-- Database transaction: Atomic updates
+- The lineup fetch has no application-level timeout — an unresponsive device can hang the request until the HTTP layer times out
+- Database transaction: Atomic updates (the lineup is applied inside a transaction)
 
 **Concurrent Operations**:
 - Multiple users can view tuners simultaneously
