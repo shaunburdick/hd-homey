@@ -181,22 +181,6 @@ One-time-use invitation links for secure user onboarding:
 
 ---
 
-### SPEC-019: Programme Guide — Now/Next Lines (First Slice)
-**Status**: ✅ Complete  
-**Completed**: 2026-12-28
-
-Deferred now/next guide lines on existing channel lists and the web favourites home:
-- Channel lists render immediately; guide data loads deferred via `GET /api/guide/now-next`
-- Live Guide API fetch on demand (no background job, no stored programme database)
-- `DeviceAuth` read server-side per fetch (concatenated across active tuners), never sent to clients
-- Layered tunable caches (~30m server, ~10m browser); clients compute progress/rollover locally
-- Upstream failure degrades to the plain channel list; tap-to-watch unchanged
-- Web channel cards, web favourites tiles, and the Android channel list show now/next lines
-
-**Files**: `.specify/features/019-programme-guide.md`, `src/lib/guide/**`, `src/app/api/guide/now-next/route.ts`, `src/components/GuideLines.tsx`
-
----
-
 ## 📝 Planned Features
 
 ---
@@ -223,6 +207,27 @@ Comprehensive documentation website hosted on GitHub Pages:
 
 
 ## 🔄 In Progress Features
+
+### SPEC-019: Programme Guide — Now/Next Lines, Channel Detail and Player Sheet
+**Status**: 🔄 In Progress (first slice complete; channel-detail slice specified in v1.2, pending implementation)
+**First slice completed**: 2026-12-28
+
+Deferred now/next guide lines on existing channel lists and the web favourites home (complete):
+- Channel lists render immediately; guide data loads deferred via `GET /api/guide/now-next`
+- Live Guide API fetch on demand (no background job, no stored programme database)
+- `DeviceAuth` read server-side per fetch (concatenated across active tuners), never sent to clients
+- Layered tunable caches (~30m server, ~10m browser); clients compute progress/rollover locally
+- Upstream failure degrades to the plain channel list; tap-to-watch unchanged
+- Web channel cards, web favourites tiles, and the Android channel list show now/next lines
+
+Channel-detail slice (specified v1.2, pending implementation):
+- Web channel detail panel above the unchanged Channel Information and Stream URL cards: rich on-now detail, poster with designed placeholder fallback, progress, bounded up-next-tonight list for that channel
+- Android TV player text-first guide sheet over the video while controls are shown (no poster required)
+- No-match channels show no panel/sheet; timeline strip deferred; still no stored programme database
+
+**Files**: `.specify/features/019-programme-guide.md`, `src/lib/guide/**`, `src/app/api/guide/now-next/route.ts`, `src/components/GuideLines.tsx`; detail slice targets the web channel detail page and `PlayerScreen.kt` (Android TV player)
+
+---
 
 ### SPEC-007: Tuner Autodiscovery
 **Status**: 🔄 In Progress (33% Complete)  
