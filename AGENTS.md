@@ -467,7 +467,7 @@ After every material Android UI change, run `cd apps/android && ANDROID_HOME=/op
 ## Releases
 
 ### Current Version
-**1.0.5** - Patch release adding a favorites-first home page and a mobile open-in-player handoff. Releases are now created automatically when the version in `package.json` changes on `main`.
+**1.1.0** - Minor release adding the program guide: now/next lines on channel cards and favorite tiles, and a channel detail panel with the current program and up-next list. Releases are now created automatically when the version in `package.json` changes on `main`.
 
 ### Release Process
 
