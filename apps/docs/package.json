@@ -7,7 +7,7 @@
     "docs:dev": "vitepress dev",
     "docs:build": "vitepress build",
     "docs:preview": "vitepress preview",
-    "lint": "eslint '.vitepress/**/*.{ts,vue}'"
+    "lint": "eslint '.vitepress/**/*.{ts,vue}' 'scripts/**/*.tsx'"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

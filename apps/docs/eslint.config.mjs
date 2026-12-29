@@ -25,6 +25,23 @@ export default [
         },
     },
     {
+        name: 'docs/scripts-overrides',
+        files: ['scripts/**/*.tsx'],
+        languageOptions: {
+            globals: {
+                process: 'readonly',
+                console: 'readonly',
+            },
+        },
+        rules: {
+            'no-console': 'off',
+            // Renderer runs from the repo root against web-workspace deps
+            // and imports apps/web sources across the workspace boundary.
+            'import-x/no-extraneous-dependencies': 'off',
+            'import-x/no-unresolved': 'off',
+        },
+    },
+    {
         ignores: [
             '.vitepress/cache/**/*',
             '.vitepress/dist/**/*',

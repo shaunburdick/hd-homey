@@ -41,8 +41,8 @@
   --vp-code-copy-code-bg: #3a3a3a;
   --vp-code-copy-code-hover-bg: #404040;
   
-  /* Typography — body text uses a readable sans stack; the web app's
-     Fira Code monospace is kept for code only (it is not loaded here) */
+  /* Typography: sans stack for body text; Fira Code kept for code only
+     (the web app font is not loaded in the docs build). */
   --vp-font-family-base: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --vp-font-family-mono: ui-monospace, 'Fira Code', 'Consolas', monospace;
   
@@ -185,15 +185,7 @@
   }
 }
 
-/**
- * Rendered UI snippets (`<UiSnippet>`)
- * ===========================
- * Static HTML rendered from real apps/web components at docs-build time
- * (apps/docs/scripts/render-ui-snippets.tsx → .vitepress/ui-snippets/*.html).
- * Inline-styled components carry their styles; they reference the HD Homey
- * design tokens below, which mirror apps/web/src/app/globals.css values.
- * The signal-gauge classes are the subset of globals.css the gauges need.
- */
+/* UiSnippet styles: tokens mirror globals.css. See scripts/render-ui-snippets.tsx. */
 .ui-snippet {
   --color-bg-primary: #1a1a1a;
   --color-bg-secondary: #2a2a2a;
