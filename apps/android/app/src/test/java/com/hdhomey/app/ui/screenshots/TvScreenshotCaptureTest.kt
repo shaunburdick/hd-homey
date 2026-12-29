@@ -4,7 +4,16 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,8 +22,9 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation.NavController
 import com.hdhomey.app.data.model.Server
 import com.hdhomey.app.domain.model.Channel
+import com.hdhomey.app.domain.model.ChannelGuideDetail
 import com.hdhomey.app.domain.model.ChannelWithMetadata
-import com.hdhomey.app.domain.model.GuideProgramme
+import com.hdhomey.app.domain.model.GuideProgram
 import com.hdhomey.app.domain.model.NowNextGuide
 import com.hdhomey.app.ui.account.AccountScreen
 import com.hdhomey.app.ui.account.AccountUiState
@@ -26,6 +36,7 @@ import com.hdhomey.app.ui.channels.ChannelListScreen
 import com.hdhomey.app.ui.channels.ChannelListUiState
 import com.hdhomey.app.ui.channels.ChannelListViewModel
 import com.hdhomey.app.ui.components.AsyncState
+import com.hdhomey.app.ui.player.PlayerGuideSheet
 import com.hdhomey.app.ui.player.PlayerScreen
 import com.hdhomey.app.ui.player.PlayerUiState
 import com.hdhomey.app.ui.player.PlayerViewModel
@@ -98,7 +109,8 @@ class TvScreenshotCaptureTest {
             "channel-list/no-results",
             "channel-list/offline",
             "account/populated",
-            "player/resolution-error"
+            "player/resolution-error",
+            "player/guide-sheet"
         )
         val lines = File(outputDir, "index.txt").readLines()
         val names = lines.map { line -> line.substringBefore('\t') }.toSet()
@@ -358,8 +370,8 @@ class TvScreenshotCaptureTest {
         val nowSeconds = System.currentTimeMillis() / 1000
         return mapOf(
             "2.1" to NowNextGuide(
-                now = GuideProgramme("Evening News Tonight", nowSeconds - 900, nowSeconds + 1800),
-                next = GuideProgramme("Late Show With Guests", nowSeconds + 1800, nowSeconds + 5400)
+                now = GuideProgram("Evening News Tonight", nowSeconds - 900, nowSeconds + 1800),
+                next = GuideProgram("Late Show With Guests", nowSeconds + 1800, nowSeconds + 5400)
             )
         )
     }
@@ -430,5 +442,54 @@ class TvScreenshotCaptureTest {
         }
         composeTestRule.onNodeWithText("Invalid channel ID").assertExists()
         record("player/resolution-error", capture("player-resolution-error"))
+    }
+
+    @Test
+    fun playerGuideSheet() {
+        val nowSeconds = System.currentTimeMillis() / 1000
+        val detail = ChannelGuideDetail(
+            now = GuideProgram(
+                title = "Evening News Tonight",
+                startEpochSeconds = nowSeconds - 900,
+                stopEpochSeconds = nowSeconds + 1800,
+                episodeNumber = "S01E06",
+                episodeTitle = "Headlines Tonight",
+                synopsis = "The day in review for the whole region, with weather and sports.",
+                genres = listOf("Drama", "News")
+            ),
+            next = GuideProgram(
+                title = "Late Show With Guests",
+                startEpochSeconds = nowSeconds + 1800,
+                stopEpochSeconds = nowSeconds + 5400
+            )
+        )
+        composeTestRule.setContent {
+            HdHomeyTheme {
+                // Stand-in for the playing video surface with controls visible:
+                // channel label at top, guide sheet over the bottom of the screen.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black)
+                ) {
+                    Text(
+                        text = "Harness One",
+                        color = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(48.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(start = 48.dp, end = 48.dp, bottom = 48.dp)
+                    ) {
+                        PlayerGuideSheet(detail = detail, nowMs = System.currentTimeMillis())
+                    }
+                }
+            }
+        }
+        composeTestRule.onNodeWithText("Evening News Tonight").assertExists()
+        record("player/guide-sheet", capture("player-guide-sheet"))
     }
 }

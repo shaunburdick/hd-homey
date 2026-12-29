@@ -65,7 +65,7 @@ describe('DeferredGuideLines', () => {
         expect(screen.queryByRole('progressbar')).toBeNull();
     });
 
-    it('shows the current programme and rolls over to the former next programme at the boundary', async () => {
+    it('shows the current program and rolls over to the former next program at the boundary', async () => {
         const baseSeconds = Math.floor(Date.parse('2026-01-01T12:00:00Z') / 1000);
         const entry = {
             now: {

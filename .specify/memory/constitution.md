@@ -194,7 +194,7 @@ src/app/
 These features are intentionally not part of HD Homey's mission:
 
 ❌ **DVR/Recording Functionality** - Not a DVR system  
-~~❌ **EPG/Program Guide Integration** - No TV guide~~ *(now in-scope via Programme Guide feature)*  
+~~❌ **EPG/Program Guide Integration** - No TV guide~~ *(now in-scope via Program Guide feature)*  
 ❌ **Advanced Stream Management** - Beyond shared transcoding  
 ❌ **iOS Applications** - Android-first, web-responsive (iOS app is not planned)  
 ❌ **Adaptive Bitrate Streaming** - Single quality transcoding only  

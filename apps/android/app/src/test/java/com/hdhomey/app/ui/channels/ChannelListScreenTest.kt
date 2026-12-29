@@ -13,7 +13,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavController
 import com.hdhomey.app.domain.model.Channel
 import com.hdhomey.app.domain.model.ChannelWithMetadata
-import com.hdhomey.app.domain.model.GuideProgramme
+import com.hdhomey.app.domain.model.GuideProgram
 import com.hdhomey.app.domain.model.NowNextGuide
 import com.hdhomey.app.ui.navigation.Account
 import com.hdhomey.app.ui.theme.HdHomeyTheme
@@ -210,8 +210,8 @@ class ChannelListScreenTest {
             tunerName = "Living Room",
             guide = mapOf(
                 "2.1" to NowNextGuide(
-                    now = GuideProgramme("Evening News", nowSeconds - 600, nowSeconds + 1800),
-                    next = GuideProgramme("Late Show", nowSeconds + 1800, nowSeconds + 5400)
+                    now = GuideProgram("Evening News", nowSeconds - 600, nowSeconds + 1800),
+                    next = GuideProgram("Late Show", nowSeconds + 1800, nowSeconds + 5400)
                 )
             )
         )

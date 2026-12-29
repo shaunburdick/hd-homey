@@ -85,9 +85,9 @@ import com.hdhomey.app.ui.theme.TextSecondary
  * @param isReadOnly     Whether preference controls are disabled (for example offline)
  * @param onHideToggle   Callback invoked when the hide/unhide control is tapped; null disables the control
  * @param providedFocusRequester Optional requester for the card focus target when owned by a parent list
- * @param nowProgrammeTitle Title of the programme airing now, from the deferred guide (SPEC-019); null shows no guide lines
- * @param nextProgrammeTitle Title of the next programme, from the deferred guide; null shows no next line
- * @param nowProgress Fraction (0..1) of the current programme elapsed; null shows no progress bar
+ * @param nowProgramTitle Title of the program airing now, from the deferred guide (SPEC-019); null shows no guide lines
+ * @param nextProgramTitle Title of the next program, from the deferred guide; null shows no next line
+ * @param nowProgress Fraction (0..1) of the current program elapsed; null shows no progress bar
  */
 @Composable
 fun ChannelCard(
@@ -103,8 +103,8 @@ fun ChannelCard(
     isReadOnly: Boolean = false,
     onHideToggle: (() -> Unit)? = null,
     providedFocusRequester: FocusRequester? = null,
-    nowProgrammeTitle: String? = null,
-    nextProgrammeTitle: String? = null,
+    nowProgramTitle: String? = null,
+    nextProgramTitle: String? = null,
     nowProgress: Float? = null
 ) {
     val isTv = LocalConfiguration.current.uiMode and
@@ -202,7 +202,7 @@ fun ChannelCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (nowProgrammeTitle != null) {
+                if (nowProgramTitle != null) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -210,7 +210,7 @@ fun ChannelCard(
                             .testTag("guide_now_$channelNumber")
                     ) {
                         Text(
-                            text = nowProgrammeTitle,
+                            text = nowProgramTitle,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
                             color = TextSecondary,
@@ -238,9 +238,9 @@ fun ChannelCard(
                                 )
                             }
                         }
-                        if (nextProgrammeTitle != null) {
+                        if (nextProgramTitle != null) {
                             Text(
-                                text = "Next: $nextProgrammeTitle",
+                                text = "Next: $nextProgramTitle",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary,
                                 maxLines = 1,

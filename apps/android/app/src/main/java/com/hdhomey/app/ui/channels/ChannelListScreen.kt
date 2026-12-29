@@ -119,7 +119,7 @@ fun ChannelListScreen(
     }
 
     // Local clock for guide progress/rollover, refreshed without a new
-    // request so lines roll over at programme boundaries (SPEC-019 FR-006).
+    // request so lines roll over at program boundaries (SPEC-019 FR-006).
     var guideNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -418,8 +418,8 @@ private fun LazyListScope.channelItems(
             },
             modifier = Modifier.testTag("channel_row_$channelId"),
             providedFocusRequester = cardFocusRequester,
-            nowProgrammeTitle = resolvedGuide?.now?.title,
-            nextProgrammeTitle = resolvedGuide?.next?.title,
+            nowProgramTitle = resolvedGuide?.now?.title,
+            nextProgramTitle = resolvedGuide?.next?.title,
             nowProgress = resolvedGuide?.progress
         )
     }

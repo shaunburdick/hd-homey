@@ -1,7 +1,13 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { MS_PER_SECOND } from './now-next';
-import type { GuideProgramme, NowNextEntry, NowNextGuide } from './now-next';
+import type {
+    ChannelGuideDetail,
+    GuideProgram,
+    NowNextEntry,
+    NowNextGuide,
+    ProgramDetail,
+} from './now-next';
 import { getDb } from '@/lib/database/db';
 import { tuners } from '@/lib/database/schema';
 import logger from '@/lib/logger';
@@ -27,6 +33,9 @@ export const GUIDE_WINDOW_LOOKBACK_SECONDS = 4 * 60 * 60;
 /** Upstream window length in hours (docs: default 4, max 24). */
 export const GUIDE_WINDOW_DURATION_HOURS = 8;
 
+/** Maximum later programs shown in the up-next-tonight list on channel detail (FR-003, AC-013). */
+export const GUIDE_TONIGHT_LIMIT = 5;
+
 const guideResponseSchema = z.array(
     z.object({
         GuideNumber: z.string(),
@@ -36,6 +45,12 @@ const guideResponseSchema = z.array(
                     StartTime: z.number(),
                     EndTime: z.number(),
                     Title: z.string(),
+                    EpisodeNumber: z.union([z.string(), z.number()]).optional(),
+                    EpisodeTitle: z.string().optional(),
+                    Synopsis: z.string().optional(),
+                    SeriesID: z.string().optional(),
+                    ImageURL: z.string().optional(),
+                    Filter: z.union([z.string(), z.array(z.string())]).optional(),
                 })
             )
             .default([]),
@@ -43,14 +58,15 @@ const guideResponseSchema = z.array(
 );
 
 type GuideChannel = z.infer<typeof guideResponseSchema>[number];
+type UpstreamProgram = GuideChannel['Guide'][number];
 
 interface GuideCacheEntry {
     expiresAtMs: number;
-    value: NowNextGuide;
+    channels: GuideChannel[];
 }
 
 let guideCache: GuideCacheEntry | null = null;
-let guideInFlight: Promise<NowNextGuide> | null = null;
+let guideInFlight: Promise<GuideChannel[]> | null = null;
 
 /** Drops the in-memory guide cache so the next request refetches upstream. */
 export function clearGuideCache(): void {
@@ -58,30 +74,111 @@ export function clearGuideCache(): void {
     guideInFlight = null;
 }
 
-/** Picks the current and next programme for one upstream channel. */
+/** Valid programs for one channel, in start-time order (SPEC-019: matching is by guide number). */
+function sortedPrograms(programs: GuideChannel['Guide']): UpstreamProgram[] {
+    return [...programs]
+        .filter((program) => program.Title.length > 0 && program.EndTime > program.StartTime)
+        .sort((first, second) => first.StartTime - second.StartTime);
+}
+
+/** Index of the program airing at `nowSeconds`, or -1 when none covers it. */
+function currentIndex(sorted: UpstreamProgram[], nowSeconds: number): number {
+    return sorted.findIndex(
+        (program) => program.StartTime <= nowSeconds && nowSeconds < program.EndTime
+    );
+}
+
+function toBasicProgram(program: UpstreamProgram): GuideProgram {
+    return {
+        title: program.Title,
+        start: program.StartTime,
+        stop: program.EndTime,
+    };
+}
+
+/** Poster URLs reach clients only over https; anything else is treated as missing (FR-010). */
+function httpsPosterUrl(value: string | undefined): string | undefined {
+    if (value === undefined || value.trim().length === 0) {
+        return undefined;
+    }
+    try {
+        const url = new URL(value.trim());
+        return url.protocol === 'https:' ? url.href : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/** Trims text and maps blank or missing values to undefined. */
+function trimmedOrUndefined(value: string | undefined): string | undefined {
+    const trimmed = value?.trim();
+    return trimmed !== undefined && trimmed.length > 0 ? trimmed : undefined;
+}
+
+type OptionalTextKey = 'episodeNumber' | 'episodeTitle' | 'synopsis' | 'seriesId';
+
+/** Sets a trimmed optional text field on the detail only when a value remains. */
+function assignOptionalText(
+    detail: ProgramDetail,
+    field: { key: OptionalTextKey; value: string | undefined }
+): void {
+    const trimmed = trimmedOrUndefined(field.value);
+    if (trimmed !== undefined) {
+        detail[field.key] = trimmed;
+    }
+}
+
+/** Normalizes the Guide API `Filter` field (string or string list) to genre values. */
+function programGenres(filter: UpstreamProgram['Filter']): string[] {
+    const values = Array.isArray(filter) ? filter : [filter ?? ''];
+    return values
+        .map((genre) => genre.trim())
+        .filter((genre) => genre.length > 0);
+}
+
+/** Maps the rich Guide API fields of the on-now program (FR-005); absent fields stay absent. */
+function toProgramDetail(program: UpstreamProgram): ProgramDetail {
+    const detail: ProgramDetail = toBasicProgram(program);
+    const episodeNumber = program.EpisodeNumber === undefined
+        ? undefined
+        : String(program.EpisodeNumber);
+    assignOptionalText(detail, { key: 'episodeNumber', value: episodeNumber });
+    assignOptionalText(detail, { key: 'episodeTitle', value: program.EpisodeTitle });
+    assignOptionalText(detail, { key: 'synopsis', value: program.Synopsis });
+    assignOptionalText(detail, { key: 'seriesId', value: program.SeriesID });
+    const genres = programGenres(program.Filter);
+    if (genres.length > 0) {
+        detail.genres = genres;
+    }
+    const posterUrl = httpsPosterUrl(program.ImageURL);
+    if (posterUrl !== undefined) {
+        detail.posterUrl = posterUrl;
+    }
+    return detail;
+}
+
+/** End of tonight in local time, as epoch ms (the local midnight starting tomorrow). */
+function tonightEndMs(nowMs: number): number {
+    const end = new Date(nowMs);
+    end.setDate(end.getDate() + 1);
+    end.setHours(0, 0, 0, 0);
+    return end.getTime();
+}
+
+/** Picks the current and next program for one upstream channel. */
 function toNowNextEntry(
-    programmes: GuideChannel['Guide'],
+    programs: GuideChannel['Guide'],
     nowSeconds: number
 ): NowNextEntry | null {
-    const sorted = [...programmes]
-        .filter((programme) => programme.Title.length > 0 && programme.EndTime > programme.StartTime)
-        .sort((first, second) => first.StartTime - second.StartTime);
-    const nowIndex = sorted.findIndex(
-        (programme) => programme.StartTime <= nowSeconds && nowSeconds < programme.EndTime
-    );
+    const sorted = sortedPrograms(programs);
+    const nowIndex = currentIndex(sorted, nowSeconds);
     if (nowIndex === -1) {
         return null;
     }
-    const toProgramme = (programme: GuideChannel['Guide'][number]): GuideProgramme => ({
-        title: programme.Title,
-        start: programme.StartTime,
-        stop: programme.EndTime,
-    });
-    const current = sorted[nowIndex];
     const following = sorted[nowIndex + 1];
     return {
-        now: toProgramme(current),
-        next: following === undefined ? null : toProgramme(following),
+        now: toBasicProgram(sorted[nowIndex]),
+        next: following === undefined ? null : toBasicProgram(following),
     };
 }
 
@@ -98,6 +195,41 @@ export function buildNowNextGuide(
         }
     }
     return guide;
+}
+
+/**
+ * Builds the channel-detail entry for one guide number from retained programs:
+ * rich on-now detail, the immediate next program, and up to
+ * `GUIDE_TONIGHT_LIMIT` later programs starting before local midnight (FR-003).
+ * Returns null when the channel has no program airing now.
+ */
+export function buildChannelGuideDetail(options: {
+    channels: GuideChannel[];
+    guideNumber: string;
+    nowMs: number;
+}): ChannelGuideDetail | null {
+    const { channels, guideNumber, nowMs } = options;
+    const channel = channels.find((candidate) => candidate.GuideNumber === guideNumber);
+    if (channel === undefined) {
+        return null;
+    }
+    const sorted = sortedPrograms(channel.Guide);
+    const nowSeconds = Math.floor(nowMs / MS_PER_SECOND);
+    const nowIndex = currentIndex(sorted, nowSeconds);
+    if (nowIndex === -1) {
+        return null;
+    }
+    const tonightEndSeconds = Math.floor(tonightEndMs(nowMs) / MS_PER_SECOND);
+    const following = sorted[nowIndex + 1];
+    return {
+        now: toProgramDetail(sorted[nowIndex]),
+        next: following === undefined ? null : toBasicProgram(following),
+        tonight: sorted
+            .slice(nowIndex + 1)
+            .filter((program) => program.StartTime < tonightEndSeconds)
+            .slice(0, GUIDE_TONIGHT_LIMIT)
+            .map(toBasicProgram),
+    };
 }
 
 /** Fetches JSON with a timeout; throws a generic Error on any failure. */
@@ -148,8 +280,8 @@ async function readDeviceAuth(): Promise<string> {
     return parts.join('');
 }
 
-/** Fetches the Guide API window covering now and next on every channel. */
-async function fetchNowNextGuide(nowMs: number): Promise<NowNextGuide> {
+/** Fetches and parses the Guide API window covering now and next on every channel. */
+async function fetchGuideChannels(nowMs: number): Promise<GuideChannel[]> {
     const deviceAuth = await readDeviceAuth();
     if (deviceAuth.length === 0) {
         throw new Error('No tuner DeviceAuth available');
@@ -160,29 +292,45 @@ async function fetchNowNextGuide(nowMs: number): Promise<NowNextGuide> {
     url.searchParams.set('Start', String(nowSeconds - GUIDE_WINDOW_LOOKBACK_SECONDS));
     url.searchParams.set('Duration', String(GUIDE_WINDOW_DURATION_HOURS));
     const payload = await fetchJsonWithTimeout(url, GUIDE_UPSTREAM_TIMEOUT_MS);
-    const parsed = guideResponseSchema.parse(payload);
-    return buildNowNextGuide(parsed, nowSeconds);
+    return guideResponseSchema.parse(payload);
 }
 
 /**
- * Returns the now/next guide map, serving the server cache while it is fresh
- * and sharing one in-flight upstream fetch between concurrent callers (FR-007).
+ * Returns the retained parsed programs, serving the server cache while it is
+ * fresh and sharing one in-flight upstream fetch between concurrent callers
+ * (FR-004, FR-007). List and channel-detail data both derive from this cache,
+ * so the detail view makes no extra upstream fetch while the cache is fresh.
  * Rejects when the upstream fetch fails; callers degrade to no guide lines.
  */
-export async function getNowNextGuide(nowMs: number = Date.now()): Promise<NowNextGuide> {
+async function getRetainedGuideChannels(nowMs: number): Promise<GuideChannel[]> {
     if (guideCache !== null && guideCache.expiresAtMs > nowMs) {
-        return guideCache.value;
+        return guideCache.channels;
     }
     if (guideInFlight !== null) {
         return await guideInFlight;
     }
-    guideInFlight = fetchNowNextGuide(nowMs)
-        .then((value) => {
-            guideCache = { expiresAtMs: Date.now() + GUIDE_SERVER_CACHE_MS, value };
-            return value;
+    guideInFlight = fetchGuideChannels(nowMs)
+        .then((channels) => {
+            guideCache = { expiresAtMs: Date.now() + GUIDE_SERVER_CACHE_MS, channels };
+            return channels;
         })
         .finally(() => {
             guideInFlight = null;
         });
     return await guideInFlight;
+}
+
+/** Returns the now/next guide map derived from the retained programs. */
+export async function getNowNextGuide(nowMs: number = Date.now()): Promise<NowNextGuide> {
+    const channels = await getRetainedGuideChannels(nowMs);
+    return buildNowNextGuide(channels, Math.floor(nowMs / MS_PER_SECOND));
+}
+
+/** Returns the channel-detail entry for one guide number, or null with no match now. */
+export async function getChannelGuideDetail(
+    guideNumber: string,
+    nowMs: number = Date.now()
+): Promise<ChannelGuideDetail | null> {
+    const channels = await getRetainedGuideChannels(nowMs);
+    return buildChannelGuideDetail({ channels, guideNumber, nowMs });
 }

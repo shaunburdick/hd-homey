@@ -76,7 +76,7 @@ class GetChannelsUseCase @Inject constructor(
     }
 
     /**
-     * Fetch the deferred now/next programme guide, keyed by guide number.
+     * Fetch the deferred now/next program guide, keyed by guide number.
      * Loaded separately from the channel list so the list renders immediately
      * and a guide failure never blocks it (SPEC-019 FR-001/FR-008).
      */

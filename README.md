@@ -40,7 +40,7 @@ Access HD Homey at **http://localhost:3000** and create your first admin account
 - 👥 **User Management** - Role-based access control with admin and viewer roles
 - 🔐 **Secure Authentication** - Better-Auth powered with scrypt password hashing and JWT sessions
 - 📡 **Signal Monitoring** - Real-time RF signal gauges and antenna tuning mode for all tuners simultaneously
-- 📅 **Programme Guide** - Now/next programme titles with progress on the web and Android channel lists and your favourites home, loaded after the list renders
+- 📅 **Program Guide** - Now/next program titles with progress on the web and Android channel lists and your favorites home, rich channel detail with poster artwork on the web channel page, and a guide sheet in the Android TV player — all loaded after the page renders
 - ⚙️ **Easy Configuration** - Simple environment variables with Docker Compose support
 
 **[📖 View All Features](https://shaunburdick.github.io/hd-homey/features/)**
