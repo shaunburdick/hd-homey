@@ -248,7 +248,7 @@ Quick checklist:
 1. Port forwarding configured (port 3000)
 2. Firewall allows incoming connections
 3. `HD_HOMEY_PROXY_HOST` set to your external URL (or verify auto-detection works for stream URLs)
-4. `BETTER_AUTH_URL` set explicitly to your external origin — auth URLs are not auto-detected from headers (there is no `AUTH_TRUST_HOST` setting)
+4. `BETTER_AUTH_URL` set explicitly to your external origin — auth URLs are not auto-detected from headers
 5. HTTPS recommended for security; if sign-in loops over HTTP, see `AUTH_SECURE_COOKIES=false` above
 
 ### Performance Issues

@@ -156,10 +156,6 @@ HD_HOMEY_TRANSCODE_DIR=/tmp/transcoding
 # FFMPEG_PATH=/usr/bin/ffmpeg
 ```
 
-::: warning FFMPEG_THREADS Has No Effect
-The shipped compose file passes `FFMPEG_THREADS`, but the application does not read it — FFmpeg is started without a `-threads` argument. See [Environment Variables](/config/environment-variables#ffmpeg_threads).
-:::
-
 See [Environment Variables](/config/environment-variables) for details.
 
 ### Settings UI (already implemented)

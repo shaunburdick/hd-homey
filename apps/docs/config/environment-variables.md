@@ -124,7 +124,7 @@ HD_HOMEY_PROXY_HOST=https://tuner.example.com
 - Single access point (one domain/IP)
 
 ::: tip Auto-Detection Behavior
-When `HD_HOMEY_PROXY_HOST` is blank, stream and playlist URLs are built from the incoming request's origin (the scheme and host the server sees). This works for most configurations including simple reverse proxies. Only set `HD_HOMEY_PROXY_HOST` explicitly if generated URLs use the wrong host. There is no `AUTH_TRUST_HOST` setting — HD Homey does not read one (see below).
+When `HD_HOMEY_PROXY_HOST` is blank, stream and playlist URLs are built from the incoming request's origin (the scheme and host the server sees). This works for most configurations including simple reverse proxies. Only set `HD_HOMEY_PROXY_HOST` explicitly if generated URLs use the wrong host.
 :::
 
 ::: tip Reverse Proxy Setup
@@ -427,14 +427,6 @@ NODE_ENV=production
 
 **Docker default**: The Docker image sets `NODE_ENV=production`.
 
-### LOG_LEVEL
-
-::: warning Not Currently Honoured
-The shipped `compose.yml` passes `LOG_LEVEL` (default `info`), but **the application does not read it** — log verbosity is not configurable through this variable today. It is kept here only so you are not surprised when changing it has no effect. (Whether it should be implemented or removed from the compose file is an open maintainer decision.)
-:::
-
-The logger runs with pino defaults: pretty-printed output outside production, structured JSON in production.
-
 ### AUTH_SECURE_COOKIES
 
 **Purpose**: Controls the `Secure` flag on Better-Auth session cookies.
@@ -464,22 +456,6 @@ AUTH_SECURE_COOKIES=true
 
 ::: warning Security Note
 Setting `AUTH_SECURE_COOKIES=false` allows the session cookie to be transmitted over unencrypted HTTP. Only do this on trusted networks. Your session token can be intercepted by anyone on the same network.
-:::
-
-### AUTH_TRUST_HOST
-
-::: warning Not Read by HD Homey
-The shipped `compose.yml` sets `AUTH_TRUST_HOST=true`, but **no HD Homey code reads this variable** — it is a leftover from the pre-Better-Auth era. It has no effect on header handling. For proxy deployments:
-
-- Stream URLs: leave `HD_HOMEY_PROXY_HOST` blank for per-request detection, or set it explicitly
-- Auth URLs: set `BETTER_AUTH_URL` explicitly (no header auto-detection)
-
-:::
-
-### FFMPEG_THREADS
-
-::: warning Not Currently Honoured
-The shipped `compose.yml` passes `FFMPEG_THREADS` (default `2`), but **the application does not read it** — FFmpeg is started without a `-threads` argument, so thread count follows FFmpeg defaults and your CPU. Changing this variable has no effect today. (Whether it should be implemented or removed from the compose file is an open maintainer decision.)
 :::
 
 ## Configuration Examples
