@@ -1,6 +1,6 @@
 # HD Homey Feature Status
 
-**Last Updated**: 2026-12-20  
+**Last Updated**: 2026-12-28  
 This document provides a quick overview of all features and their implementation status.
 
 ---
@@ -181,6 +181,22 @@ One-time-use invitation links for secure user onboarding:
 
 ---
 
+### SPEC-019: Programme Guide — Now/Next Lines (First Slice)
+**Status**: ✅ Complete  
+**Completed**: 2026-12-28
+
+Deferred now/next guide lines on existing channel lists and the web favourites home:
+- Channel lists render immediately; guide data loads deferred via `GET /api/guide/now-next`
+- Live Guide API fetch on demand (no background job, no stored programme database)
+- `DeviceAuth` read server-side per fetch (concatenated across active tuners), never sent to clients
+- Layered tunable caches (~30m server, ~10m browser); clients compute progress/rollover locally
+- Upstream failure degrades to the plain channel list; tap-to-watch unchanged
+- Web channel cards, web favourites tiles, and the Android channel list show now/next lines
+
+**Files**: `.specify/features/019-programme-guide.md`, `src/lib/guide/**`, `src/app/api/guide/now-next/route.ts`, `src/components/GuideLines.tsx`
+
+---
+
 ## 📝 Planned Features
 
 ---
@@ -204,6 +220,7 @@ Comprehensive documentation website hosted on GitHub Pages:
 **Files**: TBD (not yet implemented, will live in `/docs` directory)
 
 ---
+
 
 ## 🔄 In Progress Features
 
@@ -267,7 +284,7 @@ No known issues at this time! 🎉
 These features are explicitly out of scope per the Constitution but may be considered for future versions:
 
 1. **DVR/Recording Functionality**
-2. **EPG/Program Guide Integration**
+2. **EPG/Program Guide Integration** *(first slice now planned as SPEC-019)*
 3. **Adaptive Bitrate Streaming (ABR)**
 4. **Mobile Applications (iOS/Android)**
 5. **Advanced Stream Management**

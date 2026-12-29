@@ -1,5 +1,6 @@
 import { expect, test, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { resetGuideMapCache } from '@/components/GuideLines';
 import { setupTestDatabase } from '@/test-utils/setup-test-db';
 import type { DB } from '@/lib/database/db';
 import type { Session } from '@/lib/auth/types';
@@ -63,6 +64,8 @@ beforeEach(async () => {
 
 afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
+    resetGuideMapCache();
 });
 
 test('Page shows the welcome heading and hides Settings and the user count for viewers', async () => {
@@ -98,6 +101,47 @@ test('shows a favorite tile linking to the channel detail page', async () => {
     );
     expect(screen.getByRole('heading', { level: 2, name: /Your favorites/ })).toBeDefined();
     expect(screen.getByText('Test HDHomeRun')).toBeDefined();
+});
+
+test('shows now/next guide lines on a favorite channel when guide data arrives', async () => {
+    const [seededChannel] = testDb.select().from(channels).all();
+    testDb.insert(userChannelPreferences).values({
+        userId: TEST_VIEWER_UUID,
+        channelId: seededChannel.id,
+        isFavorite: true,
+        isHidden: false,
+    }).run();
+
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json({
+        data: {
+            [seededChannel.guideNumber]: {
+                now: {
+                    title: 'Evening News',
+                    start: nowSeconds - 600,
+                    stop: nowSeconds + 1800,
+                },
+                next: {
+                    title: 'Late Show',
+                    start: nowSeconds + 1800,
+                    stop: nowSeconds + 5400,
+                },
+            },
+        },
+    }))));
+
+    const pageModule = await import('./page');
+    const Page = pageModule.default;
+    render(await Page());
+
+    await waitFor(() => {
+        expect(screen.getByText('Evening News')).toBeDefined();
+    });
+    expect(screen.getByText(/Next: Late Show/)).toBeDefined();
+    const favoriteLink = screen.getByRole('link', { name: 'View WSTMNBC channel details' });
+    expect(favoriteLink.getAttribute('href')).toBe(
+        `/tuners/${seededChannel.fk_tuner}/channel/${seededChannel.id}`
+    );
 });
 
 test('shows the no-favorites line when the user has no favorites', async () => {

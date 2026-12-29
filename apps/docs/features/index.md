@@ -45,6 +45,17 @@ Personalize your viewing experience by organizing channels with favorites and hi
 - Auto-organized into Favorites/Channels/Hidden sections
 - Per-user preferences with instant updates
 
+### 📅 Programme Guide (Now/Next)
+See what is on now and what is next right on the channel lists and the web favourites home.
+
+[Learn More →](/features/programme-guide)
+
+**Key capabilities:**
+- Now/next titles with progress through the current programme on web and Android channel lists
+- Deferred loading — lists render immediately, guide lines arrive after
+- Live SiliconDust guide data with layered caches; no stored programme database
+- Guide outages degrade gracefully to the plain channel list
+
 ### 🔄 Video Transcoding
 Real-time conversion of MPEG-2 streams to H.264/HLS for broader device compatibility and bandwidth optimization.
 
@@ -158,6 +169,7 @@ What is implemented today:
 | Stream Security | ✅ Complete |
 | Authentication | ✅ Complete |
 | Signal Monitoring | ✅ Complete |
+| Programme Guide (Now/Next) | ✅ Complete (first slice) |
 | Device Pairing | ⚠️ Partial — approval works, token exchange does not |
 | HDHomeRun Emulation | ❌ Not started — [issue #40](https://github.com/shaunburdick/hd-homey/issues/40) |
 | M3U Playlist | ✅ Complete |
@@ -169,7 +181,7 @@ Coverage is measured per run, not per feature: `npm run test:coverage` writes a 
 ## Coming Soon
 
 Future features under consideration:
-- EPG (Electronic Program Guide) integration
+- Full programme grid and multi-hour listings
 - Recording/DVR functionality
 - Multi-language support
 - iOS app

@@ -6,6 +6,7 @@ import com.hdhomey.app.api.models.ChannelPreferenceDto
 import com.hdhomey.app.api.models.ChannelPreferenceUpdateRequest
 import com.hdhomey.app.api.models.ChannelPreferenceUpdateResponse
 import com.hdhomey.app.api.models.DataResponse
+import com.hdhomey.app.api.models.NowNextDto
 import com.hdhomey.app.api.models.StreamTokenRequest
 import com.hdhomey.app.api.models.StreamTokenResponse
 import com.hdhomey.app.api.models.TunerDto
@@ -136,4 +137,18 @@ interface HdHomeyApiService {
     suspend fun setChannelHidden(
         @Body request: ChannelHiddenUpdateRequest
     ): ChannelPreferenceUpdateResponse
+
+    /**
+     * Fetch the deferred now/next programme guide, keyed by guide number.
+     *
+     * Endpoint: `GET /api/guide/now-next`
+     * Response shape: `{ "data": { "<guideNumber>": { "now": {...}, "next": {...}|null } } }`
+     *
+     * Loaded after the channel list renders; failures leave the list usable
+     * with no guide lines (SPEC-019 FR-001/FR-008).
+     *
+     * @return [DataResponse] wrapping the now/next map keyed by guide number.
+     */
+    @GET("api/guide/now-next")
+    suspend fun getNowNextGuide(): DataResponse<Map<String, NowNextDto>>
 }

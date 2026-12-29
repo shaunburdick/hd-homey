@@ -4,7 +4,11 @@ import com.hdhomey.app.api.HdHomeyApiServiceProvider
 import com.hdhomey.app.data.exception.ServerUnreachableException
 import com.hdhomey.app.data.mapper.toDomainChannels
 import com.hdhomey.app.data.model.Server
+import com.hdhomey.app.api.models.GuideProgrammeDto
+import com.hdhomey.app.api.models.NowNextDto
 import com.hdhomey.app.domain.model.Channel
+import com.hdhomey.app.domain.model.GuideProgramme
+import com.hdhomey.app.domain.model.NowNextGuide
 import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
@@ -53,6 +57,30 @@ class ChannelRepository @Inject constructor(
             val response = apiService.getTuners()
             response.data.map { it.id to it.name }
         }
+
+    /**
+     * Fetch the deferred now/next programme guide, keyed by guide number.
+     *
+     * @param server The server to query.
+     * @return Map of guide number to its now/next entry; empty when the
+     *   server returned no guide data.
+     */
+    suspend fun getNowNextGuide(server: Server): Map<String, NowNextGuide> =
+        classifyUnreachable {
+            val apiService = apiServiceProvider.getService(server.url, server.jwt)
+            apiService.getNowNextGuide().data.mapValues { (_, entry) -> entry.toDomain() }
+        }
+
+    private fun GuideProgrammeDto.toDomain(): GuideProgramme = GuideProgramme(
+        title = title,
+        startEpochSeconds = start,
+        stopEpochSeconds = stop
+    )
+
+    private fun NowNextDto.toDomain(): NowNextGuide = NowNextGuide(
+        now = now.toDomain(),
+        next = next?.toDomain()
+    )
 
     private suspend fun <T> classifyUnreachable(block: suspend () -> T): T {
         return try {

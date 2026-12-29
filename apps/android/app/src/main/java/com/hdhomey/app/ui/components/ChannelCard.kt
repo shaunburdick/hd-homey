@@ -3,9 +3,11 @@ package com.hdhomey.app.ui.components
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +44,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,6 +85,9 @@ import com.hdhomey.app.ui.theme.TextSecondary
  * @param isReadOnly     Whether preference controls are disabled (for example offline)
  * @param onHideToggle   Callback invoked when the hide/unhide control is tapped; null disables the control
  * @param providedFocusRequester Optional requester for the card focus target when owned by a parent list
+ * @param nowProgrammeTitle Title of the programme airing now, from the deferred guide (SPEC-019); null shows no guide lines
+ * @param nextProgrammeTitle Title of the next programme, from the deferred guide; null shows no next line
+ * @param nowProgress Fraction (0..1) of the current programme elapsed; null shows no progress bar
  */
 @Composable
 fun ChannelCard(
@@ -93,7 +102,10 @@ fun ChannelCard(
     isHidden: Boolean = false,
     isReadOnly: Boolean = false,
     onHideToggle: (() -> Unit)? = null,
-    providedFocusRequester: FocusRequester? = null
+    providedFocusRequester: FocusRequester? = null,
+    nowProgrammeTitle: String? = null,
+    nextProgrammeTitle: String? = null,
+    nowProgress: Float? = null
 ) {
     val isTv = LocalConfiguration.current.uiMode and
         Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
@@ -174,18 +186,73 @@ fun ChannelCard(
                 }
             }
 
-            // 3. Channel name — bold 16sp, ellipsize=end, maxLines=1
-            Text(
-                text = channelName,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            // 3. Channel name (with deferred now/next guide lines below it) —
+            // bold 16sp, ellipsize=end, maxLines=1
+            Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 12.dp, end = 8.dp)
-            )
+            ) {
+                Text(
+                    text = channelName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (nowProgrammeTitle != null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                            .testTag("guide_now_$channelNumber")
+                    ) {
+                        Text(
+                            text = nowProgrammeTitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (nowProgress != null) {
+                            val clampedProgress = nowProgress.coerceIn(0f, 1f)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp)
+                                    .background(TextSecondary.copy(alpha = 0.35f), RoundedCornerShape(2.dp))
+                                    .semantics {
+                                        progressBarRangeInfo =
+                                            ProgressBarRangeInfo(clampedProgress, 0f..1f)
+                                    }
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(clampedProgress)
+                                        .height(4.dp)
+                                        .background(HdHomeyBlue, RoundedCornerShape(2.dp))
+                                )
+                            }
+                        }
+                        if (nextProgrammeTitle != null) {
+                            Text(
+                                text = "Next: $nextProgrammeTitle",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 2.dp)
+                            )
+                        }
+                    }
+                }
+            }
 
             // 4. HD badge — accent chip with "HD" text
             if (isHd) {

@@ -9,6 +9,10 @@ Android app changes are documented separately in [apps/android/CHANGELOG.md](../
 
 ## [Unreleased]
 
+### Added
+
+- **Programme Guide — now/next lines (SPEC-019, first slice)**: Channel cards on tuner pages and the favourites tiles on the home page now show the currently airing programme with a progress bar and the next programme underneath. Guide data loads deferred via a new authenticated `GET /api/guide/now-next` endpoint (the endpoint fetches the SiliconDust Guide API live on demand with a ~30-minute server cache and a ~10-minute browser cache; nothing is stored). Lists render immediately and stay fully usable with no guide lines when the guide is unavailable, and tap-to-watch is unchanged.
+
 ## [1.0.5] - 2026-12-27
 
 ### Added

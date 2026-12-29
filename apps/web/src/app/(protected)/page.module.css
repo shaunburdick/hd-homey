@@ -41,7 +41,7 @@
 
 .favoritesGrid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4);
     margin-top: var(--space-4);
 }
@@ -135,6 +135,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     max-width: 100%;
+}
+
+.favoriteGuideLines {
+    width: 100%;
+    margin-top: var(--space-2);
+    text-align: left;
 }
 
 .favoriteChevron {

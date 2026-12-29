@@ -7,6 +7,8 @@ import com.hdhomey.app.data.provider.CurrentServerProvider
 import com.hdhomey.app.data.repository.ChannelCacheRepository
 import com.hdhomey.app.domain.model.Channel
 import com.hdhomey.app.domain.model.ChannelWithMetadata
+import com.hdhomey.app.domain.model.GuideProgramme
+import com.hdhomey.app.domain.model.NowNextGuide
 import com.hdhomey.app.domain.usecase.ChannelsResult
 import com.hdhomey.app.domain.usecase.GetChannelsUseCase
 import io.mockk.coEvery
@@ -224,6 +226,44 @@ class ChannelListViewModelTest {
                 assertTrue(state.channels[1].isHidden)
             }
         }
+    }
+
+    // ========== deferred guide load (SPEC-019) ==========
+
+    @Test
+    fun `guide load populates the guide map after channels render`() = runTest {
+        val channels = listOf(channel(id = 1, number = "2.1", name = "CBS"))
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(channels)
+        val guide = mapOf(
+            "2.1" to NowNextGuide(
+                now = GuideProgramme("Evening News", 1_700_000_000, 1_700_003_600),
+                next = GuideProgramme("Late Show", 1_700_003_600, 1_700_007_200)
+            )
+        )
+        coEvery { getChannelsUseCase.loadNowNextGuide(testServer) } returns guide
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as ChannelListUiState.Success
+        assertEquals(guide, state.guide)
+        assertEquals(listOf(1), state.channels.map { it.channel.id })
+    }
+
+    @Test
+    fun `guide load failure leaves the channel list usable with no guide lines`() = runTest {
+        val channels = listOf(channel(id = 1, number = "2.1", name = "CBS"))
+        coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(channels)
+        coEvery { getChannelsUseCase.loadNowNextGuide(testServer) } throws RuntimeException("network down")
+
+        val viewModel = createViewModel()
+        viewModel.loadChannels(1)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as ChannelListUiState.Success
+        assertEquals(listOf(1), state.channels.map { it.channel.id })
+        assertTrue(state.guide.isEmpty())
     }
 
     // ========== loadChannels — empty path ==========

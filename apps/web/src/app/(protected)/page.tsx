@@ -9,6 +9,7 @@ import type { Session } from '@/lib/auth/types';
 import { getDb } from '@/lib/database/db';
 import { channels, tuners, user, userChannelPreferences } from '@/lib/database/schema';
 import { PageContainer } from '@/components/layouts';
+import { DeferredGuideLines } from '@/components/GuideLines';
 import { AuthRoles } from '@/lib/auth-roles';
 
 /** Size in pixels for the hero logo on the home dashboard */
@@ -104,6 +105,10 @@ function FavoriteTile({ favorite }: { favorite: FavoriteChannel }) {
                     {favorite.hd === 1 && <HdBadge />}
                 </span>
                 <span className={styles.favoriteTuner}>{favorite.tunerName}</span>
+                <DeferredGuideLines
+                    guideNumber={favorite.guideNumber}
+                    className={styles.favoriteGuideLines}
+                />
             </span>
             <span className={styles.favoriteChevron} aria-hidden="true">
                 ›
