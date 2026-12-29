@@ -10,9 +10,9 @@ const LOGO_SIZE_PX = 80;
 const TECH_STACK_ITEMS = [
     { label: 'Framework', value: 'Next.js 16 (App Router)' },
     { label: 'UI Library', value: 'React 19' },
-    { label: 'Language', value: 'TypeScript 5' },
+    { label: 'Language', value: 'TypeScript 6' },
     { label: 'Database', value: 'SQLite with Drizzle ORM' },
-    { label: 'Authentication', value: 'NextAuth.js v5' },
+    { label: 'Authentication', value: 'Better-Auth 1' },
     { label: 'Styling', value: 'new.css with custom design tokens' },
 ];
 
