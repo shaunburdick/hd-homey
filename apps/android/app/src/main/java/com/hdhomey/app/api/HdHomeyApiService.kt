@@ -6,6 +6,7 @@ import com.hdhomey.app.api.models.ChannelPreferenceDto
 import com.hdhomey.app.api.models.ChannelPreferenceUpdateRequest
 import com.hdhomey.app.api.models.ChannelPreferenceUpdateResponse
 import com.hdhomey.app.api.models.DataResponse
+import com.hdhomey.app.api.models.ChannelGuideDetailDto
 import com.hdhomey.app.api.models.NowNextDto
 import com.hdhomey.app.api.models.StreamTokenRequest
 import com.hdhomey.app.api.models.StreamTokenResponse
@@ -139,7 +140,7 @@ interface HdHomeyApiService {
     ): ChannelPreferenceUpdateResponse
 
     /**
-     * Fetch the deferred now/next programme guide, keyed by guide number.
+     * Fetch the deferred now/next program guide, keyed by guide number.
      *
      * Endpoint: `GET /api/guide/now-next`
      * Response shape: `{ "data": { "<guideNumber>": { "now": {...}, "next": {...}|null } } }`
@@ -151,4 +152,20 @@ interface HdHomeyApiService {
      */
     @GET("api/guide/now-next")
     suspend fun getNowNextGuide(): DataResponse<Map<String, NowNextDto>>
+
+    /**
+     * Fetch the rich channel-detail guide entry for one guide number.
+     *
+     * Endpoint: `GET /api/guide/channel-detail?guideNumber={guideNumber}`
+     * Response shape: `{ "data": { "now": {...}, "next": {...}|null, "tonight": [...] } | null }`
+     *
+     * `data` is null when the channel has no program airing now. Loaded for the
+     * player guide sheet (SPEC-019); failures leave playback unchanged.
+     *
+     * @return [DataResponse] wrapping the detail entry, or null data with no match.
+     */
+    @GET("api/guide/channel-detail")
+    suspend fun getChannelGuideDetail(
+        @Query("guideNumber") guideNumber: String
+    ): DataResponse<ChannelGuideDetailDto?>
 }

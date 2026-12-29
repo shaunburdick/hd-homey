@@ -5,7 +5,7 @@ import { BASE_PATH } from '@/lib/client-config';
 import {
     MS_PER_SECOND,
     resolveNowNext,
-    type GuideProgramme,
+    type GuideProgram,
     type NowNextGuide,
     type ResolvedNowNext,
 } from '@/lib/guide/now-next';
@@ -48,7 +48,7 @@ function loadGuideMap(): Promise<NowNextGuide> {
 }
 
 /** Current time in ms, refreshed on an interval so lines roll over locally. */
-function useNowMs(intervalMs: number = GUIDE_TICK_INTERVAL_MS): number {
+export function useNowMs(intervalMs: number = GUIDE_TICK_INTERVAL_MS): number {
     const [nowMs, setNowMs] = useState(() => Date.now());
     useEffect(() => {
         const timer = setInterval(() => setNowMs(Date.now()), intervalMs);
@@ -57,15 +57,15 @@ function useNowMs(intervalMs: number = GUIDE_TICK_INTERVAL_MS): number {
     return nowMs;
 }
 
-function formatTime(epochSeconds: number): string {
+export function formatGuideTime(epochSeconds: number): string {
     return new Date(epochSeconds * MS_PER_SECOND).toLocaleTimeString([], {
         hour: 'numeric',
         minute: '2-digit',
     });
 }
 
-/** Current programme title with its start–stop time range. */
-function NowProgrammeLine({ programme }: { programme: GuideProgramme }) {
+/** Current program title with its start–stop time range. */
+function NowProgramLine({ program }: { program: GuideProgram }) {
     return (
         <div
             style={{
@@ -86,7 +86,7 @@ function NowProgrammeLine({ programme }: { programme: GuideProgramme }) {
                     whiteSpace: 'nowrap',
                 }}
             >
-                {programme.title}
+                {program.title}
             </span>
             <span
                 style={{
@@ -96,19 +96,19 @@ function NowProgrammeLine({ programme }: { programme: GuideProgramme }) {
                     flexShrink: 0,
                 }}
             >
-                {formatTime(programme.start)}–{formatTime(programme.stop)}
+                {formatGuideTime(program.start)}–{formatGuideTime(program.stop)}
             </span>
         </div>
     );
 }
 
-/** Progress bar through the current programme. */
-function ProgrammeProgress({ programme, progress }: { programme: GuideProgramme; progress: number }) {
+/** Progress bar through the current program. */
+export function ProgramProgress({ program, progress }: { program: GuideProgram; progress: number }) {
     const progressPercent = Math.round(progress * PROGRESS_MAX_PERCENT);
     return (
         <div
             role="progressbar"
-            aria-label={`Progress through ${programme.title}`}
+            aria-label={`Progress through ${program.title}`}
             aria-valuemin={0}
             aria-valuemax={PROGRESS_MAX_PERCENT}
             aria-valuenow={progressPercent}
@@ -131,8 +131,8 @@ function ProgrammeProgress({ programme, progress }: { programme: GuideProgramme;
     );
 }
 
-/** Next programme title with its start time. */
-function NextProgrammeLine({ programme }: { programme: GuideProgramme }) {
+/** Next program title with its start time. */
+function NextProgramLine({ program }: { program: GuideProgram }) {
     return (
         <div
             style={{
@@ -144,7 +144,7 @@ function NextProgrammeLine({ programme }: { programme: GuideProgramme }) {
                 whiteSpace: 'nowrap',
             }}
         >
-            Next: {programme.title} · {formatTime(programme.start)}
+            Next: {program.title} · {formatGuideTime(program.start)}
         </div>
     );
 }
@@ -153,9 +153,9 @@ function NextProgrammeLine({ programme }: { programme: GuideProgramme }) {
 export function NowNextLines({ resolved }: { resolved: ResolvedNowNext }) {
     return (
         <div style={{ marginTop: 'var(--space-2)' }}>
-            <NowProgrammeLine programme={resolved.now} />
-            <ProgrammeProgress programme={resolved.now} progress={resolved.progress} />
-            {resolved.next !== null && <NextProgrammeLine programme={resolved.next} />}
+            <NowProgramLine program={resolved.now} />
+            <ProgramProgress program={resolved.now} progress={resolved.progress} />
+            {resolved.next !== null && <NextProgramLine program={resolved.next} />}
         </div>
     );
 }

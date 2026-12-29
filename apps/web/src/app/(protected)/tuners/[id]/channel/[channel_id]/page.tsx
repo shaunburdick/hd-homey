@@ -7,6 +7,7 @@ import type { Channel } from '@/lib/database/schema';
 import { generateStreamToken } from '@/lib/stream-token';
 import { getTranscodingSettings } from '@/lib/settings';
 import ChannelStream from '@/components/channel-stream';
+import { DeferredChannelGuidePanel } from '@/components/ChannelGuidePanel';
 import { Card, Button } from '@/components';
 import { PageContainer, InfoCard } from '@/components/layouts';
 import Config from '@/lib/config';
@@ -189,6 +190,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             />
 
             {hasAC4Audio && <AC4Warning />}
+
+            <DeferredChannelGuidePanel guideNumber={channel.guideNumber} />
 
             <ChannelDetailsPanel channel={channel} streamUrl={streamUrl} hasAC4Audio={hasAC4Audio} />
         </PageContainer>

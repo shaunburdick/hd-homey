@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/guide/now-next
- * Deferred now/next programme guide for the channel lists (SPEC-019).
+ * Deferred now/next program guide for the channel lists (SPEC-019).
  *
  * Requires the same authenticated session as the channel lists (the proxy
  * also enforces this for /api routes). Guide data is fetched live from the

@@ -181,19 +181,24 @@ One-time-use invitation links for secure user onboarding:
 
 ---
 
-### SPEC-019: Programme Guide — Now/Next Lines (First Slice)
-**Status**: ✅ Complete  
+### SPEC-019: Program Guide — Now/Next Lines, Channel Detail and Player Sheet
+**Status**: ✅ Complete
 **Completed**: 2026-12-28
 
-Deferred now/next guide lines on existing channel lists and the web favourites home:
+Deferred now/next guide lines on existing channel lists and the web favorites home:
 - Channel lists render immediately; guide data loads deferred via `GET /api/guide/now-next`
-- Live Guide API fetch on demand (no background job, no stored programme database)
+- Live Guide API fetch on demand (no background job, no stored program database)
 - `DeviceAuth` read server-side per fetch (concatenated across active tuners), never sent to clients
 - Layered tunable caches (~30m server, ~10m browser); clients compute progress/rollover locally
 - Upstream failure degrades to the plain channel list; tap-to-watch unchanged
-- Web channel cards, web favourites tiles, and the Android channel list show now/next lines
+- Web channel cards, web favorite tiles, and the Android channel list show now/next lines
 
-**Files**: `.specify/features/019-programme-guide.md`, `src/lib/guide/**`, `src/app/api/guide/now-next/route.ts`, `src/components/GuideLines.tsx`
+Channel-detail slice (v1.2):
+- Web channel detail panel above the unchanged Channel Information and Stream URL cards: rich on-now detail, poster with designed placeholder fallback, progress, bounded up-next-tonight list (at most 5 tonight programs) for that channel, via `GET /api/guide/channel-detail` from the same in-memory cache
+- Android TV player text-first guide sheet over the video while controls are shown (no poster required)
+- No-match channels show no panel/sheet; timeline strip deferred; still no stored program database
+
+**Files**: `.specify/features/019-program-guide.md`, `apps/web/src/lib/guide/**`, `apps/web/src/app/api/guide/now-next/route.ts`, `apps/web/src/app/api/guide/channel-detail/route.ts`, `apps/web/src/components/GuideLines.tsx`, `apps/web/src/components/ChannelGuidePanel.tsx`, web channel detail page, Android `ProgramGuide.kt` guide models and `PlayerScreen.kt` (Android TV player)
 
 ---
 
@@ -284,7 +289,7 @@ No known issues at this time! 🎉
 These features are explicitly out of scope per the Constitution but may be considered for future versions:
 
 1. **DVR/Recording Functionality**
-2. **EPG/Program Guide Integration** *(first slice now planned as SPEC-019)*
+2. **EPG/Program Guide Integration** *(now complete as SPEC-019)*
 3. **Adaptive Bitrate Streaming (ABR)**
 4. **Mobile Applications (iOS/Android)**
 5. **Advanced Stream Management**

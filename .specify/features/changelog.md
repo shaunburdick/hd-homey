@@ -1,6 +1,16 @@
 # Spec Changelog
 
-## 019-programme-guide — v1.1 — 2026-12-28
+## 019-program-guide — v1.2 implemented — 2026-12-28
+
+**Why**: The channel-detail slice specified in v1.2 is implemented and verified: web detail panel with poster placeholder fallback and bounded up-next-tonight list, plus the Android TV player text guide sheet. The tonight bound chosen at implementation is `GUIDE_TONIGHT_LIMIT = 5` programs starting before local midnight (tunable constant in `apps/web/src/lib/guide/server.ts`). SPEC-019 status is Complete; AC-009–AC-016 checked. American spelling applied tree-wide, including this spec's file name.
+
+## 019-program-guide — v1.2 — 2026-12-28
+
+**Why**: The owner affirmed the channel-detail direction — verbatim: "I think that feels right, and I like the richer detail, maybe with a failover image if the image is missing or won't load?" — a web guide panel plus an Android TV player sheet, richer detail retained, with a designed poster fallback.
+
+**Changed**: FR-001–FR-009 amended in place to extend the first slice to channel detail (net +1 FR: 9 → 10 with new FR-010 poster fallback; no duplicate FRs appended for surfaces already covered by FR-003/FR-005/FR-007/FR-008). AC-001–AC-008 unchanged; +8 ACs (AC total 8 → 16): AC-009 rich-field fixture shape, AC-010 web detail panel above unchanged cards, AC-011/AC-012 poster placeholder for missing URL and load error, AC-013 bounded single-channel tonight list from cache, AC-014 no-match/failure absence on the detail page, AC-015 Android sheet with controls, AC-016 first-slice list regression. Not doing: "Listings beyond now/next" narrowed to a single-channel tonight exception on the web detail page; timeline-strip design and Android sheet poster added as explicitly deferred. Rich-field names verified from SiliconDust's Guide API Guide result-format example (`EpisodeNumber`, `EpisodeTitle`, `Synopsis`, `Filter`, program `ImageURL`), corroborated by the issue #77 probe; `Filter` semantics, per-program field presence, exact tonight bound, and retained-window horizon recorded as unsettled premises. No product code changed.
+
+## 019-program-guide — v1.1 — 2026-12-28
 
 **Why**: Two Open Questions in SPEC-019 needed owner decisions before implementation: whether per-load Guide API use is acceptable given SiliconDust directs apps maintaining guide data to XMLTV, and whether ATSC 1.0/3.0 duplicate numbers may show the same listings. The owner decided "Keep Guide API per load" — "Let's go with the Guide API for now as we are not "storing" it (yet anyways)" — and "Same listings on both numbers". The constitution's "EPG/Program Guide Integration — No TV guide" out-of-scope line contradicted SPEC-019 and was amended following the SPEC-015 Video Quality Analytics precedent (constitution v1.2.0).
 

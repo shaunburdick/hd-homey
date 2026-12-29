@@ -56,7 +56,7 @@ export default defineConfig({
                         { text: 'Channel Management', link: '/features/channel-management' },
                         { text: 'Channel Favorites', link: '/features/channel-favorites' },
                         { text: 'Signal Monitoring', link: '/features/signal-monitoring' },
-                        { text: 'Programme Guide', link: '/features/programme-guide' },
+                        { text: 'Program Guide', link: '/features/program-guide' },
                         { text: 'User Management', link: '/features/user-management' },
                         { text: 'User Invitations', link: '/features/user-invitations' },
                         { text: 'Stream Security', link: '/features/stream-security' },

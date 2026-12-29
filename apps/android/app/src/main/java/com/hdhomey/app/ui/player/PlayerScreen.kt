@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -59,9 +60,17 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.ui.PlayerView
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import com.hdhomey.app.data.provider.CurrentServerProvider
 import com.hdhomey.app.data.repository.ChannelRepository
+import com.hdhomey.app.domain.model.ChannelGuideDetail
+import com.hdhomey.app.domain.model.NowNextGuide
+import com.hdhomey.app.domain.model.resolveNowNext
 import com.hdhomey.app.ui.theme.HdHomeyBlue
+import java.text.SimpleDateFormat
+import java.util.Date
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -91,6 +100,9 @@ interface PlayerScreenEntryPoint {
 
 /** Duration (ms) before the controls overlay auto-hides after the last interaction. */
 private const val CONTROLS_HIDE_DELAY_MS = 3_000L
+
+/** How often the guide sheet recomputes progress and rollover locally (FR-006). */
+private const val GUIDE_TICK_INTERVAL_MS = 30_000L
 
 // ── Player Screen Composable ──────────────────────────────────────────────────
 
@@ -143,12 +155,16 @@ fun PlayerScreen(
     // State for manual error handling when parameter resolution fails.
     var resolutionError by remember { mutableStateOf<String?>(null) }
 
+    // Rich guide detail for the guide sheet; null shows no sheet (FR-008).
+    var guideDetail by remember { mutableStateOf<ChannelGuideDetail?>(null) }
+
     // ── Data Resolution ───────────────────────────────────────────────────
     // Resolve serverUrl and tunerId from existing singletons, then kick off
     // stream loading. Runs only once per channelId via LaunchedEffect key.
 
     LaunchedEffect(channelId) {
         resolutionError = null
+        guideDetail = null
         val channelIdInt = channelId.toIntOrNull()
         if (channelIdInt == null) {
             resolutionError = "Invalid channel ID"
@@ -177,23 +193,33 @@ fun PlayerScreen(
             }
 
             // Search all tuners in parallel for efficiency.
-            val foundTunerId = coroutineScope {
+            val found = coroutineScope {
                 tuners.map { (tunerId, _) ->
                     async {
                         val channels = entryPoint.channelRepository()
                             .getChannels(server, tunerId)
-                        if (channels.any { it.id == channelIdInt }) tunerId else null
+                        val match = channels.firstOrNull { it.id == channelIdInt }
+                        match?.let { tunerId to it.number }
                     }
                 }.firstOrNull { it.await() != null }?.await()
             }
 
-            if (foundTunerId == null) {
+            if (found == null) {
                 resolutionError = "Channel not found on any tuner"
                 return@LaunchedEffect
             }
+            val (foundTunerId, foundGuideNumber) = found
 
             // All parameters resolved — start playback.
             viewModel.loadStream(serverUrl, foundTunerId, channelIdInt)
+
+            // Guide detail loads after playback starts and never blocks it:
+            // any failure simply leaves the sheet absent (FR-008).
+            guideDetail = try {
+                entryPoint.channelRepository().getChannelGuideDetail(server, foundGuideNumber)
+            } catch (e: Exception) {
+                null
+            }
         } catch (e: Exception) {
             resolutionError = e.message ?: "Failed to load stream"
         }
@@ -282,6 +308,7 @@ fun PlayerScreen(
                     PlayerVideoContent(
                         viewModel = viewModel,
                         channelName = channelName,
+                        guideDetail = guideDetail,
                         isPlaying = isPlaying,
                         onPlayPause = {
                             viewModel.playPause(!isPlaying)
@@ -382,11 +409,20 @@ private fun ErrorContent(
 private fun PlayerVideoContent(
     viewModel: PlayerViewModel,
     channelName: String,
+    guideDetail: ChannelGuideDetail?,
     isPlaying: Boolean,
     onPlayPause: () -> Unit,
     onBack: () -> Unit
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
+    var guideNowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(GUIDE_TICK_INTERVAL_MS)
+            guideNowMs = System.currentTimeMillis()
+        }
+    }
     val rootFocusRequester = remember { FocusRequester() }
     val playPauseFocusRequester = remember { FocusRequester() }
     val isTv = LocalConfiguration.current.uiMode and
@@ -459,6 +495,8 @@ private fun PlayerVideoContent(
         ) {
             ControlsOverlayContent(
                 channelName = channelName,
+                guideDetail = guideDetail,
+                guideNowMs = guideNowMs,
                 isPlaying = isPlaying,
                 onPlayPause = onPlayPause,
                 onBack = onBack,
@@ -489,6 +527,8 @@ private fun PlayerVideoContent(
 @Composable
 private fun ControlsOverlayContent(
     channelName: String,
+    guideDetail: ChannelGuideDetail?,
+    guideNowMs: Long,
     isPlaying: Boolean,
     onPlayPause: () -> Unit,
     onBack: () -> Unit,
@@ -552,6 +592,123 @@ private fun ControlsOverlayContent(
                 tint = Color.White.copy(alpha = 0.8f),
                 modifier = Modifier.size(64.dp)
             )
+        }
+
+        // ── Guide Sheet ───────────────────────────────────────────────────
+        // Text-first sheet over the video (FR-003); inside the controls
+        // overlay, so it hides with the controls and is absent with no match.
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 48.dp, end = 48.dp, bottom = 48.dp)
+        ) {
+            PlayerGuideSheet(detail = guideDetail, nowMs = guideNowMs)
+        }
+    }
+}
+
+/**
+ * Text-first guide sheet over the video (SPEC-019 FR-003): the on-now program
+ * with episode, synopsis, genre, and times, plus the next program. No poster
+ * is shown here. Renders nothing when [detail] is null or its programs have
+ * both ended; progress and rollover are computed locally from start/stop (FR-006).
+ *
+ * Internal (not private) so unit and screenshot tests can render it directly.
+ *
+ * @param detail Rich channel-detail entry, or null when there is no guide match.
+ * @param nowMs Current time in ms for local rollover/progress.
+ */
+@Composable
+internal fun PlayerGuideSheet(detail: ChannelGuideDetail?, nowMs: Long) {
+    val resolved = detail?.let {
+        resolveNowNext(NowNextGuide(now = it.now, next = it.next), nowMs)
+    } ?: return
+    val program = resolved.now
+    val locale = LocalConfiguration.current.locales[0]
+    val timeFormat = remember(locale) { SimpleDateFormat("h:mm a", locale) }
+    fun formatTime(epochSeconds: Long): String =
+        timeFormat.format(Date(epochSeconds * 1000))
+    val episodeText = listOfNotNull(program.episodeNumber, program.episodeTitle)
+        .joinToString(" · ")
+    val clampedProgress = resolved.progress.coerceIn(0f, 1f)
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "On now",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = program.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (episodeText.isNotEmpty()) {
+                Text(
+                    text = episodeText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (program.genres.isNotEmpty()) {
+                Text(
+                    text = program.genres.joinToString(", "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(
+                text = "${formatTime(program.startEpochSeconds)} – ${formatTime(program.stopEpochSeconds)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .background(
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                        RoundedCornerShape(3.dp)
+                    )
+                    .semantics {
+                        progressBarRangeInfo =
+                            ProgressBarRangeInfo(clampedProgress, 0f..1f)
+                    }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(clampedProgress)
+                        .height(6.dp)
+                        .background(HdHomeyBlue, RoundedCornerShape(3.dp))
+                )
+            }
+            program.synopsis?.let { synopsis ->
+                Text(
+                    text = synopsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            resolved.next?.let { next ->
+                Text(
+                    text = "Next: ${next.title} · ${formatTime(next.startEpochSeconds)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
         }
     }
 }

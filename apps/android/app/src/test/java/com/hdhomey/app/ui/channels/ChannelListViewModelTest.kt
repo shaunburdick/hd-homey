@@ -7,7 +7,7 @@ import com.hdhomey.app.data.provider.CurrentServerProvider
 import com.hdhomey.app.data.repository.ChannelCacheRepository
 import com.hdhomey.app.domain.model.Channel
 import com.hdhomey.app.domain.model.ChannelWithMetadata
-import com.hdhomey.app.domain.model.GuideProgramme
+import com.hdhomey.app.domain.model.GuideProgram
 import com.hdhomey.app.domain.model.NowNextGuide
 import com.hdhomey.app.domain.usecase.ChannelsResult
 import com.hdhomey.app.domain.usecase.GetChannelsUseCase
@@ -236,8 +236,8 @@ class ChannelListViewModelTest {
         coEvery { getChannelsUseCase.loadChannels(testServer, 1) } returns success(channels)
         val guide = mapOf(
             "2.1" to NowNextGuide(
-                now = GuideProgramme("Evening News", 1_700_000_000, 1_700_003_600),
-                next = GuideProgramme("Late Show", 1_700_003_600, 1_700_007_200)
+                now = GuideProgram("Evening News", 1_700_000_000, 1_700_003_600),
+                next = GuideProgram("Late Show", 1_700_003_600, 1_700_007_200)
             )
         )
         coEvery { getChannelsUseCase.loadNowNextGuide(testServer) } returns guide
