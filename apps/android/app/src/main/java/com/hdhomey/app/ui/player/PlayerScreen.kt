@@ -71,7 +71,6 @@ import com.hdhomey.app.domain.model.resolveNowNext
 import com.hdhomey.app.ui.theme.HdHomeyBlue
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -625,7 +624,8 @@ internal fun PlayerGuideSheet(detail: ChannelGuideDetail?, nowMs: Long) {
         resolveNowNext(NowNextGuide(now = it.now, next = it.next), nowMs)
     } ?: return
     val program = resolved.now
-    val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
+    val locale = LocalConfiguration.current.locales[0]
+    val timeFormat = remember(locale) { SimpleDateFormat("h:mm a", locale) }
     fun formatTime(epochSeconds: Long): String =
         timeFormat.format(Date(epochSeconds * 1000))
     val episodeText = listOfNotNull(program.episodeNumber, program.episodeTitle)
