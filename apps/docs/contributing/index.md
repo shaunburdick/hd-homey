@@ -39,7 +39,7 @@ Some pages embed `<UiSnippet name="…" />` — static HTML rendered from real `
 node_modules/.bin/tsx --tsconfig apps/web/tsconfig.json apps/docs/scripts/render-ui-snippets.tsx
 ```
 
-Snippets are presentational only: interactive or data-fetching surfaces (the video player, live signal graphs, forms) are never rendered this way. If a snippet would mislead — for example the channel card's deferred guide lines cannot render server-side — the page says so next to the snippet. Note the published-docs workflow does not regenerate snippets automatically, so re-run the command (and commit the result) when web components change.
+Snippets are presentational only: interactive or data-fetching surfaces (the video player, live signal graphs, forms) are never rendered this way. If a snippet would mislead — for example the channel card's deferred guide lines cannot render server-side — the page says so next to the snippet. The published-docs workflow regenerates the snippets on every build and fails if the committed HTML differs, so re-run the command (and commit the result) when web components change.
 
 ## Reporting a problem
 

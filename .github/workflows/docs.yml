@@ -39,14 +39,23 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: apps/docs/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Install dependencies
-        working-directory: apps/docs
         run: npm ci
+
+      - name: Regenerate UI snippets
+        run: node_modules/.bin/tsx --tsconfig apps/web/tsconfig.json apps/docs/scripts/render-ui-snippets.tsx
+
+      - name: Check UI snippets are fresh
+        run: |
+          if ! git diff --exit-code -- apps/docs/.vitepress/ui-snippets; then
+            echo "::error::UI snippets are stale. Regenerate them and commit the result."
+            exit 1
+          fi
 
       - name: Build with VitePress
         working-directory: apps/docs
