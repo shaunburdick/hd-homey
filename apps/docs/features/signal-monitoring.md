@@ -32,8 +32,8 @@ Color-coded badges provide instant visual feedback:
 
 | Color | Indicator | Value |
 |-------|-----------|-------|
-| 🟢 Green | Good | > 70% |
-| 🟡 Yellow | Fair | 40–70% |
+| 🟢 Green | Good | ≥ 70% |
+| 🟡 Yellow | Fair | 40–69% |
 | 🔴 Red | Poor | < 40% |
 | ⚪ Gray | Idle | — |
 
@@ -67,7 +67,7 @@ When a channel is tuned, a **"Programs on this channel"** collapsible section ap
 - Video PID(s) with codec type
 - Audio PID(s) with codec type
 - Data PID(s)
-- A **Watch** link to stream that program
+- Program ISDB/PID details are shown as text only (there is no per-program stream link)
 
 ### ATSC 3.0 Details
 
@@ -92,8 +92,14 @@ This section only appears on devices that support ATSC 3.0 (e.g., HDHomeRun Flex
 
 The rolling graphs respect the `prefers-reduced-motion` system preference. When enabled, graph animations are disabled and values update as static snapshots.
 
+## Tuning From the Signal Page
+
+The signal page also has an admin-only **Tuning** control: admins can tune a physical tuner slot to a channel and clear it. Viewers can watch the gauges but cannot tune or clear. The underlying endpoints are `POST /api/signal/{tunerId}/tune` and `POST /api/signal/{tunerId}/clear` (admin; see the [API Reference](/api/#signal-and-tuning)). Tuning while viewers are streaming from that tuner returns `409` unless forced.
+
 ## Technical Details
 
+- **SSE events**: `signal` (readings), `ping` (30s keepalive), `debug`, plus `streaminfo`/program listings and `atsc3plp`/`atsc3l1` when present
+- **Connection caps**: max 5 signal streams per user and 50 total; beyond that the stream endpoint returns `429`
 - **Polling interval**: 2 seconds per device
 - **Connection keepalive**: Ping events every 30 seconds (prevents proxy timeouts)
 - **Device timeout**: 3 seconds (emits `error: "timeout"` if device is slow)
@@ -101,16 +107,13 @@ The rolling graphs respect the `prefers-reduced-motion` system preference. When 
 - **Data source**: `http://{device-ip}/status.json` (standard HDHomeRun HTTP API)
 - **Delivery**: Server-Sent Events (SSE) via Next.js Route Handler
 
+<UiSnippet name="signal-gauges" />
+
+*Rendered from the real web `SignalGauge` component with fixture values (SS 83% good, SNQ 55% fair, SEQ 100% good). Gauges are live in the app; this copy is static.*
+
 ## Device Compatibility
 
-| Device Type | Signal Gauges | ATSC 3.0 Details |
-|-------------|---------------|------------------|
-| HDHomeRun Connect (ATSC 1.0) | ✅ | ❌ (hidden) |
-| HDHomeRun Extend (ATSC 1.0) | ✅ | ❌ (hidden) |
-| HDHomeRun Flex (ATSC 1.0) | ✅ | ❌ (hidden) |
-| HDHomeRun Flex 4K (ATSC 3.0) | ✅ | ✅ |
-| HDHomeRun Quatro (ATSC 1.0) | ✅ | ❌ (hidden) |
-| European DVB-T/T2 devices | ✅ | ❌ (hidden) |
+Signal gauges work on any tuner whose `/status.json` reports the standard fields. The ATSC 3.0 section appears **whenever the device reports ATSC 3.0 PLP/L1 data** — HD Homey does not gate it by model number. Per-model support (Connect/Extend/Flex/Quatro/DVB-T variants, firmware differences) is a device/firmware question, not something this site asserts: check your device's `status.json` (and `atsc3/plpinfo` / `atsc3/l1info` while tuned to an ATSC 3.0 channel) to see what it reports.
 
 ## Accessibility
 

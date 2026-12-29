@@ -38,7 +38,7 @@ The first account created during initial setup automatically becomes an administ
 
 **Manual Creation** (Admin only):
 
-1. Navigate to **Users** → **Add User**
+1. Navigate to **Settings → User Management → Add User** (admins only)
 2. Fill in user details:
    - Name (display name)
    - Username (login credential)
@@ -52,7 +52,7 @@ See [User Invitations](/features/user-invitations) for the secure invitation lin
 
 ### Viewing Users
 
-Navigate to **Users** to see all accounts:
+Navigate to **Settings → User Management** to see all accounts:
 
 **Display Information**:
 - Name and username
@@ -64,29 +64,28 @@ Navigate to **Users** to see all accounts:
 
 Admins can modify existing user accounts:
 
-1. Navigate to **Users**
-2. Click user to edit
-3. Update:
-   - Name
-   - Username
-   - Role
-   - Active status
+1. Navigate to **Settings → User Management**
+2. Open the user and click **Edit**
+3. Update only what the form offers:
+   - **Display Name**
+   - **Active** status (checkbox)
+   - **New Password** (optional — see below)
 4. Click **"Update User"**
 
-::: warning Password Changes
-Passwords can only be changed by the user themselves via the Profile page, not by administrators.
+::: warning What Admins Cannot Edit
+**Username and Role are not editable after creation** — there is no username or role field in the edit form. Role is chosen when the account is created (or when the invitation is generated). If a role truly must change, that currently means creating a new account with the correct role.
 :::
 
 ### Deactivating Users
 
 Temporarily disable access without deleting accounts:
 
-1. Navigate to **Users**
+1. Navigate to **Settings → User Management**
 2. Edit the user
-3. Set **Status** to **Inactive**
+3. Clear **Active**
 4. Save changes
 
-Inactive users cannot sign in but their account data is preserved.
+Inactive users cannot sign in, but their account data is preserved and the account can be re-activated the same way. This is different from **Delete**, which soft-deletes the account (`deleted_at` set) — the row and its history remain in the database, but the account is gone from normal use. Both actions are on the user's management page; prefer Inactive when you may need the account back.
 
 ## Password Management
 
@@ -94,17 +93,17 @@ Inactive users cannot sign in but their account data is preserved.
 
 Any user can change their own password:
 
-1. Navigate to **Profile** (click username in nav)
+1. Navigate to **Profile** in the main navigation
 2. Enter current password
 3. Enter new password (8+ characters)
 4. Confirm new password
 5. Click **"Change Password"**
 
-### Admin Cannot Reset Passwords
+### Admin Password Reset (via Edit User)
 
-For security, administrators cannot reset user passwords. If a user forgets their password:
-- **Current**: Admin must create a new account or manually reset via database
-- **Future**: Password reset feature planned
+An admin **can** set a new password for any user from that user's Edit form: enter a value in **New Password** (leave it blank to keep the current password) and save. The admin does not need the user's old password. Tell the user their new password over a secure channel and have them change it again from **Profile** afterwards.
+
+Separately, each user can always change their own password from **Profile** by entering their current password plus a new one (minimum 8 characters).
 
 ## Security Best Practices
 
@@ -146,11 +145,13 @@ Periodically review user accounts:
 - Password is correct (case-sensitive)
 - `AUTH_SECRET` environment variable set correctly
 
-### Role Changes Not Taking Effect
+### Username or Role Is Wrong
 
-**Solution**:
-- User must sign out and sign in again
-- Role changes require new session
+Usernames and roles cannot be edited after creation (see "What Admins Cannot Edit" above). Create a new account with the correct username/role, move the user over, and deactivate or delete the old account. Existing signed-in users pick up profile changes after signing out and back in.
+
+### Playlist Keys
+
+Each user has a long-lived M3U playlist key (see [Stream Security](/features/stream-security)). On a user's management page, admins also get a **force-rotate** action for that user's playlist key — it immediately invalidates the old key in every player, without revealing the new one. The owner then retrieves the replacement from the Playlist Key section of their own profile page.
 
 ## Next Steps
 

@@ -45,14 +45,15 @@ sed -i "s/some-random-string/$(openssl rand -base64 32)/" .env
 ```
 
 **Required Variables:**
-- `AUTH_SECRET` - Encryption key for session authentication (32+ characters)
+- `AUTH_SECRET` - Secret used to sign session tokens (generate with `openssl rand -base64 32`)
 
 **Optional Variables (with auto-detection/defaults):**
-- `HD_HOMEY_PROXY_HOST` - Your external URL (default: auto-detected from request)
+- `HD_HOMEY_PROXY_HOST` - Your external URL for stream links (default: auto-detected from the request when blank)
 - `HD_HOMEY_DB_PATH` - Database file path (default: `./data/db/hd_homey.db`)
-- `HD_HOMEY_TRANSCODE_DIR` - Transcoding directory (default: `${HD_HOMEY_DB_PATH}/transcoding`)
-- `FFMPEG_PATH` - FFmpeg binary path (default: auto-detected from PATH)
-- `BETTER_AUTH_URL` - Auth base URL (default: auto-detected)
+- `HD_HOMEY_TRANSCODE_DIR` - Transcoding directory (default: `./data/transcoding`, relative to the working directory; the shipped `compose.yml` overrides this with `/tmp/transcoding` on a tmpfs volume)
+- `HD_HOMEY_STREAM_TOKEN_EXPIRY` - Stream token lifetime in seconds (default: 43200, i.e. 12 hours)
+- `FFMPEG_PATH` - FFmpeg binary (default: `ffmpeg`, resolved through the system PATH — no other locations are probed)
+- `BETTER_AUTH_URL` - Auth base URL (default: falls back to `NEXTAUTH_URL`, then `http://localhost:3000`; set it explicitly when you access HD Homey on a non-localhost origin behind a proxy — it is not auto-detected from headers)
 
 See [Environment Variables](/config/environment-variables) for complete configuration options.
 
@@ -72,7 +73,7 @@ Check that HD Homey is running:
 # View logs
 docker compose logs -f
 
-# Look for: "✓ Ready in XXms"
+# Look for the startup line: HD Homey <version> starting... followed by the active configuration
 ```
 
 Access HD Homey at `http://localhost:3000` (or your configured hostname) and create your first admin account.
@@ -139,8 +140,8 @@ npm run dev
 
 The application will be available at `http://localhost:3000`.
 
-::: warning FFmpeg Required
-Source installations require [FFmpeg](https://ffmpeg.org/download.html) to be installed and available in your PATH with H.264 and AAC codec support for video transcoding.
+::: warning FFmpeg Is Only Needed for Transcoding
+HD Homey runs without [FFmpeg](https://ffmpeg.org/download.html). Transcoding (HLS playback in the browser) needs FFmpeg discoverable on your PATH — transcoding enables itself automatically when FFmpeg is found. Without it, raw streams still work for external players, but in-browser playback is unavailable. Docker images include FFmpeg.
 :::
 
 ### Production Build

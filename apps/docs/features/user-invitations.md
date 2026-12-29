@@ -23,7 +23,7 @@ The invitation system enables:
 ### User Accepts Invitation
 
 1. User visits invitation link
-2. Enters name, username, and password
+2. Enters display name, username, password, and password confirmation
 3. Account is created with pre-assigned role
 4. Invitation is marked as used (cannot be reused)
 5. User signs in with new credentials
@@ -34,12 +34,12 @@ The invitation system enables:
 
 **Admin only**:
 
-1. Navigate to **Settings** → **Invitations** tab
+1. Navigate to **Settings → User Invitations**
 2. Click **"Generate Invitation"**
 3. Select role:
    - **Admin**: Full system access
    - **Viewer**: Watch-only access
-4. Optional: Add note (e.g., "For John - Marketing")
+4. Optional: Add note (up to 200 characters, e.g., "For John - Marketing")
 5. Click **"Generate"**
 6. Copy invitation link
 7. Share via email, chat, or secure channel
@@ -64,7 +64,7 @@ All admins can view all invitations (regardless of who created them):
 
 Any admin can revoke any unused invitation:
 
-1. Navigate to **Settings** → **Invitations**
+1. Navigate to **Settings → User Invitations**
 2. Find invitation to revoke
 3. Click **"Revoke"**
 4. Invitation becomes invalid immediately
@@ -101,9 +101,7 @@ When an invitation is used:
 
 ### Rate Limiting
 
-Invitation validation endpoint is rate-limited:
-- Maximum 10 requests per minute per IP
-- Prevents brute-force token guessing
+There is **no rate limiter** on invitation validation today — any claim of a requests-per-minute cap would be invented. Protection comes from the token itself (32 random bytes, URL-safe) and the 30-day expiry. If you expose HD Homey to the internet, consider throttling at your reverse proxy.
 
 ## Expiration
 
@@ -202,7 +200,7 @@ Periodically review invitations:
 Choose roles carefully:
 - **Viewer**: Default for most users (safer)
 - **Admin**: Only for trusted users who need full access
-- Can change user role later if needed
+- Role is fixed at invitation creation — administering an account cannot change its username or role later (see [User Management](/features/user-management))
 
 ## Invitation URL Format
 

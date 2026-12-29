@@ -69,7 +69,8 @@ For detailed installation instructions, see the [Installation Guide](/getting-st
 2. **Automatic redirect**: Since this is your first visit, you'll be redirected to the account creation page at `/get-started`
 
 3. **Create admin account**:
-   - **Username**: Choose a memorable username (3-50 characters)
+   - **Username**: Choose a username (at least 3 characters)
+   - **Display Name**: Your name or preferred display name (required)
    - **Password**: Create a strong password (8+ characters)
    - Click **"Create Administrator Account"**
 
@@ -77,7 +78,7 @@ For detailed installation instructions, see the [Installation Guide](/getting-st
 The first account created is automatically assigned the **Administrator** role with full access to all features. Additional users can be created later with either Admin or Viewer permissions.
 :::
 
-4. **Automatic sign-in**: After creating your account, you'll be signed in automatically and redirected to the home page
+4. **Sign in**: After creating your account you are redirected to the sign-in page. Sign in with your new username and password to reach the home page
 
 ## Step 3: Explore the Dashboard
 
@@ -87,19 +88,17 @@ Once signed in, you'll see the HD Homey home page with the main navigation menu.
 
 | Page | Description | Access Level |
 |------|-------------|--------------|
-| **Home** | Browse all available channels from configured tuners | All users |
-| **Tuners** | View and manage HDHomeRun devices | All users (Admin to add/edit) |
-| **Channels** | View detailed channel information | All users |
-| **Users** | Manage user accounts and permissions | Admin only |
-| **Settings** | Configure stream security and application settings | Admin only |
-| **About** | Version information and system details | All users |
-| **Profile** | Change your password | All users |
+| **Home** | Your favorite channels across all tuners (channels themselves live on each tuner's page) | All users |
+| **Tuners** | View HDHomeRun devices and their channels; add/edit devices | All users (Admin to add/edit) |
+| **Settings** | User Management, User Invitations, stream security, and transcoding settings | Admin only |
+| **Profile** | Change your own password and manage your playlist key | All users |
+| **About** | Version information and tech-stack details | All users |
 
-### User Indicator
+There is no standalone Channels or Users menu item: channels are reached from Home and from each tuner's page, and user accounts are managed under **Settings → User Management**. Use **Sign Out** in the menu to end your session.
 
-The navigation bar displays your username and role in the top-right corner:
-- **Admin** users see: `username (admin)`
-- **Viewer** users see: `username (viewer)`
+### Who Is Signed In?
+
+The menu always shows **Sign In** when signed out and **Sign Out** when signed in. Admins additionally see **Settings**.
 
 ## Step 4: Configure Remote Access (Optional)
 
@@ -111,8 +110,9 @@ HD Homey automatically detects your external URL from incoming requests. For mos
 
 **Requirements for auto-detection**:
 - Simple reverse proxy that forwards headers correctly
-- Set `AUTH_TRUST_HOST=true` if behind a reverse proxy
 - Access HD Homey through a consistent URL (same domain)
+
+Auto-detection applies to stream URLs. Auth redirects use `BETTER_AUTH_URL`, which is **not** detected from request headers — it falls back to `NEXTAUTH_URL`, then `http://localhost:3000`. Behind a proxy on a non-localhost origin, set `BETTER_AUTH_URL` explicitly to your external origin (see Option 2).
 
 ### Option 2: Set Explicit External URL
 
@@ -131,7 +131,7 @@ Only needed if auto-detection doesn't work or you have complex proxy routing:
    
    # Add or update:
    HD_HOMEY_PROXY_HOST=https://tuner.example.com
-   AUTH_TRUST_HOST=true  # If behind reverse proxy
+   BETTER_AUTH_URL=https://tuner.example.com
    
    # Restart container
    docker compose restart
@@ -149,7 +149,7 @@ Only needed if auto-detection doesn't work or you have complex proxy routing:
      -v hd-homey-data:/app/data \
      -e AUTH_SECRET=your-existing-secret \
      -e HD_HOMEY_PROXY_HOST=https://tuner.example.com \
-     -e AUTH_TRUST_HOST=true \
+     -e BETTER_AUTH_URL=https://tuner.example.com \
      ghcr.io/shaunburdick/hd-homey:latest
    ```
 
@@ -159,7 +159,7 @@ Only needed if auto-detection doesn't work or you have complex proxy routing:
    
    # Add or update:
    HD_HOMEY_PROXY_HOST=https://tuner.example.com
-   AUTH_TRUST_HOST=true  # If behind reverse proxy
+   BETTER_AUTH_URL=https://tuner.example.com
    
    # Restart dev server
    npm run dev
@@ -199,10 +199,10 @@ Now that HD Homey is running and you're signed in, you're ready to start streami
 
 ### Common Tasks
 
-- **Add more users**: Navigate to **Users** → **Add User**
-- **Change your password**: Navigate to **Profile** → Enter new password
+- **Add more users**: Navigate to **Settings** → **User Management** (admins only), or generate an invitation link under **Settings → User Invitations**
+- **Change your password**: Navigate to **Profile** → enter your current and new password
 - **View application version**: Navigate to **About**
-- **Sign out**: Click your username in the top-right → **Sign Out**
+- **Sign out**: Click **Sign Out** in the navigation menu
 
 ## Troubleshooting
 

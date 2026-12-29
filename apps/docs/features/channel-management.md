@@ -8,20 +8,24 @@ HD Homey automatically discovers channels from your HDHomeRun devices and makes 
 
 ## Viewing Channels
 
-### Channels List
+### Where Channels Live
 
-Navigate to **Channels** to see all available channels from all tuners:
+There is no global Channels page. Channels are listed **per tuner** (open a tuner from **Tuners**), and your favorite channels across all tuners appear on the **Home** page.
 
-**Display Information**:
+**Display Information** (channel cards):
 - Guide number (e.g., 2.1, 7.1)
 - Channel name (e.g., CBS, ABC)
 - HD/SD indicator
-- Source tuner name
+- Favorite/hide controls (see [Channel Favorites](/features/channel-favorites))
+- Now/next program lines with progress, loaded after the list renders (see [Program Guide](/features/program-guide))
+
+<UiSnippet name="channel-card" />
+
+*Rendered from the real web `ChannelCard` component with fixture data. Buttons and links are inert in the docs; on the live page the cards also load now/next guide lines after render, which a static render cannot show.*
 
 **Actions**:
 - Click any channel to view details and streaming options
-- Filter by tuner (if available)
-- Sort by guide number (default)
+- Channels are sorted numerically by guide number within each section
 
 ### Channel Details
 
@@ -31,11 +35,12 @@ Click a channel to view its details page:
 - Channel name and number
 - HD status
 - Source tuner
+- A guide panel with the current program (poster artwork with placeholder fallback, episode, synopsis, genre, progress) and an "Up next tonight" list — see [Program Guide](/features/program-guide)
 - Stream URL (with authentication token)
 
 **Available Actions**:
 - **Watch in Browser** - Start video player
-- **Copy Stream URL** - For external players (VLC, Plex)
+- **Copy Stream URL** - For external players that accept an HTTP stream (VLC, mpv, etc.). Plex and Jellyfin cannot use it: HD Homey does not emulate an HDHomeRun tuner (track [issue #40](https://github.com/shaunburdick/hd-homey/issues/40))
 - **Open in media player** (Android) / **Open in VLC** (iPhone/iPad) - Hand the stream straight to an installed player app, when shown
 
 ## Channel Discovery

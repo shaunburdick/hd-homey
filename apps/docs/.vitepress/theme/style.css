@@ -41,9 +41,10 @@
   --vp-code-copy-code-bg: #3a3a3a;
   --vp-code-copy-code-hover-bg: #404040;
   
-  /* Typography */
-  --vp-font-family-base: 'Fira Code', 'Consolas', 'Monaco', monospace;
-  --vp-font-family-mono: 'Fira Code', 'Consolas', 'Monaco', monospace;
+  /* Typography — body text uses a readable sans stack; the web app's
+     Fira Code monospace is kept for code only (it is not loaded here) */
+  --vp-font-family-base: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --vp-font-family-mono: ui-monospace, 'Fira Code', 'Consolas', monospace;
   
   /* Sidebar */
   --vp-sidebar-bg-color: #1a1a1a;
@@ -182,6 +183,138 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/**
+ * Rendered UI snippets (`<UiSnippet>`)
+ * ===========================
+ * Static HTML rendered from real apps/web components at docs-build time
+ * (apps/docs/scripts/render-ui-snippets.tsx → .vitepress/ui-snippets/*.html).
+ * Inline-styled components carry their styles; they reference the HD Homey
+ * design tokens below, which mirror apps/web/src/app/globals.css values.
+ * The signal-gauge classes are the subset of globals.css the gauges need.
+ */
+.ui-snippet {
+  --color-bg-primary: #1a1a1a;
+  --color-bg-secondary: #2a2a2a;
+  --color-bg-tertiary: #3a3a3a;
+  --color-text-primary: #f0f0f0;
+  --color-text-secondary: #b0b0b0;
+  --color-text-tertiary: #909090;
+  --color-text-disabled: #666666;
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-active: #1e40af;
+  --color-success: #10b981;
+  --color-success-bg: #064e3b;
+  --color-error: #ff5555;
+  --color-error-bg: #7f1d1d;
+  --color-warning: #f59e0b;
+  --color-warning-bg: #78350f;
+  --color-info: #3b82f6;
+  --color-info-bg: #1e3a8a;
+  --color-border: #404040;
+  --color-border-hover: #505050;
+  --color-border-focus: var(--color-accent);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-full: 9999px;
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+
+  background-color: var(--color-bg-primary);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  margin: var(--space-4) 0;
+  overflow-x: auto;
+  font-family: ui-monospace, 'Fira Code', 'Consolas', monospace;
+  color: var(--color-text-primary);
+}
+
+/* SignalGauge classes (subset of apps/web/src/app/globals.css) */
+.ui-snippet .signal-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  min-width: 5rem;
+}
+
+.ui-snippet .signal-gauge-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ui-snippet .signal-gauge-value {
+  line-height: 1;
+}
+
+.ui-snippet .signal-gauge-number {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.ui-snippet .signal-gauge-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ui-snippet .signal-gauge-badge-icon {
+  font-size: 0.6rem;
+  line-height: 1;
+}
+
+.ui-snippet .signal-gauge-badge-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.ui-snippet .signal-quality-good { color: var(--color-success); }
+.ui-snippet .signal-quality-fair { color: var(--color-warning); }
+.ui-snippet .signal-quality-poor { color: var(--color-error); }
+.ui-snippet .signal-quality-idle { color: var(--color-text-disabled); }
+.ui-snippet .signal-quality-idle .signal-gauge-badge-label {
+  color: var(--color-text-disabled);
+}
+
+.ui-snippet .signal-status-card-gauges {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.ui-snippet .signal-status-card-gauges .signal-gauge:not(:last-child) {
+  border-right: 1px solid var(--color-border);
 }
 
 /**

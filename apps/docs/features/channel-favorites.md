@@ -15,6 +15,10 @@ HD Homey allows each user to customize their channel lineup by favoriting freque
 - 🔄 **Smart Transitions** - Favoriting auto-unhides, hiding auto-unfavorites
 - 🎯 **Per-User** - Each user's preferences are independent
 
+<UiSnippet name="channel-card" />
+
+*Rendered from the real web `ChannelCard` component with fixture data. The star/hide buttons are inert in the docs; on the live page they update your preferences immediately.*
+
 ## Using Favorites
 
 ### Marking Favorites
@@ -185,8 +189,8 @@ user_channel_preferences
 
 ### Constraints
 
-- CHECK constraint prevents favorite AND hidden
-- CASCADE delete when user/channel deleted
+- No SQL CHECK constraint: favorite-and-hidden exclusion is enforced in application code (setting both flags is rejected; favoriting unhides and hiding unfavorites — see "Smart State Management" above)
+- CASCADE delete when user/channel row is hard-deleted
 - UNIQUE index on (user_id, channel_id)
 
 ## Troubleshooting
@@ -237,7 +241,7 @@ No. Preferences are private per-user. Admins cannot see other users' favorite or
 
 ### What happens if a channel is deleted?
 
-When a channel is permanently deleted from a tuner, your preference for that channel is automatically removed from the database.
+Channels are normally only soft-deleted (see [Tuner Management](/features/tuner-management)): soft-deleted channels disappear from your sections, and their preference rows linger unused until the channel row itself is hard-deleted, at which point the cascade removes the preference.
 
 ### What happens if I'm deleted as a user?
 
@@ -261,23 +265,20 @@ Yes! If the same channel number appears on multiple tuners, you can favorite eac
 
 For developers integrating with HD Homey:
 
-### Toggle Favorite
+The web UI toggles preferences with Server Actions, but the HTTP API is:
 
-```typescript
-POST /api/preferences/favorite
-{
-  "channelId": 123
-}
+```
+POST /api/preferences/channels
+{ "channelId": 123, "isFavorite": true }
 ```
 
-### Toggle Hidden
+Rules:
 
-```typescript
-POST /api/preferences/hidden
-{
-  "channelId": 123
-}
-```
+- Body schema: `{ channelId, isFavorite?, isHidden? }` — at least one flag is required, and `"isFavorite": true` together with `"isHidden": true` is rejected (a channel cannot be both)
+- Setting one flag resolves the other against your existing preference (favoriting unhides; hiding unfavorites), matching the UI's smart transitions
+- `GET /api/preferences/channels?tunerId={id}` lists your explicit favorite/hidden preferences (the `tunerId` filter is optional)
+
+There are no separate favorite-only or hidden-only endpoints — the single preferences endpoint above handles both flags.
 
 ::: warning Authentication Required
 All preference endpoints require an authenticated session with valid user ID.

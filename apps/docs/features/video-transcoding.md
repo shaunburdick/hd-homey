@@ -12,30 +12,28 @@ Most browsers cannot play MPEG-2 video natively. HD Homey solves this by:
 
 ## How It Works
 
-### Automatic Format Detection
+### Browser Playback Always Uses the HLS Pipeline (When Enabled)
 
-When you watch a channel:
+When you watch a channel in the browser and transcoding is enabled in settings, playback always goes through the FFmpeg → HLS pipeline — there is no raw-proxy bypass in the browser path. Codec efficiency happens **inside** the FFmpeg arguments:
 
-1. HD Homey checks the source video codec
-2. **If MPEG-2**: Starts transcoding to H.264/AAC
-3. **If already H.264**: Proxies directly without transcoding
-4. Video begins playing in your browser
+- H.264 video is stream-copied (`-c:v copy`) instead of re-encoded
+- AAC audio is stream-copied (`-c:a copy`)
+- MPEG-2 and other incompatible codecs are transcoded to H.264/AAC
 
-No configuration needed - it's completely automatic.
+Raw MPEG-TS passthrough exists only on the direct stream URL (`/tuners/{id}/channel/{channelId}/stream`), which is what external players use. Whether transcoding runs at all depends on the settings toggle — it auto-enables at startup when FFmpeg is detected, and can be changed in **Settings → Transcoding**.
 
 ### Transcoding Process
 
-**For MPEG-2 streams**:
-
 ```
-HDHomeRun (MPEG-2) → FFmpeg Transcoding → HLS (H.264/AAC) → Browser
+HDHomeRun (MPEG-2) → FFmpeg (copy or transcode per codec) → HLS (H.264/AAC) → Browser
 ```
 
-**Technical Details**:
-- Video: H.264 baseline profile @ 4Mbps
-- Audio: AAC @ 192kbps
-- Format: HLS with 2-second segments
-- Latency: ~6-10 seconds behind live
+**Technical Details** (defaults — the medium preset):
+- Video: H.264 at 2000 kbps (low preset 1000 kbps, high preset 4000 kbps; or custom)
+- Audio: AAC at 128 kbps (low 96, high 192)
+- Format: HLS with 2-second segments, 20-segment playlists by default
+- GOP (keyframe interval): `framerate × segmentDuration` frames (default 30 fps × 2 s = 60)
+- Latency: HLS typically trails live by a few seconds; exact delay depends on network and load
 
 ## Shared Sessions
 
@@ -49,7 +47,7 @@ Multiple viewers watching the same channel share a single transcoding process.
 **How It Works**:
 - First viewer starts transcoding
 - Additional viewers join existing session
-- Transcoding stops 30 seconds after last viewer disconnects
+- Sessions are reaped when viewers have been inactive for 30 seconds (checked by a periodic cleanup sweep)
 
 ::: tip Resource Efficiency
 3 people watching the same channel use the CPU of 1 transcoding session, not 3!
@@ -59,12 +57,7 @@ Multiple viewers watching the same channel share a single transcoding process.
 
 ### Supported Browsers
 
-Works on all modern browsers:
-- ✅ Chrome 90+ (desktop and mobile)
-- ✅ Firefox 88+ (desktop and mobile)
-- ✅ Safari 14+ (desktop and mobile)
-- ✅ Edge 90+
-- ✅ Opera
+Use a modern browser with HTML5 video and HLS support — HLS.js where needed, native HLS on Safari. A specific browser-version matrix is not published.
 
 ### Technology Used
 
@@ -76,37 +69,30 @@ Works on all modern browsers:
 
 ### Resource Usage
 
-Typical usage per 1080p stream:
-- **CPU**: 15-20% of one core
-- **Memory**: ~100MB per session
-- **Disk**: Temporary files (cleaned up automatically)
+Transcoding cost depends on resolution, bitrate, codec copy-vs-encode, and how your CPU handles FFmpeg — no fixed CPU/memory figures are published here. Plan around these facts instead:
 
-### Recommended Hardware
+- Viewers of the **same** channel share one session, so cost scales with distinct channels watched, not viewers
+- Stream-copied H.264/AAC sources cost far less CPU than full MPEG-2 transcodes
+- Segments are temporary files, cleaned up automatically when the session ends
 
-**For 3 concurrent 1080p streams**:
-- 4-core CPU (modern Intel/AMD)
-- 4GB RAM
-- SSD recommended (not required)
+### Sizing Guidance
 
-**For 5+ concurrent streams**:
-- 6+ core CPU
-- 8GB RAM
-- Consider hardware acceleration
+Start with a modern multi-core CPU and a few GB of RAM for a household deployment, watch actual load (`docker stats` or your host tooling) with your real channel mix, and scale from there. Hardware-acceleration encoder values exist in the settings model, but there is currently **no UI toggle** to select them (the setting is a hidden input), so assume software encoding (`libx264`, `superfast`) when sizing.
 
 ## Temporary Files
 
 ### Storage Location
 
 Transcoded segments stored temporarily:
-- Default: `${HD_HOMEY_DB_PATH}/transcoding` (parent directory of database)
+- Default: `./data/transcoding` relative to the working directory (independent of `HD_HOMEY_DB_PATH`); the shipped compose file sets `/tmp/transcoding` on tmpfs
 - Configurable via `HD_HOMEY_TRANSCODE_DIR`
 - Recommended: tmpfs (RAM disk) for best performance
 
 ### Automatic Cleanup
 
 Files are automatically removed:
-- When transcoding session ends
-- 30 seconds after last viewer disconnects
+- When the transcoding session ends
+- After the inactivity sweep reaps a session with no recent viewers
 - No manual cleanup needed
 
 ## Troubleshooting
@@ -129,7 +115,7 @@ Files are automatically removed:
 **Symptoms**: Choppy, missing, or distorted audio
 
 **Solutions**:
-- Update to HD Homey 1.0.0-beta.3+ (audio bugs fixed)
+- Check the HD Homey log for transcoding errors while the stream plays
 - Check source stream has audio
 - Verify browser audio settings
 
@@ -141,10 +127,9 @@ Files are automatically removed:
 - Software encoding (no hardware acceleration)
 
 **Solutions**:
-- Reduce number of concurrent viewers
+- Reduce the number of distinct channels transcoding at once (viewers of the same channel share one session)
+- Lower the preset/bitrate in **Settings → Transcoding** (presets and custom bitrates are real settings today)
 - Upgrade server CPU
-- Enable hardware acceleration (if available)
-- Lower video quality in settings (future feature)
 
 ### Playback Stops After Time
 
@@ -162,28 +147,30 @@ Files are automatically removed:
 
 ### Environment Variables
 
-Control transcoding behavior:
-
 ```bash
-# Transcoding output directory (optional - defaults to ${HD_HOMEY_DB_PATH}/transcoding)
+# Transcoding output directory (optional - defaults to ./data/transcoding
+# relative to the working directory; shipped compose.yml uses /tmp/transcoding)
 HD_HOMEY_TRANSCODE_DIR=/tmp/transcoding
 
-# FFmpeg binary path (optional - auto-detected from PATH)
+# FFmpeg binary path (optional - default: ffmpeg resolved via PATH)
 # FFMPEG_PATH=/usr/bin/ffmpeg
-
-# Number of threads per transcode (default: 2)
-FFMPEG_THREADS=2
 ```
+
+::: warning FFMPEG_THREADS Has No Effect
+The shipped compose file passes `FFMPEG_THREADS`, but the application does not read it — FFmpeg is started without a `-threads` argument. See [Environment Variables](/config/environment-variables#ffmpeg_threads).
+:::
 
 See [Environment Variables](/config/environment-variables) for details.
 
-### Future Settings
+### Settings UI (already implemented)
 
-Planned configuration options:
-- Quality presets (Low/Medium/High)
-- Hardware acceleration toggle
-- Maximum concurrent sessions
-- Custom bitrates and resolutions
+Everything below already exists under **Settings → Transcoding** — there is no separate "future settings" list:
+
+- **Quality presets**: Low / Medium / High, plus Custom bitrates and resolutions
+- **Enable/disable toggle** for transcoding
+- **Maximum concurrent sessions**
+- **Segment duration and playlist size**
+- Hardware-acceleration values (`qsv`/`nvenc`/`vaapi`/`videotoolbox`) exist in the settings model but have **no selector UI** today — the settings form carries a hidden input defaulting to `none`. Treat "hardware acceleration toggle" as not yet available in the UI.
 
 ## Technical Details
 
@@ -192,12 +179,12 @@ Planned configuration options:
 HD Homey uses FFmpeg with these key parameters:
 - Preset: `superfast` (balances quality and CPU usage; no `zerolatency` tune, so B-frames and rate-control lookahead stay enabled)
 - Profile: selected by the encoder for the output resolution/framerate (not forced)
-- GOP size: 30 frames (stable keyframes)
+- GOP size: `framerate × segmentDuration` frames (default 30 fps × 2 s = 60)
 
 ### HLS Configuration
 
-- Segment duration: 2 seconds
-- Playlist size: 10 segments
+- Segment duration: 2 seconds (default)
+- Playlist size: 20 segments (default)
 - Auto-delete old segments
 - Program date time enabled
 

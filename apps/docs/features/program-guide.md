@@ -57,8 +57,19 @@ If the tuner or SiliconDust's cloud cannot be reached, or a channel has no
 guide entry, that channel shows no guide lines and the list remains fully
 usable. Tapping a channel watches it exactly as before.
 
-Guide data covers the free SiliconDust window (roughly today and tomorrow);
-no HDHomeRun DVR subscription is required for the now/next lines.
+Guide data comes from the free SiliconDust listings API (fetched with a
+lookback/duration window in code, not a full multi-day grid); no HDHomeRun
+DVR subscription is required for the now/next lines. Only the current and
+next programs are derived for the lists, plus up to 5 tonight programs on the
+channel detail panel.
+
+<UiSnippet name="guide-lines" />
+
+*Rendered from the real web `NowNextLines` component with fixture data (times pinned in UTC for the static render). On the live channel cards these lines arrive after the list renders.*
+
+<UiSnippet name="channel-card" />
+
+*Channel cards show the guide lines above beneath the channel name. The live card loads them deferred (`DeferredGuideLines`), so they cannot appear in this static render; the separate `guide-lines` render above shows what they look like. Buttons/links are inert in the docs.*
 
 ::: warning Requires a reachable tuner
 The server reads the tuner's `DeviceAuth` value on each guide fetch and uses

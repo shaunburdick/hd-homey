@@ -10,11 +10,14 @@ The primary method for configuring HD Homey behavior, security, and runtime opti
 [View All Environment Variables →](/config/environment-variables)
 
 Key variables you'll need:
-- `AUTH_SECRET` - **Required** for session encryption
-- `HD_HOMEY_PROXY_HOST` - Optional: Your external URL (auto-detects if blank)
+- `AUTH_SECRET` - Secret used to sign session tokens; generate a long random value with `openssl rand -base64 32`
+- `HD_HOMEY_PROXY_HOST` - Optional: Your external URL for stream links (auto-detected from the request if blank)
 - `HD_HOMEY_DB_PATH` - Optional: Database file path (default: `./data/db/hd_homey.db`)
-- `HD_HOMEY_TRANSCODE_DIR` - Optional: Transcoding directory (auto-configured if blank)
-- `FFMPEG_PATH` - Optional: FFmpeg location (auto-detected from PATH)
+- `HD_HOMEY_TRANSCODE_DIR` - Optional: Transcoding directory (default: `./data/transcoding` relative to the working directory; the shipped compose file sets `/tmp/transcoding`)
+- `HD_HOMEY_STREAM_TOKEN_EXPIRY` - Optional: Stream token lifetime (default: 43200 seconds = 12 hours)
+- `HD_HOMEY_BASE_PATH` - Optional: URL prefix for sub-path deployments (default: empty = served from `/`)
+- `AUTH_SECURE_COOKIES` - Optional: Force the Secure flag on session cookies (default: on when `NODE_ENV=production`)
+- `FFMPEG_PATH` - Optional: FFmpeg binary (default: `ffmpeg` on the system PATH)
 
 ### Database Configuration
 HD Homey uses SQLite for data storage with automatic migrations.
@@ -40,17 +43,25 @@ Many features can be configured through the HD Homey web interface:
 
 ### Docker Compose (Recommended)
 
+This simplified example mirrors the shipped `compose.yml` (named `data` volume at `/app/data`, tmpfs transcoding at `/tmp/transcoding`). Prefer downloading the shipped file rather than copying this snippet:
+
 ```yaml
 services:
   hd-homey:
-    image: ghcr.io/shaunburdick/hd-homey:latest
+    image: ghcr.io/shaunburdick/hd-homey
     environment:
       AUTH_SECRET: your-secret-here
       # HD_HOMEY_PROXY_HOST: https://tv.example.com  # Optional - auto-detects if blank
+      # BETTER_AUTH_URL: https://tv.example.com       # Set explicitly on non-localhost origins
     volumes:
-      - ./data:/app/data
+      - data:/app/data
+      - transcode-tmp:/tmp/transcoding
     ports:
       - "3000:3000"
+
+volumes:
+  data:
+  transcode-tmp:
 ```
 
 ### Environment File (.env)
@@ -62,10 +73,9 @@ AUTH_SECRET=your-generated-secret
 # Optional - Use defaults and auto-detection
 # HD_HOMEY_PROXY_HOST=                    # Auto-detects from request
 # HD_HOMEY_DB_PATH=./data/db/hd_homey.db  # Default location
-# HD_HOMEY_TRANSCODE_DIR=                 # Defaults to ${HD_HOMEY_DB_PATH}/transcoding
+# HD_HOMEY_TRANSCODE_DIR=                 # Defaults to ./data/transcoding (relative to the working directory)
 
 NODE_ENV=production
-LOG_LEVEL=info
 ```
 
 Generate a secure `AUTH_SECRET`:
@@ -79,9 +89,9 @@ openssl rand -base64 32
 
 If you're deploying HD Homey behind a reverse proxy (nginx, Caddy, Traefik), make sure to:
 
-1. Forward WebSocket connections for HLS streaming
+1. Do not buffer the signal-monitoring SSE stream — the server sends `X-Accel-Buffering: no`; make sure your proxy does not override that header. HLS itself is plain HTTP playlists and segments, so no WebSocket handling is needed for streaming.
 2. Set appropriate timeout values for long-lived stream connections
-3. Configure `AUTH_TRUST_HOST=true` for auto-detection (or set `HD_HOMEY_PROXY_HOST` explicitly)
+3. Set `HD_HOMEY_PROXY_HOST` explicitly if auto-detection produces wrong stream URLs, and set `BETTER_AUTH_URL` explicitly to your external origin — auth URLs are not auto-detected from headers
 4. Ensure `Host` and `X-Forwarded-Host` headers are forwarded correctly
 
 ### Network Configuration

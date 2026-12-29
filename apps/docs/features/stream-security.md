@@ -114,7 +114,7 @@ Admins can regenerate the stream secret to invalidate all existing URLs:
 Regenerate the stream secret when:
 - Stream URLs have been leaked publicly
 - Suspected unauthorized access
-- Regular security rotation (every 90 days recommended)
+- Suspected compromise of stream URLs (routine timed rotation is optional advice, not a requirement)
 - After removing an untrusted admin user
 
 ## Security Best Practices
@@ -201,17 +201,20 @@ Additional security layers:
 
 ### Token Format
 
-Stream tokens are HMAC-SHA256 signatures:
+The served token is a base64url encoding of a colon-joined payload plus its signature:
 
 ```
-token = HMAC-SHA256(streamSecret, data)
-data = tunerId + channelId + expirationTimestamp
+payload   = tunerId + ":" + channelId + ":" + expiresAt(epoch seconds)
+signature = first 32 hex chars of HMAC-SHA256(streamSecret, payload), truncated
+token     = base64url(payload + ":" + signature)
 ```
 
 **URL Format**:
 ```
-/tuners/[tunerId]/channel/[channelId]/stream?token=[signature]
+/tuners/[tunerId]/channel/[channelId]/stream?token=[token]
 ```
+
+The receiver decodes the payload, recomputes the signature, compares it in constant time, and checks `expiresAt` has not passed.
 
 ### Security Properties
 
